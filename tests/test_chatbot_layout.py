@@ -47,6 +47,17 @@ class ChatbotLayoutTests(unittest.TestCase):
         gateway = (ROOT / "main-app/gateway/nginx.conf").read_text(encoding="utf-8")
         self.assertIn("proxy_set_header X-Authenticated-Admin-Username $authenticated_admin_username", gateway)
 
+    def test_connected_entry_pages_are_authenticated_before_sending_html(self):
+        gateway = (ROOT / "main-app/gateway/nginx.conf").read_text(encoding="utf-8")
+        for path in ("/", "/atm-chatbot/", "/map/", "/messaging/", "/calls/"):
+            with self.subTest(path=path):
+                location = f"location = {path} {{"
+                start = gateway.index(location)
+                end = gateway.index("\n        }", start)
+                block = gateway[start:end]
+                self.assertIn("auth_request /__internal/session-check;", block)
+                self.assertIn(f"error_page 401 =302 /auth/login.html?next={path};", block)
+
     def test_text_over_the_photo_uses_contrasting_panels_in_every_theme(self):
         styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
         admin_styles = (ROOT / "main-app/gateway/html/admin/css/administration.css").read_text(encoding="utf-8")
@@ -73,6 +84,14 @@ class ChatbotLayoutTests(unittest.TestCase):
         elements = Elements(ROOT / "frontend/public/atm-chatbot.html")
         slots = [attributes for _, attributes in elements.tags if "data-theme-settings" in attributes]
         self.assertEqual(len(slots), 1)
+
+    def test_chat_messages_have_distinct_user_and_assistant_bubbles(self):
+        styles = (ROOT / "frontend/public/css/theme.css").read_text(encoding="utf-8")
+        self.assertIn("--conversation-user-fill:", styles)
+        self.assertIn("--conversation-assistant-fill:", styles)
+        self.assertIn(".atm-chatbot-page .user-message .message-bubble", styles)
+        self.assertIn("background: var(--conversation-user-fill)", styles)
+        self.assertIn("background: var(--conversation-assistant-fill)", styles)
 
     def test_original_chat_settings_remain_available(self):
         elements = Elements(ROOT / "frontend/public/atm-chatbot.html")

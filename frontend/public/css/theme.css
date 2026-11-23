@@ -3617,3 +3617,79 @@ body:has(.error-code-dialog[open]) {
   :root[data-theme="gab"] select option:is(:hover, :focus, :checked) { background: var(--dropdown-hover); color: var(--dropdown-text); }
   :root[data-theme="gab"] select::picker-icon { color: var(--dropdown-text); }
 }
+
+/* Conversation : bulles distinctes et lisibles, comme dans les assistants modernes. */
+:root,
+:root .atm-chatbot-page {
+  --conversation-user-fill: #805333;
+  --conversation-user-border: #70452d;
+  --conversation-user-text: #ffffff;
+  --conversation-assistant-fill: #f4f4f5;
+  --conversation-assistant-border: #e3e5e7;
+  --conversation-assistant-text: #252a30;
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] .atm-chatbot-page {
+  --conversation-user-fill: #5f7f71;
+  --conversation-user-border: #729184;
+  --conversation-user-text: #ffffff;
+  --conversation-assistant-fill: #25292d;
+  --conversation-assistant-border: #3a3f45;
+  --conversation-assistant-text: #f1f3f4;
+}
+
+.atm-chatbot-page .message:not(.welcome-message) .message-bubble,
+.atm-chatbot-page .conversation > .welcome-message:not(:only-child) .message-bubble,
+.atm-chatbot-page .typing-indicator {
+  border: 1px solid var(--conversation-assistant-border);
+  border-radius: 18px 18px 18px 5px;
+  background: var(--conversation-assistant-fill);
+  box-shadow: 0 1px 2px rgba(20, 24, 28, 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--conversation-assistant-text);
+}
+
+.atm-chatbot-page .user-message {
+  max-width: min(78%, 620px);
+}
+
+.atm-chatbot-page .user-message .message-body {
+  align-items: flex-end;
+}
+
+.atm-chatbot-page .user-message .message-bubble {
+  border-color: var(--conversation-user-border);
+  border-radius: 18px 18px 5px 18px;
+  background: var(--conversation-user-fill);
+  box-shadow: 0 2px 8px rgba(49, 31, 19, 0.14);
+  color: var(--conversation-user-text);
+}
+
+.atm-chatbot-page .assistant-message {
+  max-width: min(100%, 760px);
+}
+
+.atm-chatbot-page .assistant-message .message-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.atm-chatbot-page .voice-exchange .message-bubble {
+  border-left: 3px solid var(--teal);
+}
+
+.atm-chatbot-page .message-bubble::after {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .atm-chatbot-page .user-message {
+    max-width: 88%;
+  }
+
+  .atm-chatbot-page .message:not(.welcome-message) .message-bubble {
+    padding: 12px 14px;
+  }
+}
