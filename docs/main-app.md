@@ -32,7 +32,7 @@ Les routes `GET /api/chat/conversations` et `GET /api/chat/conversations/{id}` u
 
 L'historique restitue ce qui a été enregistré par l'API : les photos originales et les échanges purement locaux (réponses rapides, confirmations de formulaire) ne sont pas conservés en base et ne peuvent pas être reconstruits.
 
-Pendant une lecture, **Arrêter la lecture** apparaît dans la zone de saisie du chat écrit. Dans le Chat vocal, **Arrêter la voix** coupe la réponse et met l'écoute en pause ; la bulle permet de reprendre. Ces commandes ne suppriment aucun message.
+La **lecture automatique** des réponses est désactivée par défaut ; le technicien l'active dans les paramètres Chat s'il le souhaite. Pendant une lecture, **Arrêter la lecture** apparaît dans la zone de saisie du chat écrit. Dans le Chat vocal, **Arrêter la voix** coupe la réponse et met l'écoute en pause ; la bulle permet de reprendre. Ces commandes ne suppriment aucun message.
 
 ## Navigation d'administration
 

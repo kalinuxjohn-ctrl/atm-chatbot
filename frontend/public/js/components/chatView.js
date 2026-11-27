@@ -8,6 +8,30 @@ import { renderAvatar } from "./avatar.js";
 import { createIcon } from "./icons.js";
 import { renderMessageMarkdown } from "../utils/messageMarkdown.js";
 
+/*
+ * Rythme de l'envoi et de la réponse
+ * ----------------------------------
+ * 1. Le message du technicien monte doucement de la zone de saisie vers le fil
+ *    (USER_FLIGHT_DURATION_MS). Pendant ce temps, la requête est DÉJÀ partie :
+ *    le backend travaille pendant l'animation.
+ * 2. Les points « réfléchit » et la réponse n'apparaissent qu'une fois la
+ *    bulle posée, pour que la réponse ne la double jamais.
+ * 3. Le texte reçu est révélé mot par mot (REVEAL_*) : Claude envoie des
+ *    paquets de taille variable, on lisse pour un défilement régulier.
+ */
+const USER_FLIGHT_DURATION_MS = 1100;
+// Vitesse minimale de révélation, en caractères par seconde.
+const REVEAL_MIN_CHARS_PER_SECOND = 90;
+// Le retard accumulé est rattrapé en environ 1 / REVEAL_CATCH_UP_RATE seconde.
+const REVEAL_CATCH_UP_RATE = 3;
+
+/** Position de la fin du mot qui contient `index` (pour ne jamais couper un mot). */
+function endOfWord(text, index) {
+  if (index >= text.length) return text.length;
+  const nextSpace = text.slice(index).search(/\s/);
+  return nextSpace === -1 ? text.length : index + nextSpace;
+}
+
 /** Message d'accueil : titre personnalisé, puis la consigne. */
 function greeting(userName) {
   return [
@@ -68,6 +92,38 @@ export function createChatView({
   // Position de la zone de saisie au moment de l'envoi : le prochain message
   // du technicien s'envole depuis là (voir flyIntoPlace).
   let pendingLaunch = null;
+  // Actions en attente de la fin de la montée du message du technicien
+  // (null = aucune montée en cours, les actions s'exécutent tout de suite).
+  let actionsAfterLanding = null;
+
+  /** Exécute `action` quand la bulle du technicien est posée (immédiatement s'il n'y a pas de montée). */
+  function whenUserMessageLanded(action) {
+    if (actionsAfterLanding) actionsAfterLanding.push(action);
+    else action();
+  }
+
+  function onUserMessageLanded() {
+    const actions = actionsAfterLanding ?? [];
+    actionsAfterLanding = null;
+    actions.forEach((action) => action());
+  }
+
+  /**
+   * Ajoute un élément au fil après l'atterrissage du message du technicien.
+   * @returns {() => void} retire l'élément (ou annule son ajout s'il n'est pas encore affiché)
+   */
+  function appendAfterLanding(element) {
+    let cancelled = false;
+    whenUserMessageLanded(() => {
+      if (cancelled) return;
+      conversationElement.append(element);
+      scrollToBottom();
+    });
+    return () => {
+      cancelled = true;
+      element.remove();
+    };
+  }
 
   const scrollToBottom = () => {
     conversationElement.scrollTo({
@@ -132,7 +188,8 @@ export function createChatView({
       message.classList.remove(`message-enter-${animate}`);
       // Défilement immédiat : la bulle doit être à sa place définitive avant l'envol.
       conversationElement.scrollTop = conversationElement.scrollHeight;
-      flyIntoPlace(message.querySelector(".message-bubble"), launchOrigin);
+      actionsAfterLanding = [];
+      flyIntoPlace(message.querySelector(".message-bubble"), launchOrigin, onUserMessageLanded);
       return;
     }
     scrollToBottom();
@@ -209,8 +266,14 @@ export function createChatView({
     }
 
     if (channel === "voice") message.classList.add("voice-exchange");
-    if (!existingShell) conversationElement.append(message);
-    if (!existingShell || followsBottom) scrollToBottom();
+    if (existingShell) {
+      if (followsBottom) scrollToBottom();
+      return;
+    }
+    whenUserMessageLanded(() => {
+      conversationElement.append(message);
+      scrollToBottom();
+    });
   }
 
   function renderWelcomeExtras() {
@@ -220,48 +283,102 @@ export function createChatView({
   }
 
   return {
+    /**
+     * Réponse reçue morceau par morceau. Le texte reçu (`receivedText`) est
+     * révélé progressivement, mot par mot (`shownLength`), dès que la bulle
+     * du technicien est posée.
+     */
     beginStreamingReply({ channel = "text" } = {}) {
-      const followsBottom = conversationElement.scrollHeight - conversationElement.clientHeight - conversationElement.scrollTop <= 80;
       const shell = createAssistantShell(formatTime());
       shell.message.classList.add("streaming-message");
       shell.message.setAttribute("aria-busy", "true");
       if (channel === "voice") shell.message.classList.add("voice-exchange");
       const bubble = createElement("div", "message-bubble message-markdown streaming-message-bubble");
       shell.body.append(bubble);
-      conversationElement.append(shell.message);
-      if (followsBottom) scrollToBottom();
-      let text = "";
+
+      let receivedText = "";
+      let shownLength = 0;
+      let isVisible = false;
       let frame = null;
-      const stopFrame = () => {
+      let lastFrameTime = 0;
+      let afterFullReveal = null; // action à lancer quand tout le texte reçu est affiché
+
+      const removeShell = appendAfterLanding(shell.message);
+      whenUserMessageLanded(() => {
+        isVisible = true;
+        scheduleReveal();
+      });
+
+      function renderShownText() {
+        const followsBottom = conversationElement.scrollHeight - conversationElement.clientHeight - conversationElement.scrollTop <= 80;
+        bubble.replaceChildren(renderMessageMarkdown(receivedText.slice(0, shownLength)));
+        if (followsBottom) conversationElement.scrollTop = conversationElement.scrollHeight;
+      }
+
+      function scheduleReveal() {
+        if (!isVisible || frame !== null) return;
+        lastFrameTime = performance.now();
+        frame = requestAnimationFrame(revealNextWords);
+      }
+
+      function revealNextWords(now) {
+        frame = null;
+        const backlog = receivedText.length - shownLength;
+        if (backlog > 0) {
+          if (prefersReducedMotion()) {
+            shownLength = receivedText.length;
+          } else {
+            const elapsedSeconds = (now - lastFrameTime) / 1000;
+            const charactersPerSecond = Math.max(REVEAL_MIN_CHARS_PER_SECOND, backlog * REVEAL_CATCH_UP_RATE);
+            const step = Math.max(1, Math.round(charactersPerSecond * elapsedSeconds));
+            shownLength = endOfWord(receivedText, shownLength + step);
+          }
+          renderShownText();
+        }
+        lastFrameTime = now;
+        if (shownLength < receivedText.length) {
+          frame = requestAnimationFrame(revealNextWords);
+        } else if (afterFullReveal) {
+          const action = afterFullReveal;
+          afterFullReveal = null;
+          action();
+        }
+      }
+
+      function stopReveal() {
         if (frame !== null) cancelAnimationFrame(frame);
         frame = null;
-      };
+        afterFullReveal = null;
+      }
+
       return {
         appendDelta(delta) {
-          text += delta;
-          if (frame !== null) return;
-          frame = requestAnimationFrame(() => {
-            frame = null;
-            const followsBottom = conversationElement.scrollHeight - conversationElement.clientHeight - conversationElement.scrollTop <= 80;
-            bubble.replaceChildren(renderMessageMarkdown(text));
-            if (followsBottom) conversationElement.scrollTop = conversationElement.scrollHeight;
-          });
+          receivedText += delta;
+          scheduleReveal();
         },
+        /** Message final : affiché une fois le texte déjà reçu entièrement révélé. */
         complete(message) {
-          stopFrame();
-          appendAssistant(message, { animate: false, existingShell: shell });
+          afterFullReveal = () => appendAssistant(message, { animate: false, existingShell: shell });
+          if (shownLength >= receivedText.length && isVisible) {
+            const action = afterFullReveal;
+            afterFullReveal = null;
+            action();
+          } else {
+            scheduleReveal();
+          }
         },
         interrupt() {
-          stopFrame();
-          bubble.replaceChildren(renderMessageMarkdown(text));
+          stopReveal();
+          shownLength = receivedText.length;
+          renderShownText();
           shell.message.classList.remove("streaming-message");
           shell.message.classList.add("interrupted-message");
           shell.message.removeAttribute("aria-busy");
           shell.body.append(createElement("p", "stream-interrupted-notice", "Réponse interrompue — texte incomplet, à ne pas considérer comme une réponse finale."));
         },
         remove() {
-          stopFrame();
-          shell.message.remove();
+          stopReveal();
+          removeShell();
         },
       };
     },
@@ -287,9 +404,7 @@ export function createChatView({
       indicator.setAttribute("aria-label", "L’ATM-Chatbot prépare sa réponse");
       for (let index = 0; index < 3; index += 1) indicator.append(createElement("span"));
       body.append(indicator);
-      conversationElement.append(message);
-      scrollToBottom();
-      return () => message.remove();
+      return appendAfterLanding(message);
     },
 
     showError(errorMessage, onRetry) {
@@ -311,8 +426,7 @@ export function createChatView({
         { once: true },
       );
       body.append(card, retryButton);
-      conversationElement.append(message);
-      scrollToBottom();
+      appendAfterLanding(message);
     },
 
     /** Retire l'offre « Proposer une solution » (ex. après l'envoi d'une proposition). */
@@ -321,6 +435,7 @@ export function createChatView({
     /** Vide le fil et réaffiche le message d'accueil (avec ses suggestions). */
     reset() {
       activeProposalOffer = null;
+      actionsAfterLanding = null; // le fil est vidé : plus rien n'attend la bulle en vol
       const { message, body } = createAssistantShell("À l’instant");
       message.classList.remove("message-enter-fade");
       if (!compactWelcome) {
@@ -354,8 +469,7 @@ export function createChatView({
  * chaque image (le fil peut encore bouger, ex. arrivée des points « réfléchit »).
  * À l'arrivée, un reflet traverse la vitre.
  */
-function flyIntoPlace(bubble, originRect) {
-  const DURATION = 620;
+function flyIntoPlace(bubble, originRect, onLanded) {
   const start = bubble.getBoundingClientRect();
   const ghostMessage = createElement("div", "message user-message message-ghost");
   const ghost = bubble.cloneNode(true);
@@ -366,11 +480,12 @@ function flyIntoPlace(bubble, originRect) {
 
   const fromX = originRect.left + 18;
   const fromY = originRect.top + 4;
-  const easeOutBack = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+  // Départ rapide, longue décélération et léger dépassement à l'arrivée.
+  const easeOutBack = (t) => 1 + 1.6 * (t - 1) ** 3 + 0.6 * (t - 1) ** 2;
   const startTime = performance.now();
 
   function frame(now) {
-    const progress = Math.min((now - startTime) / DURATION, 1);
+    const progress = Math.min((now - startTime) / USER_FLIGHT_DURATION_MS, 1);
     const eased = easeOutBack(progress);
     const target = bubble.getBoundingClientRect();
     const x = fromX + (target.left - fromX) * eased;
@@ -387,6 +502,7 @@ function flyIntoPlace(bubble, originRect) {
     bubble.style.visibility = "";
     bubble.classList.add("is-landing");
     bubble.addEventListener("animationend", () => bubble.classList.remove("is-landing"), { once: true });
+    onLanded();
   }
   requestAnimationFrame(frame);
 }

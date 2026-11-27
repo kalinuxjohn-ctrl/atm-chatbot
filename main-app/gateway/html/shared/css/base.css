@@ -566,6 +566,15 @@ body.has-app-sidebar {
       opacity var(--sidebar-motion-duration, 320ms) ease;
   }
 
+  /* Menu ouvert : un intitulé long (« Ajouts d’intervention », « Modèles d’équipement »)
+     passe sur deux lignes au lieu d'être coupé. Menu réduit : une seule ligne, pour
+     que l'animation de largeur ne fasse pas sauter la hauteur des liens. */
+  [data-sidebar-mode="expanded"] .app-sidebar .app-navigation-link-label {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.2;
+  }
+
   body.has-app-sidebar[data-sidebar-mode="collapsed"] {
     padding-left: calc(var(--sidebar-compact-width) + 24px);
   }

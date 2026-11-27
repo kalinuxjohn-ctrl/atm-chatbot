@@ -31,6 +31,12 @@ describe("préférences du chat partagées avec les paramètres globaux", () => 
     }
   });
 
+  test("la lecture automatique est désactivée tant que le technicien ne l'active pas", () => {
+    expect(preferences.getPreferences().autoRead).toBe(false);
+    preferences.updatePreferences({ autoRead: true });
+    expect(preferences.getPreferences().autoRead).toBe(true);
+  });
+
   test("enregistre immédiatement et conserve les autres choix", () => {
     preferences.updatePreferences({ avatar: "robot" });
     const listener = jest.fn();

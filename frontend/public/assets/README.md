@@ -8,7 +8,8 @@ assets/
 │   ├── logo.svg              logo (en-têtes, pied de page, icône de l'onglet)
 │   ├── home-background.svg   fond plein écran de l'accueil + fond de la barre latérale de l’ATM-Chatbot
 │   └── app-background.svg    fond de la zone de conversation de l’ATM-Chatbot
-└── avatars/                  vos images d'avatars (vide par défaut, voir plus bas)
+└── avatars/
+    └── videos/               image de repos + vidéos animées de chaque avatar (voir plus bas)
 ```
 
 ## Changer une image de fond ou le logo
@@ -39,11 +40,36 @@ Le logo est utilisé directement dans les pages HTML : remplacez simplement `log
 
 ## Avatars
 
-Par défaut, les avatars (Technicienne, Technicien) sont **dessinés en code** dans
-`public/js/components/avatar.js`. C'est ce qui permet leurs animations : yeux qui clignent,
-bouche qui bouge quand l’ATM-Chatbot parle.
+Les avatars (Technicienne, Technicien, Robot) sont **dessinés en code** dans
+`public/js/components/avatar.js`. Par-dessus ce dessin, chaque avatar affiche une image
+au repos et une courte vidéo quand l’ATM-Chatbot réfléchit, rencontre une erreur ou parle :
 
-Pour utiliser une **image** à la place :
+| Fichier (`assets/avatars/videos/`) | Quand |
+| --- | --- |
+| `technicienne-repos.webp` | au repos |
+| `technicienne-reflexion.webm` / `.mp4` | pendant la préparation d'une réponse (en boucle) |
+| `technicienne-erreur.webm` / `.mp4` | quand une erreur survient (une fois) |
+| `technicienne-parole.webm` / `.mp4` | pendant que l’ATM-Chatbot parle, au Chat vocal (en boucle) |
+
+Même chose pour `technicien-…` et `robot-…`. Le navigateur ne télécharge qu'un des deux
+formats (WebM pour Chrome, Edge et Firefox ; MP4 pour Safari), et chaque vidéo une seule fois.
+
+**Régénérer les fichiers** après une retouche du dessin ou de ses animations
+(`css/components.css`) :
+
+```powershell
+python scripts/render_avatar_videos.py
+```
+
+**Utiliser vos propres vidéos** : remplacez les fichiers en gardant exactement les mêmes noms.
+Vidéo carrée, visage centré (affichée dans un cercle), sans son, **1 Mo maximum par fichier**
+(vérifié par `tests/test_avatar_media.py`). L'image de repos et les vidéos doivent avoir
+le même fond, sinon le passage de l'une à l'autre se voit.
+
+Si un fichier manque ou ne se lit pas, ou si le système demande de réduire les animations,
+le dessin animé (ou l'image fixe) reste affiché : l’ATM-Chatbot fonctionne toujours.
+
+Pour utiliser une **image fixe sans animation** à la place du dessin :
 
 1. déposez l'image dans `assets/avatars/`, par exemple `technicienne.png`. Format carré,
    visage centré : elle est affichée dans un cercle ;

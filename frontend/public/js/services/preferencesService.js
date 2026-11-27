@@ -13,7 +13,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   voiceGender: "female", // "female" | "male"
   voiceURI: null, // voix précise du navigateur ; null = choix automatique selon voiceGender
   voiceModeEnabled: true, // affiche les boutons micro et "Chat vocal"
-  autoRead: true, // lit les réponses du chat écrit à voix haute
+  autoRead: false, // désactivée par défaut : le technicien l'active dans les paramètres s'il le souhaite
   sidebarCollapsed: null, // null = selon la largeur d'écran ; true/false = choix du technicien
 });
 

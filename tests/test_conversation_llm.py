@@ -123,7 +123,7 @@ class InterventionAddAvailabilityTests(unittest.TestCase):
         if not new_search:
             context["last_search"] = {"query": "ancienne panne", "results": []}
 
-        def route(*args):
+        def route(*args, history=None):
             if new_search:
                 context["last_search"] = {"query": "nouvelle panne", "results": results or []}
             return reply
@@ -184,11 +184,12 @@ def ok_response(payload):
 
 
 class ProviderConversationPayloadTests(unittest.TestCase):
+    # Réponses JSON en un bloc : Claude est construit sans streaming (actif par défaut).
     MESSAGES = [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}, {"role": "user", "content": "c"}]
 
     def test_claude_receives_system_prompt_and_all_messages(self):
         with patch.object(requests, "post", return_value=ok_response({"content": [{"type": "text", "text": "ok"}]})) as post:
-            claude_service.ClaudeProvider("key", "model").generate_chat("consigne", self.MESSAGES)
+            claude_service.ClaudeProvider("key", "model", streaming=False).generate_chat("consigne", self.MESSAGES)
         payload = post.call_args.kwargs["json"]
         self.assertEqual(payload["system"], "consigne")
         self.assertEqual(payload["messages"], self.MESSAGES)
@@ -199,7 +200,7 @@ class ProviderConversationPayloadTests(unittest.TestCase):
             "usage": {"cache_read_input_tokens": 900, "cache_creation_input_tokens": 40, "input_tokens": 60},
         })
         with patch.object(requests, "post", return_value=response) as post:
-            claude_service.ClaudeProvider("key", "model").generate_chat("consigne", self.MESSAGES, cache_history=True)
+            claude_service.ClaudeProvider("key", "model", streaming=False).generate_chat("consigne", self.MESSAGES, cache_history=True)
         payload = post.call_args.kwargs["json"]
         cache = {"type": "ephemeral", "ttl": "1h"}
         self.assertEqual(payload["system"], [{"type": "text", "text": "consigne", "cache_control": cache}])
@@ -210,7 +211,7 @@ class ProviderConversationPayloadTests(unittest.TestCase):
 
     def test_first_message_has_no_history_to_cache(self):
         with patch.object(requests, "post", return_value=ok_response({"content": [{"type": "text", "text": "ok"}]})) as post:
-            claude_service.ClaudeProvider("key", "model").generate_chat("consigne", self.MESSAGES[:1], cache_history=True)
+            claude_service.ClaudeProvider("key", "model", streaming=False).generate_chat("consigne", self.MESSAGES[:1], cache_history=True)
         payload = post.call_args.kwargs["json"]
         self.assertEqual(payload["messages"], self.MESSAGES[:1])
         self.assertIn("cache_control", payload["system"][0])
@@ -218,7 +219,7 @@ class ProviderConversationPayloadTests(unittest.TestCase):
     def test_claude_constrains_json_only_when_requested(self):
         schema = {"type": "object", "properties": {}, "additionalProperties": False}
         with patch.object(requests, "post", return_value=ok_response({"content": [{"type": "text", "text": "{}"}]})) as post:
-            claude_service.ClaudeProvider("key", "model").generate_chat("consigne", self.MESSAGES, response_schema=schema)
+            claude_service.ClaudeProvider("key", "model", streaming=False).generate_chat("consigne", self.MESSAGES, response_schema=schema)
         self.assertEqual(post.call_args.kwargs["json"]["output_config"]["format"], {"type": "json_schema", "schema": schema})
 
     def test_claude_reports_usage_without_logging_content(self):
@@ -229,7 +230,7 @@ class ProviderConversationPayloadTests(unittest.TestCase):
                       "input_tokens": 60, "output_tokens": 10, "output_tokens_details": {"thinking_tokens": 3}},
         })
         with patch.object(requests, "post", return_value=response), patch.object(claude_service, "trace") as log:
-            claude_service.ClaudeProvider("key", "model").generate("PRIVATE_PROMPT")
+            claude_service.ClaudeProvider("key", "model", streaming=False).generate("PRIVATE_PROMPT")
         self.assertEqual(log.call_args.kwargs["cache_read_tokens"], 900)
         self.assertEqual(log.call_args.kwargs["thinking_tokens"], 3)
         self.assertEqual(log.call_args.kwargs["model"], "claude-sonnet-5-5")
@@ -242,18 +243,18 @@ class ProviderConversationPayloadTests(unittest.TestCase):
         response = ok_response({"stop_reason": "max_tokens", "content": [{"type": "text", "text": "Incomplete"}]})
         with patch.object(requests, "post", return_value=response):
             with self.assertRaisesRegex(claude_service.LLMUnavailableError, "réponse incomplète"):
-                claude_service.ClaudeProvider("key", "model").generate("prompt")
+                claude_service.ClaudeProvider("key", "model", streaming=False).generate("prompt")
 
     def test_claude_identifies_thinking_only_token_exhaustion(self):
         response = ok_response({"stop_reason": "max_tokens", "content": [{"type": "thinking"}]})
         with patch.object(requests, "post", return_value=response):
             with self.assertRaisesRegex(claude_service.LLMUnavailableError, "réponse incomplète"):
-                claude_service.ClaudeProvider("key", "model").generate("prompt")
+                claude_service.ClaudeProvider("key", "model", streaming=False).generate("prompt")
 
     def test_claude_joins_text_blocks_around_thinking(self):
         response = ok_response({"content": [{"type": "text", "text": "one"}, {"type": "thinking"}, {"type": "text", "text": "two"}]})
         with patch.object(requests, "post", return_value=response):
-            self.assertEqual(claude_service.ClaudeProvider("key", "model").generate("prompt"), "onetwo")
+            self.assertEqual(claude_service.ClaudeProvider("key", "model", streaming=False).generate("prompt"), "onetwo")
 
 if __name__ == "__main__":
     unittest.main()
