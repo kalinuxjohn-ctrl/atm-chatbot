@@ -450,19 +450,19 @@ class ChatFlagTests(unittest.TestCase):
             return orchestrator.handle_chat_message(MagicMock(), CONVERSATION_ID, TECHNICIAN_ID, "le GAB avale la carte")
 
     def test_flag_is_set_after_a_search_with_results(self):
-        def search(db, context, message, understood):
+        def search(db, context, message, understood, history=None):
             orchestrator.context_service.record_last_search(context, "carte avalée", [{"position": 1, "kind": "case"}])
             return "réponse"
         self.assertTrue(self.run_message(search)["solution_proposal_available"])
 
     def test_flag_is_not_set_without_results_or_without_new_search(self):
-        def empty_search(db, context, message, understood):
+        def empty_search(db, context, message, understood, history=None):
             orchestrator.context_service.record_last_search(context, "carte avalée", [])
             return "rien trouvé"
         self.assertFalse(self.run_message(empty_search)["solution_proposal_available"])
 
         self.context = {"device_type": "gab", "last_search": {"query": "x", "results": [{"position": 1}]}}
-        self.assertFalse(self.run_message(lambda *args: "simple détail")["solution_proposal_available"])
+        self.assertFalse(self.run_message(lambda *args, **kwargs: "simple détail")["solution_proposal_available"])
 
 
 if __name__ == "__main__":

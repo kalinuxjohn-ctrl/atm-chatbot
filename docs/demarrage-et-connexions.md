@@ -303,10 +303,16 @@ Points clés :
 
 ### 3.3 Côté pages
 
-Chaque page connectée charge `main-app/gateway/html/shared/js/connectedPageShell.js`, qui :
+Avant de servir le HTML d'une page d'entrée connectée (`/`, `/atm-chatbot/`,
+`/map/`, `/messaging/`, `/calls/`), le gateway vérifie la session avec
+`auth_request`. Sans session valide, il répond immédiatement par une redirection
+vers `/auth/login.html?next=<page>` : le contenu protégé ne peut pas clignoter
+pendant le chargement.
+
+Chaque page connectée charge ensuite `main-app/gateway/html/shared/js/connectedPageShell.js`, qui :
 
 1. appelle `GET /api/auth/me` ;
-2. sur **401**, renvoie vers `/auth/login.html?next=<page>` (retour à la page après connexion) ;
+2. sur **401**, assure aussi la redirection si la session expire pendant que la page est ouverte ;
 3. sinon dessine la navigation ; le lien **Administration** n'apparaît que pour le rôle `admin`.
 
 Masquer un lien ne protège rien : **c'est toujours le serveur qui décide** ([§ 4](#4-la-vérification-des-api)).

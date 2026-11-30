@@ -31,15 +31,17 @@ def api_response(payload=None, status=200):
 
 class ExternalProviderTests(unittest.TestCase):
     def test_claude_uses_the_two_minute_timeout(self):
-        provider = claude_service.ClaudeProvider("test-key", "test-model")
+        provider = claude_service.ClaudeProvider("test-key", "test-model", streaming=False)
         with patch("requests.post", side_effect=requests.Timeout()) as post:
             with self.assertRaisesRegex(claude_service.LLMUnavailableError, r"\(120s\)"):
                 provider.generate("test prompt")
         self.assertEqual(post.call_args.kwargs["timeout"], 120)
 
     def setUp(self):
+        # Claude sans streaming : ces tests portent sur une réponse JSON en un bloc
+        # (le streaming a ses propres tests dans test_claude_service.py).
         self.providers = (
-            (claude_service.ClaudeProvider("test-key", "test-model"), claude_service.LLMUnavailableError),
+            (claude_service.ClaudeProvider("test-key", "test-model", streaming=False), claude_service.LLMUnavailableError),
             (embeddings.VoyageProvider("test-key", "test-model", 2), embeddings.EmbeddingUnavailableError),
         )
         patcher = patch.object(embeddings.time, "sleep")
@@ -150,16 +152,13 @@ class ExternalProviderTests(unittest.TestCase):
                             self.call_provider(provider)
 
     def test_successful_llm_responses_are_preserved(self):
-        payloads = (
-            {"content": [{"type": "thinking"}, {"type": "text", "text": "response"}]},
-            {"candidates": [{"content": {"parts": [{"text": "response"}]}}]},
-        )
-        for (provider, _), payload in zip(self.providers[:2], payloads):
-            with patch("requests.post", return_value=api_response(payload)):
-                self.assertEqual(self.call_provider(provider), "response")
+        provider, _ = self.providers[0]  # Claude (Gemini a été retiré)
+        payload = {"content": [{"type": "thinking"}, {"type": "text", "text": "response"}]}
+        with patch("requests.post", return_value=api_response(payload)):
+            self.assertEqual(self.call_provider(provider), "response")
 
     def test_voyage_rejects_invalid_vectors_and_indices(self):
-        provider, error_type = self.providers[2]
+        provider, error_type = self.providers[1]
         for vector in (None, "12", [], [1.0], [1.0, "x"], [True, 1.0],
                        [float("nan"), 1.0], [float("inf"), 1.0], [0.0, 0.0]):
             with self.subTest(vector=vector):
@@ -175,7 +174,7 @@ class ExternalProviderTests(unittest.TestCase):
                         self.call_provider(provider)
 
     def test_voyage_batch_preserves_input_order(self):
-        provider, _ = self.providers[2]
+        provider, _ = self.providers[1]
         payload = {"data": [
             {"index": 1, "embedding": [0.0, 1.0]},
             {"index": 0, "embedding": [1.0, 0.0]},

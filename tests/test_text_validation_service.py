@@ -138,7 +138,7 @@ class OrchestratorValidationTests(unittest.TestCase):
             self.assertIsNone(orchestrator.claude_service._reply_delta_callback.get())
             return UnderstoodMessage(intent="conversation", reply="reply")
 
-        def route(*args):
+        def route(*args, history=None):
             callback = orchestrator.claude_service._reply_delta_callback.get()
             callback("pre")
             callback("view")

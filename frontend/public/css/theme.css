@@ -2227,12 +2227,14 @@ kbd {
   background: var(--pane-fill);
 }
 
+/* Engrenage d'accueil en mode clair : même famille marron que l'accent,
+   un peu plus foncée qu'en mode sombre pour ressortir sur le fond blanc. */
 :root:not([data-theme="dark"]) .atm-chatbot-page .reactor-scene {
-  --reactor-bright: #d0f0ff;
-  --reactor-color: #38a5ff;
-  --reactor-rgb: 47, 139, 255;
-  --reactor-metal: #2462a0;
-  --reactor-hub: #091f40;
+  --reactor-bright: #e6c39d;
+  --reactor-color: #a2693a;
+  --reactor-rgb: 162, 105, 58;
+  --reactor-metal: #6e4529;
+  --reactor-hub: #2b1b10;
 }
 
 :root:not([data-theme="dark"]) .atm-chatbot-page .context-panel {
@@ -2303,12 +2305,6 @@ kbd {
   color: var(--text-soft);
 }
 
-.atm-chatbot-page .user-message .message-bubble {
-  border-color: var(--user-bubble-border);
-  background: var(--user-glass);
-  color: var(--user-bubble-text);
-}
-
 /* Reflet qui traverse la vitre quand un message arrive. */
 .atm-chatbot-page .message-bubble::after {
   position: absolute;
@@ -2375,36 +2371,37 @@ kbd {
   flex: 0 1 auto;
 }
 
+/* Même apparence que la pastille « Équipement » (section Zone de saisie) :
+   pastille plate, icône ronde, panneau uni avec ombre portée. */
 .suggestion-trigger {
   display: inline-flex;
   max-width: 100%;
-  height: 40px;
-  gap: 6px;
+  height: 42px;
+  gap: 8px;
   align-items: center;
-  padding: 0 10px 0 4px;
+  padding: 0 12px 0 5px;
   border: 1px solid var(--chip-border);
   border-radius: 999px;
-  background: var(--chip-gloss), var(--chip-background);
-  box-shadow: var(--glass-3d-small);
-  color: var(--text-soft);
+  background: var(--chip-background);
+  box-shadow: none;
+  color: var(--text);
   cursor: pointer;
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  transition: border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
 .suggestion-trigger:hover:not(:disabled),
 .suggestion-dropdown.is-open .suggestion-trigger {
   border-color: var(--accent-border);
-  box-shadow: var(--glass-3d-small), 0 0 18px -6px rgba(211, 166, 121, 0.6);
-  color: var(--text);
+  background: var(--accent-fill);
 }
 
 .error-code-menu .suggestion-trigger:hover:not(:disabled),
 .error-code-menu.is-open .suggestion-trigger {
   border-color: var(--amber-border);
-  box-shadow: var(--glass-3d-small), 0 0 18px -6px rgba(251, 191, 36, 0.5);
+  background: var(--amber-fill);
 }
 
 .suggestion-trigger:disabled {
@@ -2415,26 +2412,26 @@ kbd {
 .suggestion-trigger-icon,
 .suggestion-popover-icon {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.35), transparent 45%), var(--accent-fill);
-  box-shadow: var(--sphere-3d);
+  background: var(--accent-fill);
+  box-shadow: none;
   color: var(--accent-text);
 }
 
 .error-code-menu .suggestion-trigger-icon,
 .error-code-menu .suggestion-popover-icon {
-  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.35), transparent 45%), var(--amber-fill);
+  background: var(--amber-fill);
   color: var(--amber);
 }
 
 .suggestion-trigger-icon .icon,
 .suggestion-popover-icon .icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
 .suggestion-trigger-label {
@@ -2453,22 +2450,20 @@ kbd {
   transform: rotate(180deg);
 }
 
-/* Le panneau s'ouvre AU-DESSUS de la saisie, comme une vitre qui se lève. */
+/* Le panneau s'ouvre AU-DESSUS de la saisie. */
 .suggestion-popover {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 10px);
   left: 0;
   z-index: 30;
-  width: min(400px, calc(100vw - 48px));
-  padding: 12px;
-  border: 1px solid var(--pane-border);
-  border-radius: 22px;
-  background: var(--popover-fill);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: var(--glass-3d), 0 30px 60px -24px var(--edge-drop);
+  width: min(380px, calc(100vw - 48px));
+  padding: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
   transform-origin: 30px 100%;
-  animation: popover-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  animation: popover-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .suggestion-popover[hidden] {
@@ -2547,16 +2542,16 @@ body:has(.error-code-dialog[open]) {
 }
 
 @keyframes popover-in {
-  from { opacity: 0; filter: blur(4px); transform: translateY(10px) scale(0.94); }
-  to { opacity: 1; filter: none; transform: none; }
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 .suggestion-popover-header {
   display: flex;
   gap: 10px;
   align-items: center;
-  margin-bottom: 8px;
-  padding: 4px 6px 12px;
+  margin-bottom: 6px;
+  padding: 6px 6px 10px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -2622,64 +2617,34 @@ body:has(.error-code-dialog[open]) {
   scrollbar-width: thin;
 }
 
+/* Une ligne par choix, sans cadre : seule la ligne survolée est colorée. */
 .suggestion-option {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 10px 8px 8px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  color: var(--text-soft);
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: var(--text);
   cursor: pointer;
   font-size: 13.5px;
+  font-weight: 500;
   line-height: 1.35;
-  animation: option-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--index, 0) * 28ms);
+  transition: background-color 120ms ease;
 }
 
 .suggestion-option[hidden] {
   display: none;
 }
 
-.suggestion-option::before {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 auto;
-  border: 1px solid var(--accent-border);
-  border-radius: 50%;
-  background: var(--accent-fill);
-  content: "";
-}
-
-.suggestion-option.is-active::before {
-  border-color: var(--teal);
-  background: var(--teal);
-}
-
-.error-code-menu .suggestion-option::before {
-  border-color: var(--amber-border);
-  background: var(--amber-fill);
-}
-
-.error-code-menu .suggestion-option.is-active::before {
-  background: var(--amber);
-}
-
+.suggestion-option:hover,
 .suggestion-option.is-active {
-  border-color: var(--accent-border);
-  background: var(--chip-gloss), var(--accent-fill);
-  box-shadow: inset 0 1px 0 var(--rim-light);
-  color: var(--text);
+  background: var(--accent-fill);
 }
 
+.error-code-menu .suggestion-option:hover,
 .error-code-menu .suggestion-option.is-active {
-  border-color: var(--amber-border);
-  background: var(--chip-gloss), var(--amber-fill);
-}
-
-@keyframes option-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  background: var(--amber-fill);
 }
 
 .suggestion-option-label {
@@ -2687,8 +2652,13 @@ body:has(.error-code-dialog[open]) {
   overflow-wrap: anywhere;
 }
 
+/* Code d'erreur affiché comme une étiquette. */
 .suggestion-option-badge {
   flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--amber-border);
+  border-radius: 999px;
+  background: var(--amber-fill);
   color: var(--amber);
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 12px;
@@ -3588,7 +3558,6 @@ body:has(.error-code-dialog[open]) {
 }
 :root[data-theme="gab"] :is(.device-option, .suggestion-option):is(:hover, .is-active, [aria-selected="true"]) { background: var(--dropdown-hover); color: var(--dropdown-text); }
 :root[data-theme="gab"] :is(.device-option-text small, .device-trigger-text small, .device-trigger-text strong, .suggestion-popover-title strong, .suggestion-popover-title small) { color: inherit; }
-:root[data-theme="gab"] .suggestion-option::before { display: none; }
 :root[data-theme="gab"] :is(.suggestion-trigger-icon, .suggestion-popover-icon, .device-trigger-icon, .device-option-icon) { color: var(--teal-strong); background: var(--dropdown-hover); }
 :root[data-theme="gab"] select option { background: #ffffff; color: var(--dropdown-text); }
 @supports (appearance: base-select) {
@@ -3616,4 +3585,88 @@ body:has(.error-code-dialog[open]) {
   }
   :root[data-theme="gab"] select option:is(:hover, :focus, :checked) { background: var(--dropdown-hover); color: var(--dropdown-text); }
   :root[data-theme="gab"] select::picker-icon { color: var(--dropdown-text); }
+}
+
+/* Conversation : bulles distinctes et lisibles, comme dans les assistants modernes.
+   Technicien : fond marron plein, texte blanc. ATM-Chatbot : gris neutre, texte foncé. */
+:root,
+:root .atm-chatbot-page {
+  --conversation-user-fill: #805333;
+  --conversation-user-border: #70452d;
+  --conversation-user-text: #ffffff;
+  --conversation-assistant-fill: #eef0f2;
+  --conversation-assistant-border: #dfe2e5;
+  --conversation-assistant-text: #16191c;
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] .atm-chatbot-page {
+  --conversation-user-fill: #6b4a30;
+  --conversation-user-border: #84603f;
+  --conversation-user-text: #ffffff;
+  --conversation-assistant-fill: #25292d;
+  --conversation-assistant-border: #3a3f45;
+  --conversation-assistant-text: #f5f6f7;
+}
+
+.atm-chatbot-page .message:not(.welcome-message) .message-bubble,
+.atm-chatbot-page .conversation > .welcome-message:not(:only-child) .message-bubble,
+.atm-chatbot-page .typing-indicator {
+  border: 1px solid var(--conversation-assistant-border);
+  border-radius: 18px 18px 18px 5px;
+  background: var(--conversation-assistant-fill);
+  box-shadow: 0 1px 2px rgba(20, 24, 28, 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--conversation-assistant-text);
+}
+
+/* Message d'accueil (seul dans le fil) : même texte foncé que les réponses. */
+.atm-chatbot-page .conversation > .welcome-message:only-child .message-bubble {
+  color: var(--conversation-assistant-text);
+}
+
+.atm-chatbot-page .user-message {
+  max-width: min(78%, 620px);
+}
+
+.atm-chatbot-page .user-message .message-body {
+  align-items: flex-end;
+}
+
+/* Le :not(.welcome-message) donne à cette règle la même spécificité que la
+   règle générique ci-dessus : sans lui, la bulle du technicien restait grise. */
+.atm-chatbot-page .user-message:not(.welcome-message) .message-bubble {
+  border-color: var(--conversation-user-border);
+  border-radius: 18px 18px 5px 18px;
+  background: var(--conversation-user-fill);
+  box-shadow: 0 2px 8px rgba(49, 31, 19, 0.14);
+  color: var(--conversation-user-text);
+}
+
+.atm-chatbot-page .assistant-message {
+  max-width: min(100%, 760px);
+}
+
+.atm-chatbot-page .assistant-message .message-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.atm-chatbot-page .voice-exchange .message-bubble {
+  border-left: 3px solid var(--teal);
+}
+
+.atm-chatbot-page .message-bubble::after {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .atm-chatbot-page .user-message {
+    max-width: 88%;
+  }
+
+  .atm-chatbot-page .message:not(.welcome-message) .message-bubble {
+    padding: 12px 14px;
+  }
 }

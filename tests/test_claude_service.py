@@ -78,7 +78,7 @@ class ClaudeServiceTests(unittest.TestCase):
                 self.assertIn("cache_control", payload["system"][0])
                 self.assertTrue(payload["stream"])
                 self.assertEqual(post.call_args.kwargs["timeout"][0], 5)
-                self.assertGreater(post.call_args.kwargs["timeout"][1], 44)
+                self.assertEqual(post.call_args.kwargs["timeout"][1], 20)  # silence maximal du flux (stream_stall_timeout)
 
     def test_fast_chat_can_be_disabled_and_does_not_change_other_models(self):
         response = stream_response()
@@ -141,7 +141,7 @@ class ClaudeServiceTests(unittest.TestCase):
         cause = requests.Timeout()
         response.iter_lines.side_effect = cause
         with patch("requests.post", return_value=response):
-            with self.assertRaisesRegex(claude_service.LLMUnavailableError, "45s sans données") as error:
+            with self.assertRaisesRegex(claude_service.LLMUnavailableError, "20s sans données") as error:
                 claude_service.ClaudeProvider("key", "claude-sonnet-5-5").generate("Question")
         self.assertIs(error.exception.__cause__, cause)
         response.close.assert_called_once()
@@ -164,7 +164,7 @@ class ClaudeServiceTests(unittest.TestCase):
     def test_header_timeout_is_distinguished_from_a_stream_interruption(self):
         import requests
         with patch("requests.post", side_effect=requests.ReadTimeout()) as post:
-            with self.assertRaisesRegex(claude_service.LLMUnavailableError, "45s en attendant les en-têtes HTTP"):
+            with self.assertRaisesRegex(claude_service.LLMUnavailableError, "20s en attendant les en-têtes HTTP"):
                 claude_service.ClaudeProvider("key", "claude-sonnet-5-5").generate("Question")
         post.assert_called_once()
 
@@ -175,7 +175,7 @@ class ClaudeServiceTests(unittest.TestCase):
         cause = requests.ConnectionError(ReadTimeoutError(None, "/messages", "Read timed out."))
         response.iter_lines.side_effect = cause
         with patch("requests.post", return_value=response):
-            with self.assertRaisesRegex(claude_service.LLMUnavailableError, "45s sans données") as error:
+            with self.assertRaisesRegex(claude_service.LLMUnavailableError, "20s sans données") as error:
                 claude_service.ClaudeProvider("key", "claude-sonnet-5-5").generate("Question")
         self.assertIs(error.exception.__cause__, cause)
         response.close.assert_called_once()

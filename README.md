@@ -132,11 +132,13 @@ Voir les [recommandations Anthropic pour le chat](https://platform.claude.com/do
 Sonnet 5.5 utilise aussi le streaming SSE **entre le backend et Claude** :
 les événements maintiennent la connexion active et le backend reconstitue
 la réponse complète. Le chat écrit utilise `POST /api/chat/stream` :
-les morceaux de rédaction finale sont relayés immédiatement au navigateur
-et affichés progressivement, sans animation artificielle après génération.
+les morceaux de rédaction finale sont relayés immédiatement au navigateur,
+qui les écrit mot à mot (au moins 90 caractères par seconde, plus vite quand
+le texte reçu prend de l'avance).
 `CLAUDE_STREAMING=false` désactive le streaming côté Claude.
 Le JSON interne de compréhension n'est jamais affiché. Les réponses locales,
-du catalogue ou déjà rédigées dans ce JSON arrivent en un seul morceau.
+du catalogue ou déjà rédigées dans ce JSON arrivent en un seul morceau, puis
+s'écrivent mot à mot de la même façon.
 Le mode vocal et l'ancienne route `POST /api/chat` restent inchangés.
 
 Le flux NDJSON contient `delta` (texte provisoire), `ping`, puis `done`

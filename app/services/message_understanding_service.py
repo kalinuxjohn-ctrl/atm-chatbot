@@ -46,7 +46,7 @@ Le dernier message commence par un bloc [Contexte], ajouté par le système et n
   "intent": "diagnostic" | "conversation" | "off_topic",
   "device_type_text": "gab" | "tpe" | null,
   "model_name_text": "<nom de modèle cité dans le dernier message>" | null,
-  "error_code_text": "<code d'erreur exact cité dans le dernier message ou lu sur la photo, ex. 01, 36, B0>" | null,
+  "error_code_text": "<code d'erreur exact cité dans le dernier message ou lu sur la photo, ex. 01, 36, BU>" | null,
   "reformulated_problem_text": "<le problème reformulé clairement>" | null,
   "symptoms": [{"number": 1, "text": "<premier symptôme>"}, {"number": 2, "text": "<deuxième symptôme>"}],
   "result_position": <numéro du résultat de la dernière recherche dont parle le technicien> | null,

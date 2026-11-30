@@ -121,7 +121,7 @@ describe("texte Markdown lu par les voix du chatbot", () => {
     await started;
     synthesis.stopSpeaking();
     await reading;
-    expect(window.speechSynthesis.cancel).toHaveBeenCalled();
+    expect(globalThis.window.speechSynthesis.cancel).toHaveBeenCalled();
     expect(synthesis.isSpeaking()).toBe(false);
     expect(browserSpeech).toHaveBeenCalledTimes(1);
   });

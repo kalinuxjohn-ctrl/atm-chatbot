@@ -144,6 +144,15 @@ def build_backend_path(request_path):
 class FrontendRequestHandler(SimpleHTTPRequestHandler):
     """Serve static assets and relay /api requests to the backend."""
 
+    # Image et vidéos de l'avatar (scripts/render_avatar_videos.py) : types
+    # déclarés ici pour ne pas dépendre de la configuration du système.
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".webp": "image/webp",
+        ".webm": "video/webm",
+        ".mp4": "video/mp4",
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=PUBLIC_DIRECTORY, **kwargs)
 

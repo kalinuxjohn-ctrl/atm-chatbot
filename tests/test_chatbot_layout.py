@@ -47,6 +47,17 @@ class ChatbotLayoutTests(unittest.TestCase):
         gateway = (ROOT / "main-app/gateway/nginx.conf").read_text(encoding="utf-8")
         self.assertIn("proxy_set_header X-Authenticated-Admin-Username $authenticated_admin_username", gateway)
 
+    def test_connected_entry_pages_are_authenticated_before_sending_html(self):
+        gateway = (ROOT / "main-app/gateway/nginx.conf").read_text(encoding="utf-8")
+        for path in ("/", "/atm-chatbot/", "/map/", "/messaging/", "/calls/"):
+            with self.subTest(path=path):
+                location = f"location = {path} {{"
+                start = gateway.index(location)
+                end = gateway.index("\n        }", start)
+                block = gateway[start:end]
+                self.assertIn("auth_request /__internal/session-check;", block)
+                self.assertIn(f"error_page 401 =302 /auth/login.html?next={path};", block)
+
     def test_text_over_the_photo_uses_contrasting_panels_in_every_theme(self):
         styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
         admin_styles = (ROOT / "main-app/gateway/html/admin/css/administration.css").read_text(encoding="utf-8")
@@ -73,6 +84,16 @@ class ChatbotLayoutTests(unittest.TestCase):
         elements = Elements(ROOT / "frontend/public/atm-chatbot.html")
         slots = [attributes for _, attributes in elements.tags if "data-theme-settings" in attributes]
         self.assertEqual(len(slots), 1)
+
+    def test_chat_messages_have_distinct_user_and_assistant_bubbles(self):
+        styles = (ROOT / "frontend/public/css/theme.css").read_text(encoding="utf-8")
+        self.assertIn("--conversation-user-fill:", styles)
+        self.assertIn("--conversation-assistant-fill:", styles)
+        # Le :not(.welcome-message) aligne la spécificité sur la règle générique des
+        # bulles : sans lui, la bulle du technicien prenait la couleur de l'assistant.
+        self.assertIn(".atm-chatbot-page .user-message:not(.welcome-message) .message-bubble", styles)
+        self.assertIn("background: var(--conversation-user-fill)", styles)
+        self.assertIn("background: var(--conversation-assistant-fill)", styles)
 
     def test_original_chat_settings_remain_available(self):
         elements = Elements(ROOT / "frontend/public/atm-chatbot.html")
@@ -126,7 +147,7 @@ class ChatbotLayoutTests(unittest.TestCase):
         confirmation_dialog = (ROOT / "main-app/gateway/html/shared/js/confirmationDialog.js").read_text(encoding="utf-8")
         gateway_styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
 
-        self.assertIn("createAvatar(currentUser.username)", shell_script)
+        self.assertIn("createAvatar(displayName)", shell_script)  # nom complet, sinon identifiant
         self.assertIn("app-sidebar-brand-role", shell_script)
         self.assertNotIn('createElementWithText("div", "app-sidebar-user")', shell_script)
         self.assertIn("Réduire le menu", shell_script)
@@ -170,7 +191,7 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertNotIn("toggleButton.replaceChildren", shell_script)
         self.assertIn('createIcon("collapseSidebar", "icon app-sidebar-toggle-icon")', shell_script)
         self.assertIn('.app-sidebar-toggle[aria-expanded="false"] .app-sidebar-toggle-icon', styles)
-        self.assertIn("transition: transform 280ms ease", styles)
+        self.assertIn("transition: transform var(--sidebar-motion-duration, 320ms) ease", styles)  # tourne avec le menu
         self.assertIn("--sidebar-compact-footer-gap: 32px", styles)
         self.assertIn("prefers-reduced-motion: reduce", styles)
 
@@ -200,7 +221,7 @@ class ChatbotLayoutTests(unittest.TestCase):
         elements = Elements(ROOT / "main-app/gateway/html/admin/index.html")
         self.assertFalse(any(tag == "nav" for tag, _ in elements.tags))
         sections = {attributes["data-section"] for _, attributes in elements.tags if "data-section" in attributes}
-        self.assertEqual(sections, {"comptes", "propositions", "interventions", "codes-erreur", "pannes-frequentes"})
+        self.assertEqual(sections, {"comptes", "propositions", "interventions", "actions", "modeles-equipement", "codes-erreur", "pannes-frequentes"})
         self.assertTrue(any("data-page-shell" in attributes for _, attributes in elements.tags))
 
     def test_route_menu_offers_all_modes_and_preferences(self):

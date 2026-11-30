@@ -61,7 +61,8 @@ Correspondance des chemins dans le proxy (`server.py`) :
 Le chat écrit affiche progressivement les morceaux de rédaction via un flux
 NDJSON, relayé sans tampon par le proxy. Les actions et l'historique attendent
 la réponse finale validée ; une coupure signale clairement le texte incomplet.
-Les réponses locales et le mode vocal restent en un seul bloc.
+Les réponses locales arrivent en un seul bloc mais s'écrivent aussi mot à mot ;
+le mode vocal reste en un seul bloc.
 
 Sonnet 5.5 a un budget de génération de 45 s, également utilisé pour l'attente
 des en-têtes HTTP et l'inactivité réseau (voir le README racine).
@@ -130,24 +131,41 @@ pas de photos d'un membre de l'équipe ou d'un matériel installé.
 L’ATM-Chatbot utilise les mêmes accents verts que la navigation principale,
 avec des surfaces claires ou sombres selon le thème choisi dans les paramètres.
 Il n'a ni navigation latérale interne ni panneau de contexte.
-Pendant l'attente d'une réponse, les trois points restent affichés et l'avatar SVG
-anime une pose de réflexion (main au menton, tête inclinée et regard vers le haut).
-Les avatars personnalisés sous forme d'image s'inclinent uniquement. En mode
-mouvements réduits, la pose reste fixe.
-Les paramètres proposent trois avatars : technicienne, technicien et robot.
-Le robot utilise les mêmes animations de réflexion, parole et erreur et son
-choix est mémorisé comme celui des avatars humains.
-Lors d'une erreur, l'avatar baisse la tête, fronce les sourcils et fait un petit
-mouvement de désaccord, puis revient au repos après une seule séquence de 2,8 s.
-Les images personnalisées bougent sans modification du visage. Cette animation
-est désactivée en mode mouvements réduits ; le message et « Réessayer » restent accessibles.
+**Envoi d'un message.** La bulle du technicien monte doucement (environ 1,1 s)
+de la zone de saisie jusqu'à sa place. La requête part dès le clic : ce vol
+masque le temps de préparation de la réponse. Les trois points, puis la
+réponse, n'apparaissent qu'une fois la bulle posée.
+
+**Affichage progressif.** La réponse arrive en flux (`POST /api/chat/stream`,
+NDJSON) et s'écrit mot à mot, au moins 90 caractères par seconde, plus vite
+quand le texte reçu prend de l'avance. Le mode démo (`?mock=1`) simule aussi
+ce flux.
+
+**Couleurs des bulles.** Les messages du technicien sont sur fond brun
+(texte blanc), ceux de l’ATM-Chatbot sur fond gris clair (gris foncé en mode
+sombre), avec un texte plus foncé que le reste de l'interface.
+
+**Avatars.** Les paramètres proposent trois avatars : technicienne, technicien
+et robot. Chacun affiche une image au repos et une courte vidéo pour trois
+états : réflexion (en boucle pendant l'attente : main au menton, tête inclinée,
+regard vers le haut ; les cheveux suivent la tête), erreur (une seule séquence
+de 2,8 s : tête baissée, sourcils froncés, petit mouvement de désaccord) et
+parole (en boucle au Chat vocal). Fichiers, poids et remplacement :
+[`public/assets/README.md`](public/assets/README.md). Si une vidéo manque, le
+dessin SVG animé prend le relais ; en mode mouvements réduits, l'image reste
+fixe. Le message d'erreur et « Réessayer » restent toujours accessibles.
+
 Les réponses du chatbot affichent un sous-ensemble Markdown : gras, italique,
 titres, listes et code. Le texte utilisateur reste littéral ; le HTML et les
 liens renvoyés par le modèle ne sont jamais exécutés ni rendus comme liens actifs.
-Les entrées des suggestions sont des lignes de texte sans icône de conversation
-répétée ; les codes d'erreur restent identifiables par leur code.
-De petits cercles décorent les choix des menus et
-se remplissent sur l'entrée active, en suivant les couleurs du thème.
+
+**Menus « Pannes fréquentes » et « Codes d'erreur connus ».** Ils ont le même
+style que le sélecteur GAB / TPE : bouton plat, liste sur une carte arrondie,
+choix sans bordure surlignés au survol, nombre d'entrées dans une pastille.
+Les codes d'erreur restent identifiables par leur code (accent ambré).
+
+**Lecture automatique** des réponses : désactivée par défaut, à activer dans
+les paramètres.
 
 ### Proposer une intervention
 
@@ -182,7 +200,7 @@ documentées dans le README racine ; ce formulaire est l'interface technicien.
 | Page | Rôle |
 | --- | --- |
 | `index.html` | Site vitrine bleu : photographie professionnelle, présentation des atouts, étapes et accès à l’ATM-Chatbot. Les trois boutons d’accès conservent la connexion ou la reprise de session. Thèmes clair/sombre et mouvements réduits pris en charge. |
-| `atm-chatbot.html` | ATM-Chatbot : engrenage animé avec clé de mécanicien et anneaux tournant en 3D autour du centre (bleus en mode clair, verts en mode sombre), à l'ouverture d'une conversation (sans animation en mode mouvements réduits), sidebar rétractable, chat écrit, dictée, Chat vocal immersif, panneau de contexte, paramètres. |
+| `atm-chatbot.html` | ATM-Chatbot : engrenage animé avec clé de mécanicien et anneaux tournant en 3D autour du centre (bruns en mode clair, verts en mode sombre), à l'ouverture d'une conversation (sans animation en mode mouvements réduits), sidebar rétractable, chat écrit, dictée, Chat vocal immersif, panneau de contexte, paramètres. |
 | `diagnostic.html` | Recherche directe dans l’historique des symptômes. |
 | `flow-presentation.html` | Présentation animée du flux de connexion simulée et de traitement d’un message. |
 | `admin.html` | Administration (clé `ADMIN_API_KEY`) : propositions des techniciens, codes d’erreur et pannes fréquentes de l’ATM-Chatbot. |
@@ -210,7 +228,7 @@ public/
     │   ├── preferencesService.js     paramètres (localStorage)
     │   └── sessionService.js         technicien connecté
     ├── components/
-    │   ├── avatar.js                 avatars humains de l’ATM-Chatbot (SVG)
+    │   ├── avatar.js                 avatars de l’ATM-Chatbot (dessin SVG + image et vidéos)
     │   ├── icons.js                  icônes SVG (data-icon="…")
     │   ├── sidebar.js                menu rétractable (large / icônes / tiroir mobile)
     │   ├── contextPanel.js           panneau "Contexte" (colonne ou tiroir)

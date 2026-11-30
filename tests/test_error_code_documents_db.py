@@ -24,7 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def catalog(monkeypatch, tmp_path):
-    assert "validation" in str(SessionLocal.kw["bind"].url.database), "Use an isolated validation database."
+    # Ces tests réécrivent les codes d'erreur : jamais sur la base de l'application.
+    # Les lancer avec DATABASE_URL pointant vers une base dont le nom contient « validation ».
+    if "validation" not in str(SessionLocal.kw["bind"].url.database):
+        pytest.skip("Base de validation isolée requise (nom contenant « validation »).")
     monkeypatch.setattr(settings, "error_code_documents_dir", str(tmp_path))
     monkeypatch.setattr(settings, "admin_api_key", "catalog-test-key")
     with SessionLocal() as db:

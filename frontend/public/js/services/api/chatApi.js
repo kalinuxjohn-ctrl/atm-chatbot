@@ -54,8 +54,22 @@ export async function sendMessage({ message, technicianId, conversationId = null
     : await postJson("/chat", body);
 
   const result = readChatResponse(payload);
-  if (onDelta) onDelta(result.reply);
+  if (onDelta) await sendInSmallChunks(result.reply, onDelta);
   return result;
+}
+
+/**
+ * Mode démo : rejoue la réponse par paquets de quelques mots, comme le flux
+ * réel de Claude, pour voir l'affichage progressif sans backend.
+ */
+async function sendInSmallChunks(text, onDelta) {
+  const WORDS_PER_CHUNK = 3;
+  const DELAY_BETWEEN_CHUNKS_MS = 60;
+  const words = text.match(/\S+\s*/g) ?? [];
+  for (let index = 0; index < words.length; index += WORDS_PER_CHUNK) {
+    onDelta(words.slice(index, index + WORDS_PER_CHUNK).join(""));
+    await new Promise((resolve) => setTimeout(resolve, DELAY_BETWEEN_CHUNKS_MS));
+  }
 }
 
 export async function selectErrorCode({ errorCodeId, technicianId, conversationId, deviceType }) {
