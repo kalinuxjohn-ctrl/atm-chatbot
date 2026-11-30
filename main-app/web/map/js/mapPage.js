@@ -27,7 +27,17 @@ const CATEGORY_LABELS = {
   difficult_access: "Accès difficile",
   other: "Autre",
 };
-// Icône dessinée dans l'épingle de chaque catégorie (voir /shared/js/icons.js).
+// Image affichée dans l'épingle de chaque catégorie. Fichiers dans web/map/assets/pins/ :
+// remplacez-les (même nom) pour changer le visuel, voir le README de ce dossier.
+const PIN_IMAGES_DIRECTORY = "/map/assets/pins";
+const PIN_IMAGE_FILES = {
+  atm_site: "atm_site.svg",
+  tpe_client: "tpe_client.svg",
+  parts_depot: "parts_depot.svg",
+  difficult_access: "difficult_access.svg",
+  other: "other.svg",
+};
+// Icône de secours si l'image d'une épingle ne charge pas (voir /shared/js/icons.js).
 const CATEGORY_ICON_NAMES = {
   atm_site: "creditCard",
   tpe_client: "store",
@@ -42,6 +52,8 @@ const INITIAL_MAP_ZOOM = 6;
 const MAXIMUM_ZOOM_WHEN_FITTING_POINTS = 14;
 const WHOLE_WORLD_BOUNDING_BOX = { south: -90, west: -180, north: 90, east: 180 };
 const NEARBY_RADIUS_METERS = 5_000;
+// Au survol d'un point : « Nom : description », description coupée au-delà de ce nombre de caractères.
+const HOVER_DESCRIPTION_MAXIMUM_CHARACTERS = 80;
 
 const mapStatus = document.querySelector("[data-map-status]");
 const mapHint = document.querySelector("[data-map-hint]");
@@ -51,6 +63,10 @@ const pointForm = document.querySelector("[data-point-form]");
 const pointFormTitle = document.querySelector("[data-point-form-title]");
 const pointFormCoordinates = document.querySelector("[data-point-form-coordinates]");
 const pointFormError = document.querySelector("[data-point-form-error]");
+const pointFormReadOnlyNotice = document.querySelector("[data-point-form-readonly]");
+const pointFormSubmitButton = document.querySelector("[data-point-form-submit]");
+const pointActions = document.querySelector("[data-point-actions]");
+const pointDeleteButton = document.querySelector("[data-point-delete]");
 const nearbyPanel = document.querySelector("[data-nearby-panel]");
 const nearbyList = document.querySelector("[data-nearby-list]");
 const nearbySummary = document.querySelector("[data-nearby-summary]");
@@ -191,11 +207,21 @@ async function fitMapToAllPoints(leafletMap) {
   }
 }
 
-/** Épingle en goutte, couleur et icône de la catégorie (élément DOM, pas de HTML en texte). */
+/**
+ * Épingle : médaillon blanc cerclé de la couleur de la catégorie, avec l'image
+ * de la catégorie (assets/pins/), et une pointe vers le lieu exact.
+ * Si l'image ne charge pas, l'icône de secours de la catégorie la remplace.
+ */
 function createPinIcon(category) {
   const pinBody = createElementWithText("span", `map-pin-body map-category-${category}`);
-  pinBody.append(createIcon(CATEGORY_ICON_NAMES[category] ?? "dot"));
-  return L.divIcon({ html: pinBody, className: "map-pin", iconSize: [34, 34], iconAnchor: [17, 40], popupAnchor: [0, -38] });
+  const pinImage = document.createElement("img");
+  pinImage.className = "map-pin-image";
+  pinImage.alt = "";
+  pinImage.decoding = "async";
+  pinImage.src = `${PIN_IMAGES_DIRECTORY}/${PIN_IMAGE_FILES[category] ?? PIN_IMAGE_FILES.other}`;
+  pinImage.addEventListener("error", () => pinImage.replaceWith(createIcon(CATEGORY_ICON_NAMES[category] ?? "dot")), { once: true });
+  pinBody.append(pinImage);
+  return L.divIcon({ html: pinBody, className: "map-pin", iconSize: [46, 56], iconAnchor: [23, 56], popupAnchor: [0, -52] });
 }
 
 function displayPoints(leafletMap) {
@@ -208,79 +234,51 @@ function displayPoints(leafletMap) {
     }
   }
   for (const point of visiblePoints) {
-    const previousMarker = markersByPointId.get(point.id);
-    const wasOpen = previousMarker?.isPopupOpen();
-    previousMarker?.remove();
-    const marker = L.marker([point.latitude, point.longitude], { icon: createPinIcon(point.category), title: point.title, riseOnHover: true });
-    marker.bindPopup(() => createPointPopupContent(leafletMap, point), { maxWidth: 300, minWidth: 220 });
-    marker.on("click", () => {
-      routePlanner.close();
-      closePointForm();
-      nearbyPanel.hidden = true;
-    });
+    markersByPointId.get(point.id)?.remove();
+    const marker = L.marker([point.latitude, point.longitude], { icon: createPinIcon(point.category), alt: point.title, riseOnHover: true });
+    // Élément DOM (pas de texte HTML) : Leaflet insérerait une chaîne avec innerHTML.
+    marker.bindTooltip(createHoverLabel(point), { direction: "top", offset: [0, -52], className: "map-point-tooltip" });
+    marker.on("click", () => openPointForm({ pointToEdit: point }));
     marker.addTo(leafletMap);
-    if (wasOpen) marker.openPopup();
     markersByPointId.set(point.id, marker);
   }
 }
 
-/** Contenu de la bulle, construit élément par élément (textContent). */
-function createPointPopupContent(leafletMap, point) {
-  const popupContent = createElementWithText("div");
-  const categoryBadge = createElementWithText("span", "badge map-point-popup-category");
-  categoryBadge.append(
-    createElementWithText("span", `map-category-dot map-category-${point.category}`),
-    createElementWithText("span", "", CATEGORY_LABELS[point.category] ?? point.category),
-  );
-  popupContent.append(categoryBadge, createElementWithText("strong", "map-point-popup-title", point.title));
-  const actions = createElementWithText("div", "map-point-popup-actions");
-  actions.setAttribute("role", "group");
-  actions.setAttribute("aria-label", `Actions pour ${point.title}`);
-  const routeButton = createButton("Demander l’itinéraire", {
-    className: "button button-small",
-    onClick: () => {
-      leafletMap.closePopup();
-      routePlanner.open(point);
-    },
-  });
-  routeButton.prepend(createIcon("map"));
-  actions.append(routeButton);
-  if (point.canModify) {
-    const editButton = createButton("Modifier", {
-      className: "button button-secondary button-small",
-      onClick: () => {
-        leafletMap.closePopup();
-        openPointForm({ pointToEdit: point });
-      },
-    });
-    editButton.prepend(createIcon("edit"));
-    const deleteButton = createButton("Supprimer", {
-      className: "button button-danger button-small",
-      onClick: async () => {
-        const confirmed = await confirmAction({
-          title: "Supprimer ce lieu ?",
-          message: `Le point « ${point.title} » sera supprimé de la carte.`,
-          confirmLabel: "Oui, supprimer",
-          cancelLabel: "Non",
-          danger: true,
-        });
-        if (!confirmed) {
-          return;
-        }
-        try {
-          await requestJson(`/api/map/points/${point.id}`, { method: "DELETE" });
-          leafletMap.closePopup();
-          await reloadVisiblePoints(leafletMap);
-        } catch (error) {
-          showStatus(error.message);
-        }
-      },
-    });
-    deleteButton.prepend(createIcon("trash"));
-    actions.append(editButton, deleteButton);
+/** Texte du survol : « Nom : description », description coupée avec « … » si elle est longue. */
+function createHoverLabel(point) {
+  const hoverLabel = createElementWithText("span");
+  hoverLabel.append(createElementWithText("strong", "", point.title));
+  const description = point.description?.trim().replace(/\s+/g, " ") ?? "";
+  if (description) {
+    const descriptionCharacters = Array.from(description); // compte les émojis/accents comme 1 caractère
+    const shortDescription = descriptionCharacters.length > HOVER_DESCRIPTION_MAXIMUM_CHARACTERS
+      ? `${descriptionCharacters.slice(0, HOVER_DESCRIPTION_MAXIMUM_CHARACTERS).join("").trimEnd()}…`
+      : description;
+    hoverLabel.append(document.createTextNode(` : ${shortDescription}`));
   }
-  popupContent.append(actions);
-  return popupContent;
+  return hoverLabel;
+}
+
+async function deletePointBeingEdited(leafletMap) {
+  const pointToDelete = pointBeingEdited;
+  const confirmed = await confirmAction({
+    title: "Supprimer ce lieu ?",
+    message: `Le point « ${pointToDelete.title} » sera supprimé de la carte.`,
+    confirmLabel: "Oui, supprimer",
+    cancelLabel: "Non",
+    danger: true,
+  });
+  if (!confirmed) {
+    return;
+  }
+  try {
+    await requestJson(`/api/map/points/${pointToDelete.id}`, { method: "DELETE" });
+    closePointForm();
+    await reloadVisiblePoints(leafletMap);
+  } catch (error) {
+    pointFormError.textContent = error.message;
+    pointFormError.hidden = false;
+  }
 }
 
 // --- Formulaire de création / modification ----------------------------------
@@ -293,19 +291,32 @@ function openPointForm({ pointToEdit = null, coordinates = null }) {
   pointFormError.hidden = true;
   nearbyPanel.hidden = true;
   mapHint.hidden = true;
-  pointFormTitle.textContent = pointToEdit ? "Modifier le lieu" : "Nouveau lieu";
+  // Lieu existant : le même formulaire, déjà rempli et directement modifiable
+  // (en lecture seule si l'utilisateur n'en a pas le droit).
+  const readOnly = Boolean(pointToEdit && !pointToEdit.canModify);
+  pointFormTitle.textContent = pointToEdit ? (readOnly ? "Lieu" : "Modifier le lieu") : "Nouveau lieu";
   if (pointToEdit) {
     pointForm.elements.title.value = pointToEdit.title;
     pointForm.elements.category.value = pointToEdit.category;
-    pointForm.elements.description.value = pointToEdit.description;
+    pointForm.elements.description.value = pointToEdit.description ?? "";
   }
+  for (const fieldName of ["title", "category", "description"]) {
+    pointForm.elements[fieldName].disabled = readOnly;
+  }
+  pointFormSubmitButton.hidden = readOnly;
+  pointFormReadOnlyNotice.hidden = !readOnly;
+  pointActions.hidden = !pointToEdit;
+  pointDeleteButton.hidden = !pointToEdit?.canModify;
   const { latitude, longitude } = pointToEdit ?? coordinates;
-  pointFormCoordinates.textContent = `Position : ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+  const author = pointToEdit?.createdByUsername ? ` · ajouté par ${pointToEdit.createdByUsername}` : "";
+  pointFormCoordinates.textContent = `Position : ${latitude.toFixed(5)}, ${longitude.toFixed(5)}${author}`;
   if (!pointToEdit && selectedCategory) {
     pointForm.elements.category.value = selectedCategory; // filtre actif = catégorie proposée
   }
   pointFormPanel.hidden = false;
-  pointForm.elements.title.focus();
+  if (!readOnly) {
+    pointForm.elements.title.focus();
+  }
 }
 
 function closePointForm() {
@@ -333,7 +344,6 @@ async function savePointForm(leafletMap) {
       await requestJson("/api/map/points", { method: "POST", body: { ...pointContent, ...coordinatesOfNewPoint } });
     }
     closePointForm();
-    leafletMap.closePopup();
     await reloadVisiblePoints(leafletMap);
   } catch (error) {
     pointFormError.textContent = error.message;
@@ -385,7 +395,7 @@ async function showNearbyPoints(leafletMap) {
           className: "nearby-point-button",
           onClick: () => {
             leafletMap.setView([point.latitude, point.longitude], Math.max(leafletMap.getZoom(), 16));
-            markersByPointId.get(point.id)?.openPopup();
+            openPointForm({ pointToEdit: point });
           },
         });
         const pointText = createElementWithText("span", "nearby-point-text");
@@ -439,6 +449,12 @@ try {
     submitEvent.preventDefault();
     savePointForm(leafletMap);
   });
+  document.querySelector("[data-point-route]").addEventListener("click", () => {
+    const destination = pointBeingEdited;
+    closePointForm();
+    routePlanner.open(destination);
+  });
+  pointDeleteButton.addEventListener("click", () => deletePointBeingEdited(leafletMap));
   for (const cancelButton of document.querySelectorAll("[data-cancel-point-form]")) {
     cancelButton.addEventListener("click", closePointForm);
   }

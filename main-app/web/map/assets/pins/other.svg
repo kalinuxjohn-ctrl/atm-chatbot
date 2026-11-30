@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Point quelconque : drapeau -->
+  <rect x="14" y="6" width="5" height="54" rx="2.5" fill="#475569"/>
+  <path d="M19 8 L52 8 L44 21 L52 34 L19 34 Z" fill="#8b5cf6"/>
+  <ellipse cx="16.5" cy="59" rx="10" ry="3" fill="#94a3b8"/>
+</svg>

@@ -52,10 +52,16 @@
             <textarea name="description" rows="4" maxlength="2000" placeholder="Accès, horaires, code, contact…"></textarea>
           </label>
           <p class="map-form-coordinates" data-point-form-coordinates></p>
+          <p class="map-form-readonly" data-point-form-readonly hidden>Seul l’auteur de ce lieu ou un administrateur peut le modifier.</p>
           <p class="form-error" data-point-form-error role="alert" hidden></p>
           <div class="map-form-actions">
-            <button class="button" type="submit">Enregistrer</button>
+            <button class="button" type="submit" data-point-form-submit>Enregistrer</button>
             <button class="button button-secondary" type="button" data-cancel-point-form>Annuler</button>
+          </div>
+          <!-- Lieu existant uniquement : itinéraire, et suppression si on a le droit. -->
+          <div class="map-form-actions map-point-actions" data-point-actions hidden>
+            <button class="button button-secondary" type="button" data-point-route><span data-icon="map"></span><span>Itinéraire</span></button>
+            <button class="button button-danger" type="button" data-point-delete><span data-icon="trash"></span><span>Supprimer</span></button>
           </div>
         </form>
       </aside>
