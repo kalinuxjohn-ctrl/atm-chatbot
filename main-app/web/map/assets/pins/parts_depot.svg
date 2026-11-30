@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Carton de pièces détachées avec un engrenage -->
+  <path d="M8 22 L32 12 L56 22 L32 32 Z" fill="#fcd34d"/>
+  <path d="M8 22 L32 32 L32 60 L8 50 Z" fill="#d97706"/>
+  <path d="M56 22 L32 32 L32 60 L56 50 Z" fill="#f59e0b"/>
+  <path d="M20 17 L44 27 L44 34 L40 32.5 L40 28.5 L16 18.6 Z" fill="#fef3c7"/>
+  <g transform="translate(44 44)" fill="#475569">
+    <circle r="7"/>
+    <g id="dent"><rect x="-2" y="-11" width="4" height="5" rx="1"/></g>
+    <use href="#dent" transform="rotate(60)"/><use href="#dent" transform="rotate(120)"/>
+    <use href="#dent" transform="rotate(180)"/><use href="#dent" transform="rotate(240)"/><use href="#dent" transform="rotate(300)"/>
+    <circle r="3" fill="#f59e0b"/>
+  </g>
+</svg>

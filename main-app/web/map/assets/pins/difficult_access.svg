@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Panneau de danger : accès difficile -->
+  <path d="M32 5 L61 56 Q62 59 59 59 L5 59 Q2 59 3 56 Z" fill="#dc2626"/>
+  <path d="M32 15 L52 52 L12 52 Z" fill="#fef9c3"/>
+  <rect x="29" y="25" width="6" height="15" rx="3" fill="#1f2937"/>
+  <circle cx="32" cy="46" r="3.5" fill="#1f2937"/>
+</svg>

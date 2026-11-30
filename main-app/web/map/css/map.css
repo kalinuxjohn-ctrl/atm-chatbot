@@ -224,34 +224,64 @@
   font-size: 0.8rem;
 }
 
-/* --- Épingles : goutte colorée par catégorie, icône blanche (L.divIcon) --- */
+/* --- Épingles : médaillon blanc cerclé de la couleur de la catégorie,
+ *     image de la catégorie (web/map/assets/pins/), pointe vers le lieu (L.divIcon) --- */
 .map-pin {
   background: none;
   border: 0;
 }
 
 .map-pin-body {
+  position: relative;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  background: var(--category-color);
-  border: 2px solid #ffffff;
-  border-radius: 50% 50% 50% 0;
-  box-shadow: 0 6px 14px -4px rgb(0 0 0 / 45%);
-  transform: rotate(-45deg);
+  width: 46px;
+  height: 46px;
+  background: #ffffff;
+  border: 3px solid var(--category-color);
+  border-radius: 50%;
+  box-shadow: 0 6px 14px -4px rgb(0 0 0 / 50%);
+  transform-origin: 50% 56px;
   transition: transform 120ms ease;
 }
 
-.map-pin:hover .map-pin-body {
-  transform: rotate(-45deg) scale(1.12);
+/* Pointe : triangle de la couleur de la catégorie, sommet au point exact. */
+.map-pin-body::after {
+  position: absolute;
+  top: calc(100% + 3px); /* sous la bordure : la pointe finit à 56 px = iconAnchor */
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-top: -1px;
+  border-top: 11px solid var(--category-color);
+  border-right: 8px solid transparent;
+  border-left: 8px solid transparent;
+  transform: translateX(-50%);
+  content: "";
 }
 
+.map-pin:hover .map-pin-body {
+  transform: scale(1.12);
+}
+
+.map-pin-image {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Icône de secours (image manquante). */
 .map-pin-body .icon {
-  width: 16px;
-  height: 16px;
-  color: #ffffff;
-  transform: rotate(45deg);
+  width: 20px;
+  height: 20px;
+  color: var(--category-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-body { transition: none; }
 }
 
 /* Position de l'utilisateur : point bleu avec halo qui pulse. */
@@ -287,35 +317,46 @@
   color: var(--color-text-muted);
 }
 
-.map-point-popup-category {
-  margin-bottom: 6px;
-}
-
-.map-point-popup-title {
-  display: block;
-  margin-top: 8px;
-  font-size: 1.02rem;
-  font-weight: 800;
-}
-
-.map-point-popup-description {
-  margin: 6px 0;
-  color: var(--color-text-soft);
-  white-space: pre-wrap;
+/* --- Survol d'un point : « Nom : description » (L.tooltip) --- */
+.leaflet-tooltip.map-point-tooltip {
+  /* Largeur du texte, plafonnée : sinon la bulle se réduit à une lettre par ligne. */
+  width: max-content;
+  max-width: 280px;
+  padding: 6px 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  white-space: normal;
   overflow-wrap: anywhere;
+  box-shadow: var(--shadow-pop);
 }
 
-.map-point-popup-author {
-  margin-top: 8px;
+.leaflet-tooltip-top.map-point-tooltip::before {
+  border-top-color: var(--color-surface);
+}
+
+/* --- Formulaire d'un lieu existant --- */
+.map-form-readonly {
+  margin: 0 0 12px;
   color: var(--color-text-muted);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
 }
 
-.map-point-popup-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
+.map-point-actions {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.map-point-actions .button {
+  flex: 1;
+}
+
+.map-point-actions [data-point-delete] {
+  margin-left: auto;
 }
 
 [data-route-panel] .map-form-actions {
