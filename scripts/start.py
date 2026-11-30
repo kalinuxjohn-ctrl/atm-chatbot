@@ -13,13 +13,21 @@ from urllib.request import urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPOSE = [
-    "docker", "compose", "--project-name", "atm-chatbot",
-    "--env-file", str(ROOT / ".env"),
-    "-f", str(ROOT / "compose.backend.yaml"),
-    "-f", str(ROOT / "docker-compose.main-app.yml"),
-    "-f", str(ROOT / "docker-compose.local.yml"),
-]
+
+
+def compose_command(production=False):
+    # Production : docker-compose.prod.yml remplace l'overlay local, qui force le mode développement.
+    overlay = "docker-compose.prod.yml" if production else "docker-compose.local.yml"
+    return [
+        "docker", "compose", "--project-name", "atm-chatbot",
+        "--env-file", str(ROOT / ".env"),
+        "-f", str(ROOT / "compose.backend.yaml"),
+        "-f", str(ROOT / "docker-compose.main-app.yml"),
+        "-f", str(ROOT / overlay),
+    ]
+
+
+COMPOSE = compose_command()
 
 
 def run(command, **kwargs):
@@ -73,13 +81,56 @@ def prepare_configuration():
         print("Parametres locaux manquants ajoutes a .env (valeurs non affichees).", flush=True)
 
 
-def published_port(service, container_port):
+PRODUCTION_REQUIRED = [
+    "DATABASE_URL", "CLAUDE_API_KEY", "VOYAGE_API_KEY", "ADMIN_API_KEY",
+    "ATM_CHATBOT_GATEWAY_SHARED_SECRET", "MAIN_APP_DATABASE_PASSWORD",
+    "MAIN_APP_MAP_TILE_URL_TEMPLATE", "MAIN_APP_MAP_TILE_USER_AGENT", "MAIN_APP_PUBLIC_ORIGIN",
+]
+
+
+def check_production_configuration():
+    """Production : lit .env sans jamais le modifier et refuse une configuration de développement."""
+    if not (ROOT / ".env").exists():
+        raise RuntimeError(".env absent : le creer depuis .env.example avec les valeurs de production.")
+    environment = read_environment()
+    problems = [f"{key} est vide" for key in PRODUCTION_REQUIRED if not environment.get(key)]
+    if (environment.get("LLM_PROVIDER") or "claude") != "claude":
+        problems.append("LLM_PROVIDER doit valoir claude")
+    if (environment.get("MAIN_APP_ENVIRONMENT") or "production") != "production":
+        problems.append("MAIN_APP_ENVIRONMENT doit valoir production")
+    if (environment.get("MAIN_APP_COOKIE_SECURE") or "true").lower() != "true":
+        problems.append("MAIN_APP_COOKIE_SECURE doit valoir true")
+    if environment.get("MAIN_APP_DEVELOPMENT_AUTO_LOGIN_USERNAME"):
+        problems.append("MAIN_APP_DEVELOPMENT_AUTO_LOGIN_USERNAME doit etre vide")
+    origin = environment.get("MAIN_APP_PUBLIC_ORIGIN", "")
+    if origin and not origin.startswith("https://"):
+        problems.append("MAIN_APP_PUBLIC_ORIGIN doit etre l'adresse HTTPS publique (https://...)")
+    for key, minimum in (("MAIN_APP_DATABASE_PASSWORD", 16), ("ATM_CHATBOT_GATEWAY_SHARED_SECRET", 32)):
+        if environment.get(key) and len(environment[key]) < minimum:
+            problems.append(f"{key} doit faire au moins {minimum} caracteres")
+    if problems:
+        raise RuntimeError(
+            "Configuration de production invalide dans .env (non modifie) :\n  - "
+            + "\n  - ".join(problems)
+        )
+    return environment
+
+
+def published_address(service, container_port):
     address = run(
         COMPOSE + ["port", service, str(container_port)], capture_output=True,
     ).stdout.strip()
     if not address:
         raise RuntimeError(f"Aucun port publie pour {service}.")
-    return int(address.rsplit(":", 1)[1])
+    host, port = address.rsplit(":", 1)
+    host = host.strip("[]")
+    if host in ("0.0.0.0", "::", ""):
+        host = "127.0.0.1"
+    return host, int(port)
+
+
+def published_port(service, container_port):
+    return published_address(service, container_port)[1]
 
 
 def check_http(url, expected_status=200):
@@ -116,8 +167,11 @@ def bootstrap_administrator():
     print("Changer le mot de passe dans Mon compte, puis supprimer ce fichier.", flush=True)
 
 
-def start(*, rebuild_base=False):
-    prepare_configuration()
+def start(*, rebuild_base=False, production=False):
+    if production:
+        public_origin = check_production_configuration()["MAIN_APP_PUBLIC_ORIGIN"]
+    else:
+        prepare_configuration()
     run(COMPOSE + ["config", "--quiet"])
     print("Construction des images et demarrage (premier lancement plus long)...", flush=True)
     if rebuild_base:
@@ -135,6 +189,23 @@ def start(*, rebuild_base=False):
         "main-app-gateway",
     ]
     run(COMPOSE + ["up", "-d", "--no-build", "--wait", "--wait-timeout", "180", *runtime_services])
+    if production:
+        # L'API et la base ne sont pas publiees : on verifie l'application par le gateway.
+        host, port = published_address("main-app-gateway", 8080)
+        local_origin = f"http://{f'[{host}]' if ':' in host else host}:{port}"
+        check_http(f"{local_origin}/health")
+        check_http(f"{local_origin}/auth/login.html")
+        bootstrap_administrator()
+        print(
+            f"\nApplication prete (production, configuration de .env)\n"
+            f"  Adresse publique : {public_origin}\n"
+            f"  Gateway (HTTP)   : {local_origin} -> a placer derriere le reverse proxy HTTPS\n"
+            "  API du chatbot et PostgreSQL : non publies sur l'hote\n"
+            "  Donnees de demonstration : desactivees\n"
+            "\nLes donnees et les pieces jointes existantes sont conservees.\n",
+            flush=True,
+        )
+        return
     gateway_port = published_port("main-app-gateway", 8080)
     api_port = published_port("chatbot-backend", 8000)
     database_port = published_port("db", 5432)
@@ -162,7 +233,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", choices=["start", "stop", "status", "logs"], default="start")
     parser.add_argument("--rebuild-base", action="store_true", help="Reconstruire les dependances Python.")
+    parser.add_argument("--production", action="store_true",
+                        help="Configuration de production de .env (docker-compose.prod.yml), .env jamais modifie.")
     arguments = parser.parse_args()
+    global COMPOSE
+    COMPOSE = compose_command(arguments.production)
     action = arguments.action
     run(["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     if action != "start":
@@ -181,7 +256,7 @@ def main():
             fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise RuntimeError("Un autre lancement est deja en cours.") from error
-        start(rebuild_base=arguments.rebuild_base)
+        start(rebuild_base=arguments.rebuild_base, production=arguments.production)
 
 
 if __name__ == "__main__":

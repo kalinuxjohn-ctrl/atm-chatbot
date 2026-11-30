@@ -1,0 +1,51 @@
+# Lanceur de production (bash start-prod.sh). Remplace docker-compose.local.yml :
+# les réglages de .env s'appliquent tels quels (MAIN_APP_ENVIRONMENT, cookie Secure,
+# inscription, origine publique...), rien n'est forcé en mode développement.
+# Mêmes noms de conteneurs, réseau et volumes que le lanceur local : on peut passer
+# de l'un à l'autre sans perdre la base ni les pièces jointes.
+services:
+  db:
+    container_name: !reset null
+    # Base jamais publiée sur l'hôte en production (mot de passe postgres par défaut).
+    ports: !reset []
+
+  init-db:
+    container_name: !reset null
+    environment:
+      # Jamais de données de démonstration (techniciens Alan/Bob...) en production.
+      SEED_DEMO_DATA: "false"
+
+  chatbot-backend:
+    container_name: !reset null
+    # API joignable uniquement par le gateway (secret partagé), pas depuis l'hôte.
+    ports: !reset []
+    # Sans --reload (rechargement à chaud réservé au développement).
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  main-app-auth:
+    container_name: !reset null
+
+  main-app-map:
+    container_name: !reset null
+
+  main-app-messaging:
+    container_name: !reset null
+
+  main-app-calls:
+    container_name: !reset null
+
+  main-app-gateway:
+    container_name: !reset null
+
+  main-app-database-setup:
+    container_name: !reset null
+
+networks:
+  main-app-network:
+    name: !reset null

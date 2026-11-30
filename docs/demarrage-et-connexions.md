@@ -78,6 +78,25 @@ Ce lancement est en **développement local HTTP**, sans GPU obligatoire ni
 certificat. Les commandes historiques ci-dessous restent disponibles ; pour le
 nouveau lanceur et ses options, voir le [README racine](../README.md).
 
+### Lancement en production
+
+`bash start-prod.sh` (aussi `stop`, `status`, `logs`). Contrairement à `start.sh` :
+
+- `.env` n'est **jamais modifié** : rien n'est ajouté ni généré ;
+- `docker-compose.prod.yml` remplace `docker-compose.local.yml`, qui force le mode
+  développement (`MAIN_APP_ENVIRONMENT=development`, cookie non sécurisé) : ce sont
+  donc les valeurs de `.env` qui s'appliquent ;
+- le lancement refuse de démarrer si `.env` contient une configuration de développement :
+  `MAIN_APP_ENVIRONMENT=production`, `MAIN_APP_COOKIE_SECURE=true`,
+  `MAIN_APP_DEVELOPMENT_AUTO_LOGIN_USERNAME` vide, `MAIN_APP_PUBLIC_ORIGIN` en `https://`
+  et les secrets renseignés sont obligatoires ;
+- jamais de données de démonstration ; l'API du chatbot et PostgreSQL ne sont pas
+  publiés sur l'hôte, seul le gateway l'est (`MAIN_APP_GATEWAY_PUBLISHED_ADDRESS`).
+
+Le cookie de session étant `Secure`, l'application doit être servie en **HTTPS** par un
+reverse proxy placé devant le gateway : en HTTP simple, la connexion échoue.
+Mêmes conteneurs et volumes que `start.sh` : la base et les pièces jointes sont conservées.
+
 ### Erreur « Service momentanément indisponible » dans l'administration
 
 Les propositions, interventions et réponses enregistrées dépendent du service
