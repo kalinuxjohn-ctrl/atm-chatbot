@@ -1832,3 +1832,37 @@ select option { background: #302c29; color: var(--dropdown-text); }
   background: var(--color-accent-fill);
   color: var(--color-accent-strong);
 }
+
+/* ---------- Couleurs des icônes de la barre latérale ----------
+   Une couleur par rubrique (data-icon-color, posé par connectedPageShell.js).
+   Pour revenir aux icônes unies : supprimer ce bloc (ou annuler son commit). */
+[data-icon-color="blue"] { --nav-icon-color: #2563eb; }
+[data-icon-color="violet"] { --nav-icon-color: #7c3aed; }
+[data-icon-color="green"] { --nav-icon-color: #16a34a; }
+[data-icon-color="cyan"] { --nav-icon-color: #0891b2; }
+[data-icon-color="pink"] { --nav-icon-color: #db2777; }
+[data-icon-color="slate"] { --nav-icon-color: #64748b; }
+[data-icon-color="indigo"] { --nav-icon-color: #4f46e5; }
+[data-icon-color="amber"] { --nav-icon-color: #d97706; }
+[data-icon-color="teal"] { --nav-icon-color: #0d9488; }
+[data-icon-color="orange"] { --nav-icon-color: #ea580c; }
+[data-icon-color="brown"] { --nav-icon-color: #a16207; }
+[data-icon-color="red"] { --nav-icon-color: #dc2626; }
+[data-icon-color="sky"] { --nav-icon-color: #0284c7; }
+
+/* Icône colorée sur une pastille teintée de la même couleur, quel que soit l'état du lien. */
+:is(.app-navigation-link, .app-chatbot-action)[data-icon-color] > .icon:first-child {
+  box-sizing: content-box;
+  padding: 5px;
+  margin: -5px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--nav-icon-color) 14%, transparent);
+  color: var(--nav-icon-color);
+  opacity: 1;
+}
+
+/* Thème sombre : teintes éclaircies pour rester lisibles sur fond foncé. */
+:root[data-theme="dark"] :is(.app-navigation-link, .app-chatbot-action)[data-icon-color] > .icon:first-child {
+  background: color-mix(in srgb, var(--nav-icon-color) 24%, transparent);
+  color: color-mix(in srgb, var(--nav-icon-color) 62%, white);
+}

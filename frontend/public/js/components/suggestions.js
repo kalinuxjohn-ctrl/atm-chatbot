@@ -7,8 +7,9 @@
  *   [ Codes d'erreur        ▾ ]  GET /api/error_code?device_type=...
  *
  * Sur téléphone, les codes ouvrent un dialogue modal central. Les autres
- * menus ouvrent un panneau au-dessus de la saisie. Flèches pour se
- * déplacer, Entrée pour choisir, Échap pour fermer.
+ * menus ouvrent un panneau au-dessus de la saisie. Chaque menu a une barre
+ * de recherche (un code tapé est cherché par son début : « 2 » -> 20 à 29).
+ * Flèches pour se déplacer, Entrée pour choisir, Échap pour fermer.
  *
  * Pour en ajouter : remplir les tables usual_problem / error_code (colonnes
  * device_type et reply), voir la migration 0011.
@@ -17,8 +18,10 @@
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
 
-// Au-delà de ce nombre d'entrées, un champ de filtre apparaît en tête de liste.
-const FILTER_THRESHOLD = 6;
+/** Texte comparable : minuscules, sans accents (« ecran » trouve « Écran »). */
+function normalizeSearchText(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").trim();
+}
 
 /**
  * Crée les deux menus : problèmes usuels, puis codes d'erreur.
@@ -43,9 +46,10 @@ export function createSuggestionMenus({
     container.append(
       createMenu({
         title: "Problèmes usuels",
-        shortTitle: "Problèmes usuels",
+        shortTitle: "Pannes",
         ariaLabel: "Choisir un problème usuel",
         icon: "wrench",
+        searchPlaceholder: "Rechercher une panne…",
         options: usualProblems.map(({ label }) => ({ label })),
         onChoose: (index) => onPickUsualProblem(usualProblems[index]),
       }),
@@ -56,9 +60,10 @@ export function createSuggestionMenus({
     container.append(
       createMenu({
         title: "Codes d’erreur",
-        shortTitle: "Codes d’erreur",
+        shortTitle: "Codes",
         ariaLabel: "Choisir un code d’erreur",
         icon: "alert",
+        searchPlaceholder: "Rechercher un code (ex. 28) ou un mot…",
         options: errorCodes.map(({ code, label }) => ({ badge: code, label: label || code })),
         onChoose: (index) => onPickErrorCode(errorCodes[index]),
         className: "error-code-menu",
@@ -71,9 +76,10 @@ export function createSuggestionMenus({
 /**
  * Un menu : pastille déclencheur + panneau de choix.
  * @param {{ title: string, shortTitle: string, ariaLabel: string, icon: string,
- *   options: { label: string, badge?: string }[], onChoose: (index: number) => void, className?: string }} config
+ *   searchPlaceholder: string, options: { label: string, badge?: string }[],
+ *   onChoose: (index: number) => void, className?: string }} config
  */
-function createMenu({ title, shortTitle, ariaLabel, icon, options, onChoose, className = "" }) {
+function createMenu({ title, shortTitle, ariaLabel, icon, searchPlaceholder, options, onChoose, className = "" }) {
   const menuId = `suggestion-menu-${Math.random().toString(36).slice(2, 8)}`;
   const root = createElement("div", `suggestion-dropdown ${className}`.trim());
   const mobileDialog = className === "error-code-menu" ? createElement("dialog", "error-code-dialog") : null;
@@ -95,7 +101,9 @@ function createMenu({ title, shortTitle, ariaLabel, icon, options, onChoose, cla
   triggerIcon.append(createIcon(icon));
   trigger.append(
     triggerIcon,
-    createElement("span", "suggestion-trigger-label", shortTitle),
+    // Libellé complet, ou court sur petit écran (CSS) : jamais tronqué au milieu d'un mot.
+    createElement("span", "suggestion-trigger-label suggestion-trigger-label-full", title),
+    createElement("span", "suggestion-trigger-label suggestion-trigger-label-short", shortTitle),
     createIcon("chevron-down", "icon suggestion-trigger-chevron"),
   );
 
@@ -132,17 +140,20 @@ function createMenu({ title, shortTitle, ariaLabel, icon, options, onChoose, cla
   }
   popover.append(header);
 
-  let filterInput = null;
-  if (options.length > FILTER_THRESHOLD) {
-    const filterLabel = createElement("label", "suggestion-filter");
-    filterInput = createElement("input");
-    filterInput.type = "search";
-    filterInput.placeholder = "Filtrer…";
-    filterInput.setAttribute("aria-label", `Filtrer : ${title}`);
-    filterInput.setAttribute("aria-controls", menuId);
-    filterLabel.append(createIcon("search"), filterInput);
-    popover.append(filterLabel);
-  }
+  // Barre de recherche, toujours présente.
+  const filterLabel = createElement("label", "suggestion-filter");
+  const filterInput = createElement("input");
+  filterInput.type = "search";
+  filterInput.placeholder = searchPlaceholder;
+  filterInput.setAttribute("aria-label", `Rechercher : ${title}`);
+  filterInput.setAttribute("aria-controls", menuId);
+  filterInput.autocomplete = "off";
+  filterLabel.append(createIcon("search"), filterInput);
+  popover.append(filterLabel);
+  const searchableOptions = options.map(({ label, badge }) => ({
+    code: normalizeSearchText(badge ?? ""),
+    text: normalizeSearchText(`${badge ?? ""} ${label}`),
+  }));
 
   const listbox = createElement("ul", "suggestion-list");
   listbox.id = menuId;
@@ -188,10 +199,13 @@ function createMenu({ title, shortTitle, ariaLabel, icon, options, onChoose, cla
     setActive(items[(current + step + items.length) % items.length]);
   }
 
+  /** Un début de code connu (« 2 », « 4 », « bu ») ne montre que ces codes ; sinon recherche dans le texte. */
   function applyFilter() {
-    const query = filterInput.value.trim().toLocaleLowerCase("fr");
-    optionElements.forEach((item) => {
-      item.hidden = Boolean(query) && !item.textContent.toLocaleLowerCase("fr").includes(query);
+    const query = normalizeSearchText(filterInput.value);
+    const searchesCode = Boolean(query) && searchableOptions.some(({ code }) => code && code.startsWith(query));
+    optionElements.forEach((item, index) => {
+      const { code, text } = searchableOptions[index];
+      item.hidden = Boolean(query) && !(searchesCode ? code.startsWith(query) : text.includes(query));
     });
     const items = visibleOptions();
     emptyMessage.hidden = items.length > 0;
@@ -215,14 +229,9 @@ function createMenu({ title, shortTitle, ariaLabel, icon, options, onChoose, cla
       trigger.setAttribute("aria-haspopup", "listbox");
       trigger.setAttribute("aria-controls", menuId);
     }
-    if (filterInput) {
-      filterInput.value = "";
-      applyFilter();
-      filterInput.focus();
-    } else {
-      setActive(optionElements[0]);
-      listbox.focus();
-    }
+    filterInput.value = "";
+    applyFilter();
+    filterInput.focus();
     if (!mobileDialog?.open) document.addEventListener("pointerdown", handleOutsidePointer);
   }
 
@@ -276,8 +285,8 @@ function createMenu({ title, shortTitle, ariaLabel, icon, options, onChoose, cla
     }
   });
   listbox.addEventListener("keydown", handleKeys);
-  filterInput?.addEventListener("keydown", handleKeys);
-  filterInput?.addEventListener("input", applyFilter);
+  filterInput.addEventListener("keydown", handleKeys);
+  filterInput.addEventListener("input", applyFilter);
 
   return root;
 }
