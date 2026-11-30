@@ -777,10 +777,21 @@
   gap: 6px;
 }
 
-.inline-password-form input {
+.inline-password-form .password-input {
   width: 220px;
-  padding: 6px 10px;
+}
+
+.inline-password-form input {
+  padding: 6px 38px 6px 10px;
   font-size: 0.88rem;
+}
+
+/* Bouton « œil » réduit à la hauteur du champ compact. */
+.inline-password-form .password-toggle {
+  right: 2px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
 }
 
 /* ---------- 6. Réponses enregistrées ---------- */

@@ -7,6 +7,7 @@
 import { requestJson } from "/shared/js/apiClient.js";
 import { createAvatar, createButton, createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { addPasswordVisibilityToggle } from "/shared/js/passwordVisibility.js";
 
 const ROLE_LABELS = { technician: "Technicien", moderator: "Modérateur", admin: "Administrateur" };
 
@@ -28,6 +29,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
   const creationForm = sectionElement.querySelector("[data-account-creation-form]");
   const creationError = sectionElement.querySelector("[data-creation-error]");
   const creationToggleButton = sectionElement.querySelector("[data-account-creation-toggle]");
+  const creationPassword = addPasswordVisibilityToggle(creationForm.elements.password);
 
   async function runThenReload(action, successMessage = "") {
     showMessage(accountsError, "");
@@ -70,7 +72,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     passwordInput.setAttribute("aria-label", `Nouveau mot de passe pour ${account.username}`);
     const cancelButton = createButton("Annuler", { className: "button button-secondary button-small", onClick: () => loadAccounts() });
     const saveButton = createButton("Enregistrer", { className: "button button-small", type: "submit" });
-    passwordForm.append(passwordInput, cancelButton, saveButton);
+    passwordForm.append(addPasswordVisibilityToggle(passwordInput).wrapper, cancelButton, saveButton);
     passwordForm.addEventListener("submit", (submitEvent) => {
       submitEvent.preventDefault();
       runThenReload(
@@ -144,6 +146,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
       creationForm.elements.username.focus();
     } else {
       creationForm.reset();
+      creationPassword.hidePassword();
       showMessage(creationError, "");
     }
   }
