@@ -25,22 +25,22 @@ import { confirmAction } from "./confirmationDialog.js";
 import { startMessageNotifications } from "./messageNotifications.js";
 
 const NAVIGATION_LINKS = [
-  { label: "Accueil", path: "/", iconName: "home" },
+  { label: "Accueil", path: "/", iconName: "home", iconColor: "blue" },
   { label: "ATM-Chatbot", path: "/atm-chatbot/", iconName: "sparkles", submenu: true },
-  { label: "Carte", path: "/map/", iconName: "map" },
-  { label: "Messagerie", path: "/messaging/", iconName: "message" },
-  { label: "Appels", path: "/calls/", iconName: "phone" },
-  { label: "Paramètres", path: "#app-settings", iconName: "settings" },
+  { label: "Carte", path: "/map/", iconName: "map", iconColor: "green" },
+  { label: "Messagerie", path: "/messaging/", iconName: "message", iconColor: "cyan" },
+  { label: "Appels", path: "/calls/", iconName: "phone", iconColor: "pink" },
+  { label: "Paramètres", path: "#app-settings", iconName: "settings", iconColor: "slate" },
 ];
 // Visible seulement pour le rôle admin : comptes + validation et réponses de l’ATM-Chatbot.
 const ADMINISTRATION_SECTIONS = [
-  { name: "comptes", label: "Comptes", iconName: "users" },
-  { name: "propositions", label: "Propositions", iconName: "lightbulb", pending: true },
-  { name: "interventions", label: "Ajouts d’intervention", iconName: "clipboardList", pending: true },
-  { name: "actions", label: "Catalogue d’actions", iconName: "wrench" },
-  { name: "modeles-equipement", label: "Modèles d’équipement", iconName: "wrench" },
-  { name: "codes-erreur", label: "Codes d’erreur", iconName: "errorCode" },
-  { name: "pannes-frequentes", label: "Problèmes usuels", iconName: "listOrdered" },
+  { name: "comptes", label: "Comptes", iconName: "users", iconColor: "indigo" },
+  { name: "propositions", label: "Propositions", iconName: "lightbulb", pending: true, iconColor: "amber" },
+  { name: "interventions", label: "Ajouts d’intervention", iconName: "clipboardList", pending: true, iconColor: "teal" },
+  { name: "actions", label: "Catalogue d’actions", iconName: "wrench", iconColor: "orange" },
+  { name: "modeles-equipement", label: "Modèles d’équipement", iconName: "wrench", iconColor: "brown" },
+  { name: "codes-erreur", label: "Codes d’erreur", iconName: "errorCode", iconColor: "red" },
+  { name: "pannes-frequentes", label: "Problèmes usuels", iconName: "listOrdered", iconColor: "sky" },
 ];
 const THEME_STORAGE_KEY = "main-app-theme"; // même clé que applySavedTheme.js
 const SIDEBAR_STORAGE_KEY = "main-app-sidebar";
@@ -68,7 +68,7 @@ function createAdministrationSection() {
   const group = createNavigationSection("Administration");
   for (const section of ADMINISTRATION_SECTIONS) {
     const link = createNavigationLink({
-      label: section.label, path: `/admin/#${section.name}`, iconName: section.iconName,
+      label: section.label, path: `/admin/#${section.name}`, iconName: section.iconName, iconColor: section.iconColor,
     });
     link.dataset.sectionLink = section.name;
     const counter = createElementWithText("span", "app-administration-counter");
@@ -112,8 +112,9 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
-function createNavigationLink({ label, path, iconName }) {
+function createNavigationLink({ label, path, iconName, iconColor }) {
   const link = createElementWithText("a", "app-navigation-link");
+  if (iconColor) link.dataset.iconColor = iconColor; // couleur de l'icône (base.css)
   link.href = path;
   link.title = label; // libellé visible au survol quand le rail n'affiche que les icônes
   link.setAttribute("aria-label", label);
@@ -140,12 +141,13 @@ function createChatbotMenu() {
   const summary = createElementWithText("summary", "app-navigation-link");
   summary.title = "ATM-Chatbot";
   summary.setAttribute("aria-label", "ATM-Chatbot");
+  summary.dataset.iconColor = "violet";
   summary.append(createIcon("sparkles"), createElementWithText("span", "app-navigation-link-label", "ATM-Chatbot"),
     createIcon("chevronRight", "icon app-chatbot-chevron"));
   const subnavigation = createElementWithText("div", "app-chatbot-subnavigation");
   for (const item of [
-    { label: "Nouvelle conversation", path: "/atm-chatbot/#new-conversation", iconName: "plus" },
-    { label: "Voir les conversations", path: "/atm-chatbot/#conversations", iconName: "history" },
+    { label: "Nouvelle conversation", path: "/atm-chatbot/#new-conversation", iconName: "plus", iconColor: "violet" },
+    { label: "Voir les conversations", path: "/atm-chatbot/#conversations", iconName: "history", iconColor: "violet" },
   ]) {
     const link = createNavigationLink(item);
     link.className = "app-chatbot-action";
