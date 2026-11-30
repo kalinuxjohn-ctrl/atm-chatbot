@@ -3,7 +3,7 @@
   "code": "71",
   "label": "Cassette 1 : avertisseur PSD1 encrassé ou capteur défectueux",
   "device_type": "gab",
-  "reply": "CMD-V4 — code 71, cassette 1 : avertisseur de retrait PSD1 encrassé ou capteur de pression défectueux.\nContacter le SAV.",
+  "reply": "CMD-V4 — code 71, cassette 1 : avertisseur de retrait PSD1 (détecteur) encrassé ou capteur de pression défectueux.\nAppeler le SAV.",
   "documentation": {
     "module": "CMD-V4 (142, 153)",
     "source": "CMD V4_ET_MAJ.pdf",
@@ -11,6 +11,6 @@
     "family": "7x",
     "cassette": 1,
     "component": "PSD1 / capteur de pression",
-    "kind": "warning"
+    "kind": "error"
   }
 }

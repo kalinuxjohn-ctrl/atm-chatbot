@@ -20,7 +20,7 @@ def test_documented_codes_are_concrete_and_catalog_numbers_are_sequential():
     assert all("id" not in document.model_dump() for document in documents)
     codes = {document.code for document in documents}
     fixed = {"01", "05", "06", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17",
-             "18", "19", "20", "21", "22", "23", "24", "25", "26", "28", "29", "70", "90", "91", "93", "95", "98", "B0", "C0"}
+             "18", "19", "20", "21", "22", "23", "24", "25", "26", "28", "29", "70", "90", "91", "93", "95", "98", "BU", "CO"}
     assert codes == fixed | {f"{family}{cassette}" for family in range(3, 9) for cassette in range(1, 7)}
     for document in documents:
         assert document.device_type == "gab"
