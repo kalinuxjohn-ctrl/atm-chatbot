@@ -2665,6 +2665,22 @@ body:has(.error-code-dialog[open]) {
   font-weight: 700;
 }
 
+/* Menu des codes d'erreur : le code est l'information principale (celle lue sur
+   l'afficheur), le libellé ne fait que le préciser. */
+.error-code-menu .suggestion-option-badge {
+  min-width: 54px;
+  padding: 4px 10px;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.error-code-menu .suggestion-option-label {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
 .suggestion-empty {
   margin: 0;
   padding: 14px;

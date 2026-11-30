@@ -4,10 +4,13 @@
  */
 
 import { requestJson } from "/shared/js/apiClient.js";
+import { addPasswordVisibilityToggle } from "/shared/js/passwordVisibility.js";
 
 const registrationForm = document.querySelector("[data-registration-form]");
 const registrationClosedNotice = document.querySelector("[data-registration-closed]");
 const formError = document.querySelector("[data-form-error]");
+const passwordFields = [registrationForm.elements.password, registrationForm.elements.passwordConfirmation]
+  .map(addPasswordVisibilityToggle);
 
 function showError(message) {
   formError.textContent = message;
@@ -41,6 +44,7 @@ registrationForm.addEventListener("submit", async (submitEvent) => {
     return;
   }
   const submitButton = registrationForm.querySelector("[type=submit]");
+  passwordFields.forEach(({ hidePassword }) => hidePassword());
   submitButton.disabled = true;
   try {
     await requestJson("/api/auth/register", {
