@@ -932,3 +932,111 @@
     transition: none;
   }
 }
+
+/* ---------- Profondeur : chaque niveau a son fond ----------
+   Section = plateau beige ; carte (proposition, demande, fiche) = feuille blanche
+   en relief avec un liseré de couleur à gauche ; blocs de texte = encarts ;
+   décision = encart doré ; champs = blancs, bordure nette, ombre intérieure.
+   Les couleurs « claires » sont limitées aux thèmes clairs ; le thème sombre
+   garde ses fonds, seuls les reliefs et liserés s'appliquent.
+   Pour revenir au rendu plat : supprimer ce bloc. */
+:root:not([data-theme="dark"]) .administration-section {
+  background: linear-gradient(180deg, rgb(248 244 238 / 94%) 0%, rgb(242 236 228 / 94%) 100%);
+}
+
+.administration-section-header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--raised-border);
+}
+
+/* Cartes : feuille blanche en relief, bien détachée du plateau et des voisines. */
+.administration-section :is(.review-card, .record-card, .action-catalog-item, .device-model-item, .record-form) {
+  --card-accent: rgb(196 140 60 / 70%);
+  position: relative;
+  border: 1px solid var(--raised-border);
+  border-left: 5px solid var(--card-accent);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(60 40 20 / 8%), 0 10px 22px -12px rgb(60 40 20 / 28%);
+}
+
+:root:not([data-theme="dark"]) .administration-section :is(.review-card, .record-card, .action-catalog-item, .device-model-item, .record-form) {
+  background: #ffffff;
+  backdrop-filter: none;
+}
+
+/* Liseré selon le statut : ambre en attente, vert approuvée, rouge rejetée. */
+.review-card:has(.status-pill-pending) { --card-accent: #d6912c; }
+.review-card:has(.status-pill-approved) { --card-accent: #2f8a4a; }
+.review-card:has(.status-pill-rejected) { --card-accent: #c23a30; }
+
+.administration-section :is(.review-list, .record-list) {
+  gap: 20px;
+}
+
+/* En-tête de carte : bandeau légèrement teinté, séparé du contenu. */
+.review-card > .review-card-header,
+.record-card > .record-card-header {
+  --card-padding: 20px;
+  margin: calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding)) 0;
+  padding: 14px var(--card-padding);
+  border-bottom: 1px solid var(--raised-border);
+  border-radius: 12px 12px 0 0;
+}
+
+.record-card > .record-card-header {
+  --card-padding: 18px; /* .card : 18 px (la carte de proposition en a 20) */
+}
+
+:root:not([data-theme="dark"]) :is(.review-card > .review-card-header, .record-card > .record-card-header) {
+  background: linear-gradient(180deg, #fcfaf7 0%, #f6f1ea 100%);
+}
+
+/* Encarts : faits, textes décrits, sections dépliables. */
+.review-card :is(.fact-list, .text-block, .disclosure) {
+  border: 1px solid var(--raised-border);
+  border-radius: 10px;
+}
+
+.review-card .text-block {
+  padding: 10px 14px;
+  border-left: 3px solid rgb(196 140 60 / 55%);
+}
+
+:root:not([data-theme="dark"]) .review-card :is(.fact-list, .text-block) {
+  background: #f8f5f0;
+}
+
+:root:not([data-theme="dark"]) .review-card .disclosure {
+  background: var(--raised-light);
+  box-shadow: var(--raised-shadow);
+}
+
+/* Décision : encart doré, clairement à part du contenu à lire. */
+.decision-form {
+  border: 1px solid rgb(196 140 60 / 50%);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+:root:not([data-theme="dark"]) .decision-form {
+  background: linear-gradient(180deg, #fff9ee 0%, #fbf0dc 100%);
+}
+
+/* Champs de saisie : blancs, bordure nette, légère ombre intérieure → on voit où écrire. */
+.administration-section :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  border: 1px solid rgb(60 40 20 / 26%);
+  box-shadow: inset 0 1px 2px rgb(60 40 20 / 10%);
+}
+
+:root:not([data-theme="dark"]) .administration-section :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  background: #ffffff;
+}
+
+.administration-section :is(input:not([type="checkbox"], [type="radio"]), textarea):focus {
+  border-color: rgb(196 140 60 / 80%);
+  box-shadow: var(--raised-focus-ring), inset 0 1px 2px rgb(60 40 20 / 10%);
+}
+
+.administration-section .form-field {
+  font-weight: 600;
+}
