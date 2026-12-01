@@ -21,8 +21,34 @@
     <main class="atm-chatbot-layout">
       <div class="atm-chatbot-frame-card">
         <div class="atm-chatbot-loading" data-atm-chatbot-loading>
-          <span class="atm-chatbot-loading-logo"><span data-icon="bot"></span></span>
+          <!-- Trois engrenages : les dents sont un trait en pointillés autour d'un disque. -->
+          <svg class="atm-chatbot-gears" viewBox="0 0 132 96" aria-hidden="true">
+            <g transform="translate(52 56)">
+              <g class="gear gear-large">
+                <circle r="26" class="gear-teeth" stroke-dasharray="6.8 6.81"/>
+                <circle r="24" class="gear-body"/>
+                <circle r="8" class="gear-hole"/>
+              </g>
+            </g>
+            <g transform="translate(91 37)">
+              <g class="gear gear-small">
+                <circle r="16" class="gear-teeth" stroke-dasharray="6.28 6.29"/>
+                <circle r="14" class="gear-body"/>
+                <circle r="5" class="gear-hole"/>
+              </g>
+            </g>
+            <g transform="translate(22 27)">
+              <g class="gear gear-small">
+                <circle r="16" class="gear-teeth" stroke-dasharray="6.28 6.29"/>
+                <circle r="14" class="gear-body"/>
+                <circle r="5" class="gear-hole"/>
+              </g>
+            </g>
+          </svg>
           <strong>Ouverture de l’ATM-Chatbot…</strong>
+          <div class="atm-chatbot-progress" role="progressbar" aria-label="Chargement de l’ATM-Chatbot" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-atm-chatbot-progress>
+            <span class="atm-chatbot-progress-bar"></span>
+          </div>
           <span class="muted" data-atm-chatbot-loading-detail>Assistant de diagnostic GAB et TPE.</span>
         </div>
         <iframe class="atm-chatbot-frame" title="ATM-Chatbot de diagnostic" data-atm-chatbot-frame allow="microphone; autoplay; clipboard-write" hidden></iframe>
