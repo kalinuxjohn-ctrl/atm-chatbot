@@ -330,7 +330,8 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
   const sidebarHeader = createElementWithText("div", "app-sidebar-header");
   sidebarHeader.append(brandLink);
   headerElement.replaceChildren(sidebarHeader, navigation, footer);
-  window.dispatchEvent(new Event("main-app:shell-rendered"));
+  // final : utilisateur connu (appLoader.js attend ce rendu pour retirer l'écran de chargement).
+  window.dispatchEvent(new CustomEvent("main-app:shell-rendered", { detail: { final: !isLoadingUser } }));
 
   if (!currentUser && !isLoadingUser) {
     const notice = createElementWithText("div", "page-shell-notice", "Service de connexion momentanément indisponible : la page reste utilisable.");

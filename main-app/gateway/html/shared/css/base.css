@@ -2179,3 +2179,55 @@ select option { background: #302c29; color: var(--dropdown-text); }
     animation-duration: 2s;
   }
 }
+
+/* ---------- Écran de chargement global (shared/js/appLoader.js) ----------
+   Dessiné sur <html> : visible avant même <body>. ::before = fond, icône et texte ;
+   ::after = barre de progression (--app-loader-progress, de 0 à 1).
+   Pour le retirer : supprimer ce bloc, appLoader.js et sa balise dans les pages. */
+html.is-app-loading::before {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding-top: 150px;
+  background: url("/shared/images/icons/atm-chatbot.png") center calc(50% - 40px) / 72px no-repeat, #f4f1ec;
+  color: #3a332d;
+  font: 600 15px/1.4 system-ui, "Segoe UI", sans-serif;
+  content: "Chargement de l’application…";
+  transition: opacity 300ms ease;
+}
+
+html.is-app-loading::after {
+  position: fixed;
+  top: calc(50% + 40px);
+  left: 50%;
+  z-index: 2147483001;
+  width: min(280px, 70vw);
+  height: 8px;
+  border: 1px solid rgb(128 83 51 / 28%);
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, #a06b43, #70452d) 0 0 / calc(var(--app-loader-progress, 0.08) * 100%) 100% no-repeat,
+    rgb(128 83 51 / 10%);
+  content: "";
+  transform: translateX(-50%);
+  transition: background-size 200ms ease-out, opacity 300ms ease;
+}
+
+html[data-theme="dark"].is-app-loading::before {
+  background-color: #1f2124;
+  color: #ececec;
+}
+
+html.is-app-loaded::before,
+html.is-app-loaded::after {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-app-loading::before,
+  html.is-app-loading::after {
+    transition: none;
+  }
+}
