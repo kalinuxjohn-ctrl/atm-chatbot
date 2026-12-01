@@ -35,13 +35,13 @@ const NAVIGATION_LINKS = [
 ];
 // Visible seulement pour le rôle admin : comptes + validation et réponses de l’ATM-Chatbot.
 const ADMINISTRATION_SECTIONS = [
-  { name: "comptes", label: "Comptes", iconName: "users", iconColor: "indigo" },
-  { name: "propositions", label: "Propositions", iconName: "lightbulb", pending: true, iconColor: "amber" },
-  { name: "interventions", label: "Ajouts d’intervention", iconName: "clipboardList", pending: true, iconColor: "teal" },
-  { name: "actions", label: "Catalogue d’actions", iconName: "wrench", iconColor: "orange" },
-  { name: "modeles-equipement", label: "Modèles d’équipement", iconName: "wrench", iconColor: "brown" },
-  { name: "codes-erreur", label: "Codes d’erreur", iconName: "errorCode", iconColor: "red" },
-  { name: "pannes-frequentes", label: "Problèmes usuels", iconName: "listOrdered", iconColor: "sky" },
+  { name: "comptes", label: "Comptes", iconImage: "comptes" },
+  { name: "propositions", label: "Propositions", iconImage: "propositions", pending: true },
+  { name: "interventions", label: "Ajouts d’intervention", iconImage: "interventions", pending: true },
+  { name: "actions", label: "Catalogue d’actions", iconImage: "catalogue" },
+  { name: "modeles-equipement", label: "Modèles d’équipement", iconImage: "modeles" },
+  { name: "codes-erreur", label: "Codes d’erreur", iconImage: "codes-erreur" },
+  { name: "pannes-frequentes", label: "Problèmes usuels", iconImage: "problemes-usuels" },
 ];
 const THEME_STORAGE_KEY = "main-app-theme"; // même clé que applySavedTheme.js
 const SIDEBAR_STORAGE_KEY = "main-app-sidebar";
@@ -69,7 +69,7 @@ function createAdministrationSection() {
   const group = createNavigationSection("Administration");
   for (const section of ADMINISTRATION_SECTIONS) {
     const link = createNavigationLink({
-      label: section.label, path: `/admin/#${section.name}`, iconName: section.iconName, iconColor: section.iconColor,
+      label: section.label, path: `/admin/#${section.name}`, iconImage: section.iconImage,
     });
     link.dataset.sectionLink = section.name;
     const counter = createElementWithText("span", "app-administration-counter");

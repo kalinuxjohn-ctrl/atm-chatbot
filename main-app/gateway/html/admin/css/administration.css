@@ -868,3 +868,67 @@
     justify-content: flex-start;
   }
 }
+
+/* ---------- Filtres de statut en relief (En attente / Approuvées / Rejetées) ----------
+   Chaque statut garde sa teinte ; le filtre choisi est « enfoncé » et en gras.
+   Le libellé reste toujours affiché : la couleur ne porte jamais seule l'information.
+   Pour revenir au sélecteur plat : supprimer ce bloc. */
+.segmented-control {
+  gap: 10px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.segmented-control button {
+  --status-tint: #8a6a4a;
+  min-height: 40px;
+  padding: 8px 16px;
+  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--status-tint) 10%, #ffffff) 100%);
+  border: 1px solid color-mix(in srgb, var(--status-tint) 35%, transparent);
+  border-radius: 10px;
+  box-shadow: var(--raised-shadow);
+  color: color-mix(in srgb, var(--status-tint) 75%, #1f2328);
+  font-weight: 600;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.segmented-control button[data-status="pending"] { --status-tint: #c27a1a; }
+.segmented-control button[data-status="approved"] { --status-tint: #2f8a4a; }
+.segmented-control button[data-status="rejected"] { --status-tint: #c23a30; }
+
+.segmented-control button:hover {
+  box-shadow: var(--raised-shadow-hover);
+  color: color-mix(in srgb, var(--status-tint) 85%, #1f2328);
+  transform: translateY(-1px);
+}
+
+.segmented-control button:focus-visible {
+  outline: none;
+  box-shadow: var(--raised-focus-ring), var(--raised-shadow);
+}
+
+.segmented-control button[aria-selected="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--status-tint) 30%, #ffffff) 0%, color-mix(in srgb, var(--status-tint) 20%, #ffffff) 100%);
+  border-color: color-mix(in srgb, var(--status-tint) 60%, transparent);
+  box-shadow: var(--raised-shadow-pressed);
+  color: color-mix(in srgb, var(--status-tint) 70%, #1f2328);
+  font-weight: 800;
+  transform: none;
+}
+
+:root[data-theme="dark"] .segmented-control button {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--status-tint) 18%, #34373c) 0%, color-mix(in srgb, var(--status-tint) 10%, #2b2e33) 100%);
+  color: color-mix(in srgb, var(--status-tint) 45%, #ffffff);
+}
+
+:root[data-theme="dark"] .segmented-control button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--status-tint) 38%, #24262a);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented-control button {
+    transition: none;
+  }
+}

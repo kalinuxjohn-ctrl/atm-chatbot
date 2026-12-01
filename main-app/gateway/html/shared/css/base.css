@@ -1937,3 +1937,165 @@ select option { background: #302c29; color: var(--dropdown-text); }
     transition: none;
   }
 }
+
+/* ---------- Boutons en relief (toute l'application) ----------
+   Carte blanche, fine bordure, ombre douce vers le bas ; marron/or pour
+   l'action principale et la sélection, rouge pour le danger.
+   États : survol (soulevé), appui (enfoncé), focus clavier (anneau or),
+   désactivé (estompé, sans ombre), chargement (aria-busy="true" : roue).
+   Pour revenir aux boutons plats : supprimer ce bloc. */
+:root {
+  --raised-light: linear-gradient(180deg, #ffffff 0%, #f1ede8 100%);
+  --raised-light-hover: linear-gradient(180deg, #ffffff 0%, #f7f4f0 100%);
+  --raised-border: rgb(60 40 20 / 14%);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), 0 2px 4px rgb(60 40 20 / 14%), 0 1px 1px rgb(0 0 0 / 7%);
+  --raised-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 85%), 0 5px 10px rgb(60 40 20 / 16%), 0 1px 2px rgb(0 0 0 / 9%);
+  --raised-shadow-pressed: inset 0 2px 5px rgb(60 40 20 / 24%);
+  --raised-focus-ring: 0 0 0 3px rgb(196 140 60 / 45%);
+}
+
+:root[data-theme="dark"] {
+  --raised-light: linear-gradient(180deg, #3b3e44 0%, #2d3035 100%);
+  --raised-light-hover: linear-gradient(180deg, #43464c 0%, #33363b 100%);
+  --raised-border: rgb(255 255 255 / 9%);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 2px 5px rgb(0 0 0 / 35%);
+  --raised-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 9%), 0 5px 12px rgb(0 0 0 / 40%);
+  --raised-shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 50%);
+}
+
+.button,
+.icon-button {
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 2px 4px rgb(60 40 20 / 24%), 0 1px 1px rgb(0 0 0 / 8%);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease, background 120ms ease;
+}
+
+.button:hover:not(:disabled, [aria-busy="true"]) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 5px 10px rgb(60 40 20 / 26%), 0 1px 2px rgb(0 0 0 / 10%);
+  transform: translateY(-1px);
+}
+
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  box-shadow: var(--raised-shadow-pressed);
+  transform: translateY(1px);
+}
+
+.button:focus-visible,
+.icon-button:focus-visible {
+  outline: none;
+  box-shadow: var(--raised-focus-ring), 0 2px 4px rgb(60 40 20 / 20%);
+}
+
+.button:disabled,
+.icon-button:disabled {
+  box-shadow: none;
+  filter: saturate(0.4);
+  transform: none;
+}
+
+/* Boutons secondaires (Annuler, Fermer, Modifier…) et boutons ronds : carte blanche en relief. */
+.button-secondary,
+.icon-button {
+  background: var(--raised-light);
+  border: 1px solid var(--raised-border);
+  box-shadow: var(--raised-shadow);
+  color: var(--color-text);
+}
+
+.button-secondary:hover:not(:disabled, [aria-busy="true"]),
+.icon-button:hover:not(:disabled) {
+  background: var(--raised-light-hover);
+  box-shadow: var(--raised-shadow-hover);
+  color: var(--color-text);
+  transform: translateY(-1px);
+}
+
+.icon-button {
+  border-radius: 50%;
+}
+
+/* Danger (Supprimer, Désactiver…) : même relief, en rouge. */
+.button-danger {
+  background: linear-gradient(180deg, #e25a4f 0%, #c23a30 100%);
+  border-color: rgb(120 20 10 / 30%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 4px rgb(150 30 20 / 28%);
+  color: #ffffff;
+}
+
+.button-danger:hover:not(:disabled, [aria-busy="true"]) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 5px 10px rgb(150 30 20 / 30%);
+}
+
+/* Menus déroulants (thèmes clairs) : carte blanche en relief, choix surligné en or. */
+:root:not([data-theme="dark"]) {
+  --dropdown-background: rgb(255 255 255 / 97%);
+  --dropdown-text: var(--color-text);
+  --dropdown-border: rgb(60 40 20 / 16%);
+  --dropdown-hover: rgb(196 140 60 / 20%);
+}
+
+:root:not([data-theme="dark"]) select {
+  background: var(--raised-light);
+  border-color: var(--raised-border);
+  border-radius: 10px;
+  box-shadow: var(--raised-shadow);
+}
+
+:root:not([data-theme="dark"]) select option {
+  background: #ffffff;
+}
+
+@supports (appearance: base-select) {
+  :root:not([data-theme="dark"]) select option {
+    background: transparent;
+  }
+
+  :root:not([data-theme="dark"]) select option:is(:hover, :focus, :checked) {
+    color: var(--color-text);
+  }
+
+  :root:not([data-theme="dark"]) select::picker(select) {
+    box-shadow: 0 12px 28px rgb(60 40 20 / 18%);
+  }
+}
+
+/* Chargement : <button aria-busy="true"> affiche une roue et ne réagit plus. */
+.button[aria-busy="true"] {
+  position: relative;
+  color: transparent;
+  cursor: progress;
+  pointer-events: none;
+}
+
+.button[aria-busy="true"]::after {
+  position: absolute;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  border: 2px solid currentColor;
+  border-color: var(--color-accent-text) var(--color-accent-text) transparent transparent;
+  border-radius: 50%;
+  animation: raised-button-spin 700ms linear infinite;
+  content: "";
+}
+
+.button-secondary[aria-busy="true"]::after {
+  border-color: var(--color-text) var(--color-text) transparent transparent;
+}
+
+@keyframes raised-button-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .icon-button {
+    transition: none;
+  }
+
+  .button[aria-busy="true"]::after {
+    animation-duration: 2s;
+  }
+}
