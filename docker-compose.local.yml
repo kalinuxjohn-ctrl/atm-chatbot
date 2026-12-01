@@ -49,7 +49,9 @@ services:
       MAIN_APP_ENVIRONMENT: development
       MAIN_APP_COOKIE_SECURE: "false"
       MAIN_APP_DEVELOPMENT_AUTO_LOGIN_USERNAME: ""
-      MAIN_APP_PUBLIC_ORIGIN: "http://localhost:${MAIN_APP_GATEWAY_PORT:-8080}"
+      # Adresse tapée dans le navigateur. À changer dans .env si on passe par
+      # un relais (ex. WSL mirrored : scripts/relais-wsl-navigateur.ps1 -> http://localhost:8081).
+      MAIN_APP_PUBLIC_ORIGIN: "${MAIN_APP_PUBLIC_ORIGIN:-http://localhost:${MAIN_APP_GATEWAY_PORT:-8080}}"
 
   main-app-gateway:
     container_name: !reset null
