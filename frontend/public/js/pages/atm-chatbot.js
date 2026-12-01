@@ -60,6 +60,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
     form: $("#message-form"),
     input: $("#message-input"),
     sendButton: $("#send-button"),
+    stopGenerationButton: $("#stop-generation-button"),
     micButton: $("#mic-button"),
     photoButton: $("#photo-button"),
     photoInput: $("#photo-input"),
@@ -73,6 +74,8 @@ async function initAtmChatbot({ technicianId, displayName }) {
   const conversation = createConversationService({ technicianId });
   let requestInProgress = false;
   let streamingReply = null;
+  // Réponse écrite en cours : le bouton « Arrêter » (à la place d'Envoyer) l'interrompt.
+  let replyController = null;
   // Entrées des menus de suggestions, lues par le backend pour l'équipement sélectionné.
   let suggestionLists = { usualProblems: [], errorCodes: [] };
 
@@ -230,6 +233,13 @@ async function initAtmChatbot({ technicianId, displayName }) {
     elements.characterCount.textContent = `${elements.input.value.length} / ${elements.input.maxLength}`;
   }
 
+  /** Pendant une réponse écrite, « Arrêter » remplace Envoyer et Chat vocal (comme ChatGPT). */
+  function showStopButton(controller) {
+    replyController = controller;
+    elements.form.classList.toggle("is-generating", Boolean(controller));
+    elements.stopGenerationButton.hidden = !controller;
+  }
+
   function setBusy(isBusy) {
     requestInProgress = isBusy;
     elements.chatPanel.setAttribute("aria-busy", String(isBusy));
@@ -255,11 +265,13 @@ async function initAtmChatbot({ technicianId, displayName }) {
     let removeTyping = () => {};
     let reply = null;
     let error = null;
+    const controller = channel === "text" ? new AbortController() : null;
+    showStopButton(controller);
     try {
       // ask() affiche tout de suite le message du technicien : les points
       // "l’ATM-Chatbot réfléchit" sont ajoutés APRÈS, donc en dessous de lui.
       const pendingAnswer = conversation.ask(text, {
-        channel, silent, photo,
+        channel, silent, photo, signal: controller?.signal ?? null,
         onDelta: channel === "text" ? (delta) => {
           removeTyping();
           streamingReply ??= chatView.beginStreamingReply({ channel });
@@ -272,8 +284,13 @@ async function initAtmChatbot({ technicianId, displayName }) {
     } catch (caught) {
       error = caught;
       const interrupted = streamingReply;
-      interrupted?.interrupt();
       streamingReply = null;
+      if (caught?.kind === "aborted") {
+        // Arrêt voulu : on garde le début de réponse, sans message d'erreur.
+        interrupted?.interrupt("Réponse arrêtée.");
+        return { reply: null, error };
+      }
+      interrupted?.interrupt();
       // « Réessayer » renvoie la même photo.
       chatView.showError(getFriendlyErrorMessage(caught), () => {
         interrupted?.remove();
@@ -281,6 +298,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
       });
     } finally {
       removeTyping();
+      showStopButton(null);
       setBusy(false);
     }
     if (reply && readReply && getPreferences().autoRead) void readAloud(reply);
@@ -364,6 +382,11 @@ async function initAtmChatbot({ technicianId, displayName }) {
   }
 
   /* ---------- Événements du chat écrit ---------- */
+  elements.stopGenerationButton.addEventListener("click", () => {
+    replyController?.abort();
+    elements.input.focus();
+  });
+
   elements.form.addEventListener("submit", (event) => {
     event.preventDefault();
     const text = elements.input.value.trim();

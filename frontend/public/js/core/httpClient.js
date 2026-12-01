@@ -38,7 +38,12 @@ export function deleteJson(path, options = {}) {
   return requestJson("DELETE", path, options);
 }
 
-async function fetchResponse(method, path, { body, headers = {}, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+/** Arrêt demandé par l'utilisateur (bouton « Arrêter ») : ce n'est pas une panne. */
+function abortedByUser(signal) {
+  return signal?.aborted === true;
+}
+
+async function fetchResponse(method, path, { body, headers = {}, timeoutMs = REQUEST_TIMEOUT_MS, signal = null } = {}) {
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -49,9 +54,10 @@ async function fetchResponse(method, path, { body, headers = {}, timeoutMs = REQ
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
+    if (abortedByUser(signal)) throw new ApiRequestError("Réponse arrêtée.", { kind: "aborted" });
     const isTimeout = error?.name === "TimeoutError" || error?.name === "AbortError";
     console.error(`Requête ${path} impossible.`, error);
     throw new ApiRequestError("La requête n’a pas pu aboutir.", { kind: isTimeout ? "timeout" : "network" });
@@ -112,6 +118,7 @@ export async function postJsonStream(path, body, onEvent, options = {}) {
     }
     dispatch(pending + decoder.decode());
   } catch (error) {
+    if (abortedByUser(options.signal)) throw new ApiRequestError("Réponse arrêtée.", { kind: "aborted" });
     console.error(`Flux ${path} interrompu.`, error);
     if (error instanceof ApiRequestError) throw error;
     const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";

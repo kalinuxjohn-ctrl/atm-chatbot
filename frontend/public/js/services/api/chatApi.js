@@ -18,13 +18,14 @@ import { mockChatResponse, mockErrorCodeSelectionResponse } from "./mocks.js";
  * @returns {Promise<{conversationId: number, reply: string, solutionProposalAvailable: boolean,
  *   interventionAddAvailable: boolean, interventionAddProblem: string|null}>}
  */
-export async function sendMessage({ message, technicianId, conversationId = null, deviceType = null, photo = null, onDelta = null }) {
+export async function sendMessage({ message, technicianId, conversationId = null, deviceType = null, photo = null, onDelta = null, signal = null }) {
   const body = {
     technician_id: technicianId, message, conversation_id: conversationId,
     device_type: deviceType, ...(photo ? { photo } : {}),
   };
   if (!FORCE_MOCKS && onDelta) {
     let result = null;
+    // signal : bouton « Arrêter » (ApiRequestError de kind "aborted").
     await postJsonStream("/chat/stream", body, (event) => {
       if (event?.type === "ping") return;
       if (result !== null) {
@@ -42,7 +43,7 @@ export async function sendMessage({ message, technicianId, conversationId = null
       } else {
         throw new ApiRequestError("Événement de réponse invalide.", { kind: "invalid-response" });
       }
-    });
+    }, { signal });
     if (!result) {
       console.error("Flux de conversation terminé sans réponse complète.");
       throw new ApiRequestError("La réponse est incomplète.", { kind: "invalid-response" });

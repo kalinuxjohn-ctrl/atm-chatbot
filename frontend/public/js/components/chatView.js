@@ -367,14 +367,15 @@ export function createChatView({
             scheduleReveal();
           }
         },
-        interrupt() {
+        /** @param {string} [notice] texte sous la réponse partielle */
+        interrupt(notice = "Réponse interrompue — texte incomplet, à ne pas considérer comme une réponse finale.") {
           stopReveal();
           shownLength = receivedText.length;
           renderShownText();
           shell.message.classList.remove("streaming-message");
           shell.message.classList.add("interrupted-message");
           shell.message.removeAttribute("aria-busy");
-          shell.body.append(createElement("p", "stream-interrupted-notice", "Réponse interrompue — texte incomplet, à ne pas considérer comme une réponse finale."));
+          shell.body.append(createElement("p", "stream-interrupted-notice", notice));
         },
         remove() {
           stopReveal();

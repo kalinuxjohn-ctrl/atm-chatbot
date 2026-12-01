@@ -73,7 +73,7 @@ export function createConversationService({ technicianId }) {
      *        photo = photo jointe (chat écrit seulement), jamais conservée dans l'historique local ;
      *        onDelta = morceaux provisoires, sans sauvegarde avant la réponse finale
      */
-    async ask(text, { channel = "text", silent = false, photo = null, onDelta = null } = {}) {
+    async ask(text, { channel = "text", silent = false, photo = null, onDelta = null, signal = null } = {}) {
       // Seule une mention de la photo est affichée et gardée (sessionStorage trop petit pour l'image).
       const shownText = photo ? [text, "📷 Photo jointe"].filter(Boolean).join("\n") : text;
       if (!silent) addMessage("user", shownText, channel);
@@ -82,7 +82,7 @@ export function createConversationService({ technicianId }) {
       const result =
         channel === "voice"
           ? await processVoiceConversation({ ...request, transcript: text })
-          : await sendMessage({ ...request, message: text, photo, onDelta }).then(({ conversationId, reply, ...availability }) => ({
+          : await sendMessage({ ...request, message: text, photo, onDelta, signal }).then(({ conversationId, reply, ...availability }) => ({
               conversationId,
               text: reply,
               ...availability,
