@@ -124,6 +124,11 @@ class VoyageProvider(EmbeddingProvider):
             except requests.Timeout as erreur:
                 raise EmbeddingUnavailableError(f"Voyage n'a pas répondu dans le délai imparti ({self.timeout}s).") from erreur
             except requests.ConnectionError as erreur:
+                # Coupure réseau passagère (DNS, connexion refusée) : on réessaie comme pour une erreur serveur.
+                if tentative < _MAX_RETRIES_ON_RATE_LIMIT:
+                    trace("EMBEDDING", "Voyage injoignable, nouvelle tentative", attempt=tentative)
+                    time.sleep(_RETRY_WAIT_SECONDS_ON_SERVER_ERROR)
+                    continue
                 raise EmbeddingUnavailableError("Impossible de joindre l'API Voyage -- vérifiez la connexion réseau.") from erreur
             except requests.RequestException as erreur:
                 raise EmbeddingUnavailableError(f"Erreur réseau lors de l'appel Voyage ({type(erreur).__name__}).") from erreur

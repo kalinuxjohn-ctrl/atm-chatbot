@@ -66,7 +66,16 @@ class ExternalProviderTests(unittest.TestCase):
                         with self.assertRaisesRegex(error_type, message) as result:
                             self.call_provider(provider)
                     self.assertIs(result.exception.__cause__, cause)
-                    post.assert_called_once()
+                    # Voyage réessaie une coupure de connexion (pas un délai dépassé).
+                    retried = isinstance(provider, embeddings.VoyageProvider) and type(cause) is requests.ConnectionError
+                    self.assertEqual(post.call_count, embeddings._MAX_RETRIES_ON_RATE_LIMIT if retried else 1)
+
+    def test_voyage_recovers_from_a_brief_connection_loss(self):
+        provider = embeddings.VoyageProvider("test-key", "test-model", 2)
+        success = api_response({"data": [{"index": 0, "embedding": [0.6, 0.8]}]})
+        with patch("requests.post", side_effect=[requests.ConnectionError("reset"), success]) as post:
+            self.assertEqual(provider.embed("test text", False), [0.6, 0.8])
+        self.assertEqual(post.call_count, 2)
 
     def test_http_errors_never_return_a_result(self):
         for provider, error_type in self.providers:
