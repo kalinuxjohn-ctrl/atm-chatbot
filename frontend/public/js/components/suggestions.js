@@ -52,6 +52,7 @@ export function createSuggestionMenus({
         searchPlaceholder: "Rechercher une panne…",
         options: usualProblems.map(({ label }) => ({ label })),
         onChoose: (index) => onPickUsualProblem(usualProblems[index]),
+        className: "usual-problem-menu",
       }),
     );
   }

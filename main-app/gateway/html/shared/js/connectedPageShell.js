@@ -24,13 +24,14 @@ import { createAppSettings } from "./appSettings.js";
 import { confirmAction } from "./confirmationDialog.js";
 import { startMessageNotifications } from "./messageNotifications.js";
 
+// iconImage : icône illustrée de shared/images/icons/<nom>.png (à la place de l'icône au trait).
 const NAVIGATION_LINKS = [
-  { label: "Accueil", path: "/", iconName: "home", iconColor: "blue" },
-  { label: "ATM-Chatbot", path: "/atm-chatbot/", iconName: "sparkles", submenu: true },
-  { label: "Carte", path: "/map/", iconName: "map", iconColor: "green" },
-  { label: "Messagerie", path: "/messaging/", iconName: "message", iconColor: "cyan" },
-  { label: "Appels", path: "/calls/", iconName: "phone", iconColor: "pink" },
-  { label: "Paramètres", path: "#app-settings", iconName: "settings", iconColor: "slate" },
+  { label: "Accueil", path: "/", iconImage: "accueil" },
+  { label: "ATM-Chatbot", path: "/atm-chatbot/", iconImage: "atm-chatbot", submenu: true },
+  { label: "Carte", path: "/map/", iconImage: "carte" },
+  { label: "Messagerie", path: "/messaging/", iconImage: "messagerie" },
+  { label: "Appels", path: "/calls/", iconImage: "appels" },
+  { label: "Paramètres", path: "#app-settings", iconImage: "parametres" },
 ];
 // Visible seulement pour le rôle admin : comptes + validation et réponses de l’ATM-Chatbot.
 const ADMINISTRATION_SECTIONS = [
@@ -112,7 +113,18 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
-function createNavigationLink({ label, path, iconName, iconColor }) {
+/** Icône illustrée (PNG) : décorative, le libellé du lien suffit aux lecteurs d'écran. */
+function createPictureIcon(name, extraClass = "") {
+  const picture = document.createElement("img");
+  picture.className = `icon icon-picture ${extraClass}`.trim();
+  picture.src = `/shared/images/icons/${name}.png`;
+  picture.alt = "";
+  picture.decoding = "async";
+  picture.setAttribute("aria-hidden", "true");
+  return picture;
+}
+
+function createNavigationLink({ label, path, iconName, iconImage, iconColor }) {
   const link = createElementWithText("a", "app-navigation-link");
   if (iconColor) link.dataset.iconColor = iconColor; // couleur de l'icône (base.css)
   link.href = path;
@@ -129,7 +141,8 @@ function createNavigationLink({ label, path, iconName, iconColor }) {
   } else if (isCurrentPage(path)) {
     link.setAttribute("aria-current", "page");
   }
-  link.append(createIcon(iconName), createElementWithText("span", "app-navigation-link-label", label));
+  link.append(iconImage ? createPictureIcon(iconImage) : createIcon(iconName),
+    createElementWithText("span", "app-navigation-link-label", label));
   return link;
 }
 
@@ -141,8 +154,7 @@ function createChatbotMenu() {
   const summary = createElementWithText("summary", "app-navigation-link");
   summary.title = "ATM-Chatbot";
   summary.setAttribute("aria-label", "ATM-Chatbot");
-  summary.dataset.iconColor = "violet";
-  summary.append(createIcon("sparkles"), createElementWithText("span", "app-navigation-link-label", "ATM-Chatbot"),
+  summary.append(createPictureIcon("atm-chatbot"), createElementWithText("span", "app-navigation-link-label", "ATM-Chatbot"),
     createIcon("chevronRight", "icon app-chatbot-chevron"));
   const subnavigation = createElementWithText("div", "app-chatbot-subnavigation");
   for (const item of [
@@ -210,7 +222,7 @@ function createSidebarToggleButton() {
   const toggleButton = createElementWithText("button", "icon-button app-sidebar-toggle app-sidebar-footer-button");
   toggleButton.type = "button";
   toggleButton.setAttribute("aria-controls", "main-app-navigation");
-  const toggleIcon = createIcon("collapseSidebar", "icon app-sidebar-toggle-icon");
+  const toggleIcon = createPictureIcon("reduire", "app-sidebar-toggle-icon");
   const toggleLabel = createElementWithText("span", "button-label");
   toggleButton.append(toggleIcon, toggleLabel);
   const refreshButton = () => {
@@ -287,7 +299,7 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
     logoutButton.type = "button";
     logoutButton.setAttribute("aria-label", "Déconnexion");
     logoutButton.title = "Déconnexion";
-    logoutButton.append(createIcon("logout"), createElementWithText("span", "button-label", "Déconnexion"));
+    logoutButton.append(createPictureIcon("deconnexion"), createElementWithText("span", "button-label", "Déconnexion"));
     logoutButton.addEventListener("click", async () => {
       const confirmed = await confirmAction({
         title: "Confirmer la déconnexion",

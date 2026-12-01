@@ -3731,3 +3731,103 @@ body:has(.error-code-dialog[open]) {
     padding: 12px 14px;
   }
 }
+
+/* ---------- Zone de saisie : icônes illustrées et pastilles en relief ----------
+   Images : assets/images/icons/*.png. Les icônes au trait restent dans le HTML
+   (lecteurs d'écran, état « arrêter » du micro) : elles sont seulement masquées.
+   Pour revenir aux icônes au trait : supprimer ce bloc. */
+#message-form :is(.suggestion-trigger, .device-trigger) {
+  background: linear-gradient(180deg, #ffffff 0%, #f3f0ec 100%);
+  border-color: rgb(60 40 20 / 14%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgb(60 40 20 / 14%);
+}
+
+#message-form :is(.suggestion-trigger-icon, .device-trigger-icon) {
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#message-form #device-picker[data-device="gab"] .device-trigger-icon {
+  background-image: url("../assets/images/icons/gab.png");
+}
+
+#message-form .usual-problem-menu .suggestion-trigger-icon {
+  width: 48px;
+  height: 34px;
+  background-image: url("../assets/images/icons/problemes.png");
+}
+
+#message-form .error-code-menu .suggestion-trigger-icon {
+  background-image: url("../assets/images/icons/codes.png");
+}
+
+#message-form :is(#device-picker[data-device="gab"] .device-trigger-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) > .icon {
+  visibility: hidden;
+}
+
+/* Boutons ronds : l'image est le bouton entier. */
+#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button) {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: 0 2px 5px rgb(60 40 20 / 28%);
+  transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+}
+
+#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button) > :is([data-icon], .composer-voice-button-label, .send-button-label) {
+  display: none;
+}
+
+#message-form #photo-button#photo-button { background-image: url("../assets/images/icons/photo.png"); }
+#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { background-image: url("../assets/images/icons/micro.png"); }
+#message-form #mic-button ~ .composer-voice-button { background-image: url("../assets/images/icons/ondes.png"); }
+#message-form #send-button#send-button { background-image: url("../assets/images/icons/envoyer.png"); }
+
+#message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button):hover:not(:disabled) {
+  box-shadow: 0 4px 10px rgb(60 40 20 / 32%);
+  transform: translateY(-1px);
+}
+
+#message-form #send-button:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+/* Téléphone : pastilles plus compactes pour garder « Pannes » et « Codes » lisibles. */
+@media (max-width: 480px) {
+  #message-form .suggestion-trigger {
+    gap: 6px;
+    padding-right: 10px;
+  }
+
+  #message-form .suggestion-trigger-chevron {
+    display: none;
+  }
+
+  #message-form .usual-problem-menu .suggestion-trigger-icon {
+    width: 36px;
+    height: 28px;
+  }
+
+  #message-form .error-code-menu .suggestion-trigger-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button) {
+    transition: none;
+  }
+}

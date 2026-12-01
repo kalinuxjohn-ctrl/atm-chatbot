@@ -189,7 +189,7 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertIn('path: "/atm-chatbot/#conversations"', shell_script)
         self.assertIn('label: "Voir les conversations"', shell_script)
         self.assertNotIn("toggleButton.replaceChildren", shell_script)
-        self.assertIn('createIcon("collapseSidebar", "icon app-sidebar-toggle-icon")', shell_script)
+        self.assertIn('createPictureIcon("reduire", "app-sidebar-toggle-icon")', shell_script)
         self.assertIn('.app-sidebar-toggle[aria-expanded="false"] .app-sidebar-toggle-icon', styles)
         self.assertIn("transition: transform var(--sidebar-motion-duration, 320ms) ease", styles)  # tourne avec le menu
         self.assertIn("--sidebar-compact-footer-gap: 32px", styles)
