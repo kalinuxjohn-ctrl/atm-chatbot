@@ -100,7 +100,7 @@
   --warning-ink: var(--amber);
   --shadow-soft: var(--shadow-card);
 
-  --app-background: url("../assets/images/technicienne-maintenance-atm-tpe.png") center / cover no-repeat fixed;
+  --app-background: url("../assets/images/technicienne-maintenance-atm-tpe.jpg") center / cover no-repeat fixed;
 }
 
 :root[data-theme="dark"],

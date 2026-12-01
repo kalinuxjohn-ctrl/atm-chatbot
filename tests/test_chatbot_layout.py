@@ -110,16 +110,16 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertIn("message.prepend(createWelcomeReactor())", chat_view)
 
     def test_photo_background_is_available_across_the_app(self):
-        frontend_asset = ROOT / "frontend/public/assets/images/technicienne-maintenance-atm-tpe.png"
-        gateway_asset = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.png"
+        frontend_asset = ROOT / "frontend/public/assets/images/technicienne-maintenance-atm-tpe.jpg"
+        gateway_asset = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.jpg"
         chatbot_styles = (ROOT / "frontend/public/css/theme.css").read_text(encoding="utf-8")
         home_styles = (ROOT / "frontend/public/css/home.css").read_text(encoding="utf-8")
         gateway_styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
 
         self.assertTrue(frontend_asset.is_file())
         self.assertTrue(gateway_asset.is_file())
-        self.assertIn('--app-background: url("../assets/images/technicienne-maintenance-atm-tpe.png") center / cover no-repeat fixed;', chatbot_styles)
-        self.assertIn('--page-background-image: url("/shared/images/technicienne-maintenance-atm-tpe.png");', gateway_styles)
+        self.assertIn('--app-background: url("../assets/images/technicienne-maintenance-atm-tpe.jpg") center / cover no-repeat fixed;', chatbot_styles)
+        self.assertIn('--page-background-image: url("/shared/images/technicienne-maintenance-atm-tpe.jpg");', gateway_styles)
         self.assertNotIn("linear-gradient(90deg, rgb(var(--background-veil-rgb)", chatbot_styles)
         self.assertNotIn("linear-gradient(90deg, rgb(238 243 239", gateway_styles)
         self.assertIn("background-size: cover;", gateway_styles)
@@ -129,12 +129,12 @@ class ChatbotLayoutTests(unittest.TestCase):
         login_page = (ROOT / "main-app/web/auth/login.html").read_text(encoding="utf-8")
         auth_styles = (ROOT / "main-app/web/auth/css/auth.css").read_text(encoding="utf-8")
         gateway_styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
-        photo = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.png"
+        photo = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.jpg"
 
         self.assertIn('class="login-page"', login_page)
         self.assertIn('data-login-form', login_page)
         self.assertTrue(photo.is_file())
-        self.assertIn('url("/shared/images/technicienne-maintenance-atm-tpe.png")', gateway_styles)
+        self.assertIn('url("/shared/images/technicienne-maintenance-atm-tpe.jpg")', gateway_styles)
         self.assertIn("grid-template-columns: minmax(320px, 440px) minmax(0, 1fr)", auth_styles)
         self.assertIn(".login-page .authentication-brand-panel", auth_styles)
         self.assertIn("background: rgb(255 255 255 / 58%)", auth_styles)
