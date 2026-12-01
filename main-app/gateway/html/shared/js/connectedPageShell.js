@@ -113,11 +113,15 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
-/** Icône illustrée (PNG) : décorative, le libellé du lien suffit aux lecteurs d'écran. */
+/**
+ * Icône illustrée de shared/images/icons/ (PNG par défaut, ou nom avec extension) :
+ * décorative, le libellé du lien suffit aux lecteurs d'écran.
+ */
 function createPictureIcon(name, extraClass = "") {
   const picture = document.createElement("img");
-  picture.className = `icon icon-picture ${extraClass}`.trim();
-  picture.src = `/shared/images/icons/${name}.png`;
+  const baseName = name.replace(/\.[a-z]+$/, "");
+  picture.className = `icon icon-picture icon-picture-${baseName} ${extraClass}`.trim();
+  picture.src = `/shared/images/icons/${name.includes(".") ? name : `${name}.png`}`;
   picture.alt = "";
   picture.decoding = "async";
   picture.setAttribute("aria-hidden", "true");
@@ -158,8 +162,8 @@ function createChatbotMenu() {
     createIcon("chevronRight", "icon app-chatbot-chevron"));
   const subnavigation = createElementWithText("div", "app-chatbot-subnavigation");
   for (const item of [
-    { label: "Nouvelle conversation", path: "/atm-chatbot/#new-conversation", iconName: "plus", iconColor: "violet" },
-    { label: "Voir les conversations", path: "/atm-chatbot/#conversations", iconName: "history", iconColor: "violet" },
+    { label: "Nouvelle conversation", path: "/atm-chatbot/#new-conversation", iconImage: "nouvelle-conversation.svg" },
+    { label: "Voir les conversations", path: "/atm-chatbot/#conversations", iconImage: "conversations.svg" },
   ]) {
     const link = createNavigationLink(item);
     link.className = "app-chatbot-action";

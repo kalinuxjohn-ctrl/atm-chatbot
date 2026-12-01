@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- TPE (terminal de paiement), même style brillant que l'icône GAB : bleu, reflets, ombre portée -->
+  <defs>
+    <linearGradient id="coque" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f8ff7"/>
+      <stop offset="1" stop-color="#1e4fb8"/>
+    </linearGradient>
+    <linearGradient id="ecran" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9f3ff"/>
+      <stop offset="1" stop-color="#7cc8f0"/>
+    </linearGradient>
+    <linearGradient id="carte" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="33" cy="60" rx="17" ry="3" fill="#0f172a" opacity="0.18"/>
+  <!-- carte bancaire insérée en haut -->
+  <rect x="21" y="2" width="22" height="14" rx="2.5" fill="url(#carte)"/>
+  <rect x="24" y="6" width="6" height="4.5" rx="1" fill="#fde68a"/>
+  <!-- coque -->
+  <rect x="14" y="10" width="36" height="48" rx="8" fill="#163d8f" transform="translate(1.5 1.5)"/>
+  <rect x="14" y="10" width="36" height="48" rx="8" fill="url(#coque)"/>
+  <path d="M22 10 h20 a8 8 0 0 1 8 8 v3 c-12 3 -24 3 -36 0 v-3 a8 8 0 0 1 8 -8 z" fill="#ffffff" opacity="0.28"/>
+  <rect x="19" y="15" width="26" height="15" rx="3" fill="#0b2a63"/>
+  <rect x="20.5" y="16.5" width="23" height="12" rx="2" fill="url(#ecran)"/>
+  <rect x="23" y="19.5" width="10" height="2.2" rx="1" fill="#1e4fb8"/>
+  <rect x="23" y="23.5" width="15" height="2.2" rx="1" fill="#1e4fb8" opacity="0.7"/>
+  <!-- clavier -->
+  <g fill="#e8f0ff">
+    <rect x="19" y="34" width="7" height="4.5" rx="1.5"/><rect x="28.5" y="34" width="7" height="4.5" rx="1.5"/><rect x="38" y="34" width="7" height="4.5" rx="1.5"/>
+    <rect x="19" y="40.5" width="7" height="4.5" rx="1.5"/><rect x="28.5" y="40.5" width="7" height="4.5" rx="1.5"/><rect x="38" y="40.5" width="7" height="4.5" rx="1.5"/>
+  </g>
+  <rect x="19" y="47" width="7" height="5" rx="1.5" fill="#ef4444"/>
+  <rect x="28.5" y="47" width="7" height="5" rx="1.5" fill="#facc15"/>
+  <rect x="38" y="47" width="7" height="5" rx="1.5" fill="#22c55e"/>
+</svg>

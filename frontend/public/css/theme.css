@@ -3751,8 +3751,22 @@ body:has(.error-code-dialog[open]) {
   box-shadow: none;
 }
 
-#message-form #device-picker[data-device="gab"] .device-trigger-icon {
+#message-form #device-picker[data-device="gab"] .device-trigger-icon,
+#message-form .device-option[data-value="gab"] .device-option-icon {
   background-image: url("../assets/images/icons/gab.png");
+}
+
+#message-form #device-picker[data-device="tpe"] .device-trigger-icon,
+#message-form .device-option[data-value="tpe"] .device-option-icon {
+  background-image: url("../assets/images/icons/tpe.svg");
+}
+
+#message-form .device-option-icon {
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  border-radius: 0;
 }
 
 #message-form .usual-problem-menu .suggestion-trigger-icon {
@@ -3765,7 +3779,7 @@ body:has(.error-code-dialog[open]) {
   background-image: url("../assets/images/icons/codes.png");
 }
 
-#message-form :is(#device-picker[data-device="gab"] .device-trigger-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) > .icon {
+#message-form :is(#device-picker .device-trigger-icon, .device-option-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) > .icon {
   visibility: hidden;
 }
 
@@ -3828,6 +3842,97 @@ body:has(.error-code-dialog[open]) {
 
 @media (prefers-reduced-motion: reduce) {
   #message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button) {
+    transition: none;
+  }
+}
+
+/* ---------- Bouton « Arrêter la réponse » (comme ChatGPT) ----------
+   Pendant une réponse écrite (form.is-generating), il remplace Envoyer et Chat vocal. */
+#message-form.is-generating :is(#send-button, .composer-voice-button) {
+  display: none;
+}
+
+.stop-generation-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #1f1f1f;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 28%);
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.stop-generation-button[hidden] {
+  display: none;
+}
+
+.stop-generation-button:hover {
+  background: #3a3a3a;
+  transform: translateY(-1px);
+}
+
+.stop-generation-button:focus-visible {
+  outline: 3px solid rgb(196 140 60 / 60%);
+  outline-offset: 2px;
+}
+
+.stop-generation-square {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #ffffff;
+}
+
+:root[data-theme="dark"] .stop-generation-button {
+  background: #ececec;
+}
+
+:root[data-theme="dark"] .stop-generation-square {
+  background: #1f1f1f;
+}
+
+/* ---------- Texte des conversations façon ChatGPT ----------
+   Police système, 16 px, interligne aéré, texte presque noir (presque blanc en sombre). */
+/* :root body… : plus précis que les jetons « :root .atm-chatbot-page » du début du fichier. */
+:root body.atm-chatbot-page {
+  --font: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;
+  --chat-text: #0d0d0d;
+}
+
+:root[data-theme="dark"] body.atm-chatbot-page {
+  --chat-text: #ececec;
+}
+
+.atm-chatbot-page,
+.atm-chatbot-page :is(textarea, button, input, select) {
+  font-family: var(--font);
+}
+
+.atm-chatbot-page .message .message-bubble {
+  color: var(--chat-text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: normal;
+}
+
+.atm-chatbot-page .message .message-bubble :is(strong, b) {
+  font-weight: 600;
+}
+
+.atm-chatbot-page #message-input {
+  color: var(--chat-text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop-generation-button {
     transition: none;
   }
 }

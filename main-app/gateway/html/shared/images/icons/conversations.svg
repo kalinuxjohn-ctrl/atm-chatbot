@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Voir les conversations : bulles empilées + horloge (historique), style 3D brillant -->
+  <defs>
+    <linearGradient id="arriere" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93c5fd"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="avant" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="horloge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 6 h32 a7 7 0 0 1 7 7 v14 a7 7 0 0 1 -7 7 h-2 v7 l-8 -7 h-22 a7 7 0 0 1 -7 -7 v-14 a7 7 0 0 1 7 -7 z" fill="url(#arriere)"/>
+  <path d="M8 18 h30 a7 7 0 0 1 7 7 v14 a7 7 0 0 1 -7 7 h-18 l-9 8 v-8 h-3 a7 7 0 0 1 -7 -7 v-14 a7 7 0 0 1 7 -7 z" fill="#1e3a8a" opacity="0.25" transform="translate(1 2)"/>
+  <path d="M8 18 h30 a7 7 0 0 1 7 7 v14 a7 7 0 0 1 -7 7 h-18 l-9 8 v-8 h-3 a7 7 0 0 1 -7 -7 v-14 a7 7 0 0 1 7 -7 z" fill="url(#avant)"/>
+  <path d="M8 20 h30 a5 5 0 0 1 5 5 v3 c-12 3 -26 3 -40 0 v-3 a5 5 0 0 1 5 -5 z" fill="#ffffff" opacity="0.35"/>
+  <g stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9">
+    <path d="M12 31 h22"/><path d="M12 38 h14"/>
+  </g>
+  <circle cx="48" cy="47" r="12" fill="#78350f" opacity="0.25" transform="translate(1 2)"/>
+  <circle cx="48" cy="47" r="12" fill="url(#horloge)" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M48 40 v7 l5 3" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

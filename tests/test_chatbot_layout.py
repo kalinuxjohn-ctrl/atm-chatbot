@@ -206,16 +206,14 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertIn("gap: var(--sidebar-item-gap)", styles)
         self.assertIn("margin-top: var(--sidebar-footer-gap)", styles)
         self.assertIn("--sidebar-footer-gap: clamp(72px, 13vh, 130px)", styles)
-        self.assertIn("--sidebar-footer-item-gap: 20px", styles)
+        self.assertIn("--sidebar-footer-item-gap: 12px", styles)
         self.assertIn("padding-top: var(--sidebar-footer-padding-top)", styles)
         self.assertIn("flex: 0 1 auto", styles)
-        self.assertTrue(any(tag == "img" and attributes.get("src") == "/shared/images/chatbot-assistant.svg"
-                            for tag, attributes in home.tags))
-        self.assertTrue((ROOT / "main-app/gateway/html/shared/images/chatbot-assistant.svg").is_file())
-        for image in ("map-route.svg", "messaging-bubbles.svg", "phone-call.svg"):
-            self.assertTrue(any(tag == "img" and attributes.get("src") == f"/shared/images/{image}"
+        # Cartes de l'accueil : mêmes icônes illustrées que la barre latérale.
+        for image in ("atm-chatbot.png", "carte.png", "messagerie.png", "appels.png"):
+            self.assertTrue(any(tag == "img" and attributes.get("src") == f"/shared/images/icons/{image}"
                                 for tag, attributes in home.tags))
-            self.assertTrue((ROOT / f"main-app/gateway/html/shared/images/{image}").is_file())
+            self.assertTrue((ROOT / f"main-app/gateway/html/shared/images/icons/{image}").is_file())
 
     def test_admin_sections_have_no_separate_navigation(self):
         elements = Elements(ROOT / "main-app/gateway/html/admin/index.html")

@@ -76,7 +76,7 @@
   --shadow-card: 0 12px 30px -20px rgb(20 24 28 / 25%);
   --shadow-pop: 0 30px 60px -24px rgb(20 24 28 / 30%);
 
-  --sidebar-width: 244px;
+  --sidebar-width: 272px;
   --sidebar-compact-width: 76px;
   --sidebar-padding-top: 30px;
   /* Espacements de navigation : ajuster ici pour toutes les pages. */
@@ -87,7 +87,7 @@
   --sidebar-option-icon-size: 22px;
   --sidebar-icon-gap: 12px;
   --sidebar-footer-gap: clamp(72px, 13vh, 130px);
-  --sidebar-footer-item-gap: 20px;
+  --sidebar-footer-item-gap: 12px;
   --sidebar-footer-padding-top: 24px;
   --sidebar-compact-footer-gap: 32px;
   --dropdown-motion-duration: 280ms;
@@ -1929,6 +1929,78 @@ select option { background: #302c29; color: var(--dropdown-text); }
   :root[data-theme="dark"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current) {
     background: linear-gradient(180deg, #24262a 0%, #2b2e32 100%);
     box-shadow: inset 0 2px 6px rgb(0 0 0 / 50%);
+  }
+}
+
+/* L'image de la carte est plus large que haute : agrandie pour peser autant que les autres. */
+.app-sidebar .icon-picture-carte {
+  transform: scale(1.3);
+}
+
+/* Rail rétracté : sans libellé, plus d'espace entre l'icône et le texte masqué → icône centrée. */
+[data-sidebar-mode="collapsed"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer-button) {
+  gap: 0;
+}
+
+/* Sous-menu de l'ATM-Chatbot : deux boutons en relief plus petits, en retrait sous l'entrée,
+   icône illustrée à gauche et texte centré. */
+@media (min-height: 601px), (orientation: portrait) {
+  .app-sidebar .app-chatbot-subnavigation {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0 14px;
+    padding: 0 0 0 10px;
+    background: none;
+    border: 0;
+    border-left: 2px solid rgb(196 140 60 / 45%);
+    box-shadow: none;
+  }
+
+  .app-sidebar .app-chatbot-action,
+  .app-sidebar .app-chatbot-action + .app-chatbot-action {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    margin: 0;
+    padding: 6px 10px;
+    background: var(--raised-light);
+    border: 1px solid var(--raised-border);
+    border-radius: 10px;
+    box-shadow: var(--raised-shadow);
+    color: var(--color-text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .app-sidebar .app-chatbot-action .icon-picture {
+    width: 26px;
+    height: 26px;
+    opacity: 1;
+  }
+
+  .app-sidebar .app-chatbot-action:is(:hover, :focus-visible) {
+    background: var(--raised-light-hover);
+    border-color: rgb(196 140 60 / 55%);
+    box-shadow: var(--raised-shadow-hover);
+    color: var(--color-text);
+  }
+
+  .app-sidebar .app-chatbot-action:focus-visible {
+    outline: none;
+    box-shadow: var(--raised-focus-ring), var(--raised-shadow);
+  }
+
+  /* Rail rétracté : le sous-menu s'ouvre en bulle à côté du rail. */
+  body .app-sidebar .app-chatbot-subnavigation:popover-open {
+    margin: 0;
+    padding: 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--raised-border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
   }
 }
 

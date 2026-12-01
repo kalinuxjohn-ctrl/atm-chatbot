@@ -52,6 +52,7 @@ ICONS_USED_BY_THE_APP = {
     "userCog": "user-cog",
     # Carte
     "locate": "locate-fixed",
+    "navigation": "navigation",
     "radar": "radar",
     "pin": "map-pin",
     "creditCard": "credit-card",

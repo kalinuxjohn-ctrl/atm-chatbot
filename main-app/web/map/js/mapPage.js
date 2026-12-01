@@ -36,6 +36,7 @@ const PIN_IMAGE_FILES = {
   parts_depot: "parts_depot.svg",
   difficult_access: "difficult_access.svg",
   other: "other.svg",
+  me: "technician.svg", // position de l'utilisateur (« Vous êtes ici »)
 };
 // Icône de secours si l'image d'une épingle ne charge pas (voir /shared/js/icons.js).
 const CATEGORY_ICON_NAMES = {
@@ -364,7 +365,9 @@ function locateCurrentUser(leafletMap) {
         // La position n'est transmise que pour une recherche proche ou un itinéraire.
         const currentPosition = [coords.latitude, coords.longitude];
         currentPositionMarker?.remove();
-        currentPositionMarker = L.circleMarker(currentPosition, { radius: 8, className: "current-position-marker" })
+        currentPositionMarker = L.marker(currentPosition, {
+          icon: createPinIcon("me"), alt: "Vous êtes ici", keyboard: false, zIndexOffset: 1000,
+        })
           .bindTooltip("Vous êtes ici")
           .addTo(leafletMap);
         leafletMap.setView(currentPosition, Math.max(leafletMap.getZoom(), 15));
