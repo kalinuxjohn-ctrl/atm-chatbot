@@ -24,7 +24,7 @@ test.each([
       return Response.json({ features: [feature] });
     },
   });
-  expect(calls[0].url).toBe(`https://api.openrouteservice.org/v2/directions/${profile}/geojson`);
+  expect(calls[0].url).toBe(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/geojson`);
   expect(JSON.parse(calls[0].options.body)).toEqual({ coordinates: [[2.35, 48.85], [2.36, 48.86]], preference: "shortest", instructions: false });
   expect(calls[0].options.redirect).toBe("error");
   expect(result.geometry).toEqual(feature.geometry);

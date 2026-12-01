@@ -23,7 +23,8 @@ export async function calculateRoute({ apiKey, route, fetchFunction = fetch }) {
   let response;
   let bytes;
   try {
-    response = await fetchFunction(`https://api.openrouteservice.org/v2/directions/${PROFILES[mode]}/geojson`, {
+    // api.openrouteservice.org a été fermé le 24/11/2026 au profit de api.heigit.org (même clé).
+    response = await fetchFunction(`https://api.heigit.org/openrouteservice/v2/directions/${PROFILES[mode]}/geojson`, {
       method: "POST",
       headers: { Authorization: apiKey, "Content-Type": "application/json", Accept: "application/geo+json" },
       body: JSON.stringify({
