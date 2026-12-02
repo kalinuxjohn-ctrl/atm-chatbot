@@ -89,6 +89,10 @@
                   <button class="composer-voice-button" type="button" data-open-voice-mode aria-label="Démarrer le Chat vocal" title="Parler à l’ATM-Chatbot">
                     <span data-icon="voice"></span><span class="composer-voice-button-label">Vocal</span>
                   </button>
+                  <!-- Pendant une réponse écrite : remplace Envoyer (atm-chatbot.js, showStopButton). -->
+                  <button class="stop-generation-button" id="stop-generation-button" type="button" hidden aria-label="Arrêter la réponse" title="Arrêter la réponse">
+                    <span class="stop-generation-square" aria-hidden="true"></span>
+                  </button>
                   <button class="send-button" id="send-button" type="submit" disabled aria-label="Envoyer le message" title="Envoyer">
                     <span class="send-button-label">Envoyer</span><span data-icon="send"></span>
                   </button>

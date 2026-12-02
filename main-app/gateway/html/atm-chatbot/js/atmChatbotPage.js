@@ -90,10 +90,24 @@ if (currentUser) {
   embeddedPageParameters.set("display_name", currentUser.fullName || currentUser.username);
 }
 
+// Barre de progression : la durée réelle est inconnue, elle avance donc vers 90 %
+// en ralentissant, puis passe à 100 % quand le chatbot est chargé.
+const progressElement = loadingPanel.querySelector("[data-atm-chatbot-progress]");
+let progress = 0;
+function showProgress(value) {
+  progress = value;
+  progressElement.style.setProperty("--progress", String(value / 100));
+  progressElement.setAttribute("aria-valuenow", String(Math.round(value)));
+}
+const progressTimer = setInterval(() => showProgress(progress + (90 - progress) * 0.06), 120);
+
 atmChatbotFrame.addEventListener("load", () => {
   setCodeDialogOpen(false);
-  loadingPanel.hidden = true;
+  clearInterval(progressTimer);
+  showProgress(100);
   atmChatbotFrame.hidden = false;
+  loadingPanel.classList.add("is-done");
+  setTimeout(() => { loadingPanel.hidden = true; }, 300);
 });
 atmChatbotFrame.src = `${ATM_CHATBOT_PAGE_PATH}?${embeddedPageParameters}`;
 

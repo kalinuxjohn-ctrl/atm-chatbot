@@ -214,12 +214,15 @@ def start(*, rebuild_base=False, production=False):
     check_http(f"{origin}/auth/login.html")
     check_http(f"http://localhost:{api_port}/health")
     bootstrap_administrator()
+    # Adresse a ouvrir dans le navigateur : celle de .env si elle existe (ex. relais WSL
+    # http://localhost:8081), sinon le gateway. La connexion n'accepte que cette adresse.
+    browser_origin = (read_environment().get("MAIN_APP_PUBLIC_ORIGIN") or origin).strip().rstrip("/")
     print(
         f"\nApplication prete (developpement local, HTTP)\n"
-        f"  Application    : {origin}\n"
-        f"  Connexion      : {origin}/auth/login.html\n"
-        f"  Administration : {origin}/admin/\n"
-        f"  ATM-Chatbot    : {origin}/atm-chatbot/\n"
+        f"  Application    : {browser_origin}\n"
+        f"  Connexion      : {browser_origin}/auth/login.html\n"
+        f"  Administration : {browser_origin}/admin/\n"
+        f"  ATM-Chatbot    : {browser_origin}/atm-chatbot/\n"
         f"  API / docs     : http://localhost:{api_port}/docs\n"
         f"  PostgreSQL     : localhost:{database_port}\n"
         "  Services internes : auth / carte / messages / appels : 3000 (non publie)\n"

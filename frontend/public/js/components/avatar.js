@@ -1,45 +1,34 @@
 /**
  * Avatars de l’ATM-Chatbot (messages, barre du haut, page d'accueil, paramètres).
  *
- * Chaque avatar est d'abord un DESSIN SVG défini en code (couleurs + tracés
- * des cheveux), animé en CSS (components.css) selon son data-state :
- * "thinking" (réfléchit), "error", "speaking" (parle), "listening".
+ * Chaque avatar est un DESSIN SVG défini en code (couleurs + tracés des
+ * cheveux), animé en CSS (components.css) selon son data-state :
+ * repos (respiration légère), "thinking" (réfléchit, main au menton),
+ * "error", "speaking" (parle), "listening".
  *
- * Image et vidéos (champ `media`) : par-dessus le dessin, l'avatar affiche
- * une image fixe au repos et une courte vidéo pour chaque état animé :
- *
- *   assets/avatars/videos/<media>-repos.webp
- *   assets/avatars/videos/<media>-reflexion.webm|.mp4   (thinking, en boucle)
- *   assets/avatars/videos/<media>-erreur.webm|.mp4      (error, une fois)
- *   assets/avatars/videos/<media>-parole.webm|.mp4      (speaking, en boucle)
- *
- * Ces fichiers sont générés depuis le dessin par scripts/render_avatar_videos.py
- * (1 Mo maximum chacun). On peut les remplacer par d'autres vidéos de même nom.
- * Si un fichier manque ou ne se lit pas, le dessin animé reste affiché.
- *
- * Autre option, plus ancienne : `image: "/assets/avatars/mon-avatar.png"`
- * remplace le dessin par une image fixe, sans animation
- * (mode d'emploi : public/assets/README.md).
+ * Option : `image: "/assets/avatars/mon-avatar.png"` remplace le dessin par
+ * une image fixe, sans animation (mode d'emploi : public/assets/README.md).
  *
  * Pour AJOUTER un avatar : ajouter une entrée ici. Il apparaît
  * automatiquement dans les paramètres.
  */
 
-import { prefersReducedMotion } from "../utils/dom.js";
-
 export const AVATARS = Object.freeze({
   female: {
     label: "Technicienne",
-    media: "technicienne",
     // image: "/assets/avatars/technicienne.png",  // décommenter pour utiliser une image
     skin: "#f1c3a0",
     hairColor: "#5a3524",
-    hairBack: "M33 56 C30 30 44 18 60 18 C77 18 90 30 87 56 C89 72 85 86 79 92 L41 92 C35 86 31 72 33 56 Z",
-    hairFront: "M37 48 C38 31 50 25 61 26 C73 27 82 34 83 48 C76 39 66 35 55 37 C47 39 41 43 37 48 Z",
+    hairShade: "#3a2015",
+    // Masse arrière irrégulière, deux mèches ondulées sur les épaules (pointes effilées),
+    // frange balayée sur le côté avec une raie, et quelques mèches plus sombres.
+    hairBack: "M60 15 C41 15 28 28 29 47 C29.5 57 26 64 28 73 C29.5 80 27 86 31 90 L89 90 C93 86 90.5 80 92 73 C94 64 90.5 57 91 47 C92 28 79 15 60 15 Z",
+    hairLocks: "M37 52 C34 62 35 70 33 78 C31 86 33 93 30 99 C35 97 38 92 39 86 C40 92 42 95 45 96 C42 90 43 83 41 76 C40 68 41 60 40 54 Z M83 52 C86 62 85 70 87 78 C89 86 87 93 90 99 C85 97 82 92 81 86 C80 92 78 95 75 96 C78 90 77 83 79 76 C80 68 79 60 80 54 Z",
+    hairFront: "M36 50 C35 33 46 24 60 24 C75 24 85 33 84 50 C82 44 79 40 75 38 C76 42 75 45 73 47 C70 40 63 36 55 36 C53 40 49 43 45 44 C47 41 48 39 48 37 C42 40 38 45 36 50 Z",
+    hairStrands: "M50 27 C46 31 43 36 41 42 M66 27 C71 31 75 35 77 41 M58 25 C56 29 55 32 55 36 M36 60 C35 68 36 75 34 84 M84 60 C85 68 84 75 86 84",
   },
   male: {
     label: "Technicien",
-    media: "technicien",
     // image: "/assets/avatars/technicien.png",  // décommenter pour utiliser une image
     skin: "#e2a982",
     hairColor: "#33241b",
@@ -48,14 +37,13 @@ export const AVATARS = Object.freeze({
   },
   robot: {
     label: "Robot",
-    media: "robot",
     robotic: true,
   },
 });
 
 export const DEFAULT_AVATAR = "female";
 
-function buildSvg({ skin, hairColor, hairBack, hairFront, robotic = false }) {
+function buildSvg({ skin, hairColor, hairShade = hairColor, hairBack, hairLocks = "", hairFront, hairStrands = "", robotic = false }) {
   if (robotic) {
     return `
       <svg viewBox="0 0 120 120" role="img" focusable="false" aria-hidden="true">
@@ -100,8 +88,10 @@ function buildSvg({ skin, hairColor, hairBack, hairFront, robotic = false }) {
       <rect x="72" y="102" width="12" height="7" rx="1.5" fill="#85d2c9"/>
       <rect x="52" y="68" width="16" height="17" rx="6" fill="${skin}"/>
       <g class="avatar-head">
+      ${hairLocks ? `<path d="${hairLocks}" fill="${hairColor}"/>` : ""}
       <ellipse cx="60" cy="52" rx="23" ry="25" fill="${skin}"/>
       <path d="${hairFront}" fill="${hairColor}"/>
+      ${hairStrands ? `<path d="${hairStrands}" fill="none" stroke="${hairShade}" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>` : ""}
       <g fill="none" stroke="${hairColor}" stroke-width="2" stroke-linecap="round">
         <path class="avatar-brow-left" d="M48 46 Q52 44 55 46"/>
         <path class="avatar-brow-right" d="M65 46 Q68 44 72 46"/>
@@ -128,136 +118,11 @@ function buildSvg({ skin, hairColor, hairBack, hairFront, robotic = false }) {
 }
 
 /**
- * Avatar complet : le dessin, plus son image et ses vidéos s'il en a (champ `media`).
+ * L'avatar : le dessin SVG animé en CSS, ou l'image du champ `image`.
  * @param {string} kind clé de AVATARS (clé inconnue → avatar par défaut)
  * @returns {HTMLSpanElement} conteneur `.avatar` ; poser data-state="thinking" | "error" | "speaking" pour l'animer
  */
 export function renderAvatar(kind, className = "") {
-  const wrapper = renderAvatarDrawing(kind, className);
-  const { media } = AVATARS[wrapper.dataset.avatar];
-  if (media) attachAvatarMedia(wrapper, media);
-  return wrapper;
-}
-
-/* ---------- Image de repos et vidéos d'animation ---------- */
-
-const MEDIA_DIRECTORY = "assets/avatars/videos";
-
-// data-state -> suffixe du fichier vidéo. Les autres états affichent l'image de repos.
-const VIDEO_SUFFIXES = Object.freeze({ thinking: "reflexion", error: "erreur", speaking: "parole" });
-
-// Chaque vidéo n'est téléchargée qu'UNE fois pour toute la page, même si
-// plusieurs avatars la jouent. Lue depuis la mémoire (URL blob:), elle n'a
-// pas besoin que le serveur gère les requêtes partielles (Range), exigées
-// par Safari pour lire une vidéo directement depuis le réseau.
-const videoUrls = new Map(); // chemin sans extension -> Promise<URL blob>
-
-function canPlayWebm() {
-  return document.createElement("video").canPlayType('video/webm; codecs="vp9"') !== "";
-}
-
-function loadVideoUrl(pathWithoutExtension) {
-  if (!videoUrls.has(pathWithoutExtension)) {
-    const extension = canPlayWebm() ? "webm" : "mp4";
-    const download = fetch(`${pathWithoutExtension}.${extension}`)
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.blob();
-      })
-      .then((blob) => URL.createObjectURL(blob));
-    // Un échec n'est pas mémorisé : un prochain essai pourra réussir.
-    download.catch(() => videoUrls.delete(pathWithoutExtension));
-    videoUrls.set(pathWithoutExtension, download);
-  }
-  return videoUrls.get(pathWithoutExtension);
-}
-
-/**
- * Superpose au dessin :
- *   - l'image de repos, dès qu'elle est chargée (classe has-still) ;
- *   - la vidéo de l'état courant, pendant qu'elle joue (classe is-playing-video).
- * Le changement d'état (data-state) est suivi automatiquement. En cas d'échec
- * (fichier absent, format illisible), tout est retiré : le dessin animé reprend.
- * Avec « réduire les animations » du système, seule l'image de repos est utilisée.
- */
-function attachAvatarMedia(wrapper, media) {
-  const basePath = `${MEDIA_DIRECTORY}/${media}`;
-
-  const still = document.createElement("img");
-  still.className = "avatar-still";
-  still.alt = "";
-  still.decoding = "async";
-  still.addEventListener("load", () => wrapper.classList.add("has-still"), { once: true });
-  still.addEventListener("error", () => still.remove(), { once: true });
-  still.src = `${basePath}-repos.webp`;
-  wrapper.append(still);
-
-  if (prefersReducedMotion()) return;
-
-  let video = null; // créée au premier état animé seulement
-  let requestedSuffix = null;
-
-  function showStill() {
-    requestedSuffix = null;
-    wrapper.classList.remove("is-playing-video");
-    video?.pause();
-  }
-
-  function giveUpVideos() {
-    observer.disconnect();
-    showStill();
-    video?.remove();
-    // Sans vidéo, l'image fixe masquerait les animations du dessin : on la retire aussi.
-    still.remove();
-    wrapper.classList.remove("has-still");
-  }
-
-  function createVideo() {
-    const element = document.createElement("video");
-    element.className = "avatar-video";
-    element.muted = true; // obligatoire pour la lecture automatique
-    element.playsInline = true;
-    element.setAttribute("aria-hidden", "true");
-    element.addEventListener("playing", () => wrapper.classList.add("is-playing-video"));
-    element.addEventListener("error", giveUpVideos);
-    wrapper.append(element);
-    return element;
-  }
-
-  async function playVideoForState() {
-    const suffix = VIDEO_SUFFIXES[wrapper.dataset.state];
-    if (!suffix) {
-      showStill();
-      return;
-    }
-    requestedSuffix = suffix;
-    let url;
-    try {
-      url = await loadVideoUrl(`${basePath}-${suffix}`);
-    } catch {
-      giveUpVideos();
-      return;
-    }
-    if (requestedSuffix !== suffix) return; // l'état a encore changé pendant le téléchargement
-
-    video ??= createVideo();
-    video.loop = wrapper.dataset.state !== "error"; // l'erreur se joue une fois et reste sur sa dernière image
-    if (video.src !== url) video.src = url;
-    video.currentTime = 0;
-    video.play().catch(() => {
-      // Lecture refusée (économiseur d'énergie, onglet en arrière-plan) : l'image fixe reste.
-    });
-  }
-
-  const observer = new MutationObserver(() => void playVideoForState());
-  observer.observe(wrapper, { attributes: true, attributeFilter: ["data-state"] });
-}
-
-/**
- * Le dessin seul (SVG animé en CSS, ou l'image du champ `image`), sans image
- * de repos ni vidéo. Utilisé aussi par scripts/render_avatar_videos.py.
- */
-export function renderAvatarDrawing(kind, className = "") {
   const avatar = AVATARS[kind] ? kind : DEFAULT_AVATAR;
   const wrapper = document.createElement("span");
   wrapper.className = `avatar ${className}`.trim();

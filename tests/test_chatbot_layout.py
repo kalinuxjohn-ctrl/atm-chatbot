@@ -110,16 +110,16 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertIn("message.prepend(createWelcomeReactor())", chat_view)
 
     def test_photo_background_is_available_across_the_app(self):
-        frontend_asset = ROOT / "frontend/public/assets/images/technicienne-maintenance-atm-tpe.png"
-        gateway_asset = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.png"
+        frontend_asset = ROOT / "frontend/public/assets/images/technicienne-maintenance-atm-tpe.jpg"
+        gateway_asset = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.jpg"
         chatbot_styles = (ROOT / "frontend/public/css/theme.css").read_text(encoding="utf-8")
         home_styles = (ROOT / "frontend/public/css/home.css").read_text(encoding="utf-8")
         gateway_styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
 
         self.assertTrue(frontend_asset.is_file())
         self.assertTrue(gateway_asset.is_file())
-        self.assertIn('--app-background: url("../assets/images/technicienne-maintenance-atm-tpe.png") center / cover no-repeat fixed;', chatbot_styles)
-        self.assertIn('--page-background-image: url("/shared/images/technicienne-maintenance-atm-tpe.png");', gateway_styles)
+        self.assertIn('--app-background: url("../assets/images/technicienne-maintenance-atm-tpe.jpg") center / cover no-repeat fixed;', chatbot_styles)
+        self.assertIn('--page-background-image: url("/shared/images/technicienne-maintenance-atm-tpe.jpg");', gateway_styles)
         self.assertNotIn("linear-gradient(90deg, rgb(var(--background-veil-rgb)", chatbot_styles)
         self.assertNotIn("linear-gradient(90deg, rgb(238 243 239", gateway_styles)
         self.assertIn("background-size: cover;", gateway_styles)
@@ -129,12 +129,12 @@ class ChatbotLayoutTests(unittest.TestCase):
         login_page = (ROOT / "main-app/web/auth/login.html").read_text(encoding="utf-8")
         auth_styles = (ROOT / "main-app/web/auth/css/auth.css").read_text(encoding="utf-8")
         gateway_styles = (ROOT / "main-app/gateway/html/shared/css/base.css").read_text(encoding="utf-8")
-        photo = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.png"
+        photo = ROOT / "main-app/gateway/html/shared/images/technicienne-maintenance-atm-tpe.jpg"
 
         self.assertIn('class="login-page"', login_page)
         self.assertIn('data-login-form', login_page)
         self.assertTrue(photo.is_file())
-        self.assertIn('url("/shared/images/technicienne-maintenance-atm-tpe.png")', gateway_styles)
+        self.assertIn('url("/shared/images/technicienne-maintenance-atm-tpe.jpg")', gateway_styles)
         self.assertIn("grid-template-columns: minmax(320px, 440px) minmax(0, 1fr)", auth_styles)
         self.assertIn(".login-page .authentication-brand-panel", auth_styles)
         self.assertIn("background: rgb(255 255 255 / 58%)", auth_styles)
@@ -189,7 +189,7 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertIn('path: "/atm-chatbot/#conversations"', shell_script)
         self.assertIn('label: "Voir les conversations"', shell_script)
         self.assertNotIn("toggleButton.replaceChildren", shell_script)
-        self.assertIn('createIcon("collapseSidebar", "icon app-sidebar-toggle-icon")', shell_script)
+        self.assertIn('createPictureIcon("reduire", "app-sidebar-toggle-icon")', shell_script)
         self.assertIn('.app-sidebar-toggle[aria-expanded="false"] .app-sidebar-toggle-icon', styles)
         self.assertIn("transition: transform var(--sidebar-motion-duration, 320ms) ease", styles)  # tourne avec le menu
         self.assertIn("--sidebar-compact-footer-gap: 32px", styles)
@@ -206,16 +206,14 @@ class ChatbotLayoutTests(unittest.TestCase):
         self.assertIn("gap: var(--sidebar-item-gap)", styles)
         self.assertIn("margin-top: var(--sidebar-footer-gap)", styles)
         self.assertIn("--sidebar-footer-gap: clamp(72px, 13vh, 130px)", styles)
-        self.assertIn("--sidebar-footer-item-gap: 20px", styles)
+        self.assertIn("--sidebar-footer-item-gap: 12px", styles)
         self.assertIn("padding-top: var(--sidebar-footer-padding-top)", styles)
         self.assertIn("flex: 0 1 auto", styles)
-        self.assertTrue(any(tag == "img" and attributes.get("src") == "/shared/images/chatbot-assistant.svg"
-                            for tag, attributes in home.tags))
-        self.assertTrue((ROOT / "main-app/gateway/html/shared/images/chatbot-assistant.svg").is_file())
-        for image in ("map-route.svg", "messaging-bubbles.svg", "phone-call.svg"):
-            self.assertTrue(any(tag == "img" and attributes.get("src") == f"/shared/images/{image}"
+        # Cartes de l'accueil : mêmes icônes illustrées que la barre latérale.
+        for image in ("atm-chatbot.png", "carte.png", "messagerie.png", "appels.png"):
+            self.assertTrue(any(tag == "img" and attributes.get("src") == f"/shared/images/icons/{image}"
                                 for tag, attributes in home.tags))
-            self.assertTrue((ROOT / f"main-app/gateway/html/shared/images/{image}").is_file())
+            self.assertTrue((ROOT / f"main-app/gateway/html/shared/images/icons/{image}").is_file())
 
     def test_admin_sections_have_no_separate_navigation(self):
         elements = Elements(ROOT / "main-app/gateway/html/admin/index.html")
