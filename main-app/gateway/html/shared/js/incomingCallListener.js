@@ -59,10 +59,18 @@ export function startIncomingCallListener() {
     banner.setAttribute("aria-label", "Appel entrant");
     // Nom saisi par un utilisateur : textContent (createElementWithText), jamais innerHTML.
     const bannerText = createElementWithText("span", "incoming-call-banner-text");
-    bannerText.append(createAvatar(caller.username), createElementWithText("span", "", `Appel de ${caller.username}`), createIcon("phone"));
+    const callerLines = createElementWithText("span", "incoming-call-banner-lines");
+    callerLines.append(
+      createElementWithText("small", "incoming-call-banner-label", "Appel entrant"),
+      createElementWithText("strong", "incoming-call-banner-name", caller.username),
+    );
+    const ringingIcon = createElementWithText("span", "incoming-call-banner-ring");
+    ringingIcon.append(createIcon("phone"));
+    bannerText.append(ringingIcon, createAvatar(caller.username), callerLines);
     banner.append(
       bannerText,
       createButton("Répondre", {
+        className: "button incoming-call-answer",
         onClick: () => window.location.assign(`/calls/?incomingCallId=${encodeURIComponent(callId)}`),
       }),
       createButton("Refuser", {

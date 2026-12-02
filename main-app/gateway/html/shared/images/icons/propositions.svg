@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Propositions : bulle blanche contenant une ampoule orange brillante (idée de solution) -->
+  <defs>
+    <linearGradient id="bulle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3e8ef"/>
+    </linearGradient>
+    <radialGradient id="verre" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="0.55" stop-color="#ff9a1f"/>
+      <stop offset="1" stop-color="#e8710a"/>
+    </radialGradient>
+  </defs>
+  <path d="M10 6 h44 a8 8 0 0 1 8 8 v26 a8 8 0 0 1 -8 8 h-26 l-12 10 v-10 h-6 a8 8 0 0 1 -8 -8 v-26 a8 8 0 0 1 8 -8 z" fill="#334155" opacity="0.22" transform="translate(1 2)"/>
+  <path d="M10 6 h44 a8 8 0 0 1 8 8 v26 a8 8 0 0 1 -8 8 h-26 l-12 10 v-10 h-6 a8 8 0 0 1 -8 -8 v-26 a8 8 0 0 1 8 -8 z" fill="url(#bulle)" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="32" cy="21" r="10" fill="url(#verre)"/>
+  <ellipse cx="28.5" cy="17" rx="3.2" ry="2.2" fill="#ffffff" opacity="0.7"/>
+  <path d="M27 29 h10 v4 a2 2 0 0 1 -2 2 h-6 a2 2 0 0 1 -2 -2 z" fill="#94a3b8"/>
+  <path d="M27 31.5 h10" stroke="#64748b" stroke-width="1.2"/>
+  <path d="M29 37 h6" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+</svg>

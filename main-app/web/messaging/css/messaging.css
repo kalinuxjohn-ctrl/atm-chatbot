@@ -22,7 +22,7 @@
 }
 
 /* --- Liste des conversations --- */
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
   .messaging-page { display: flex; flex-direction: column; }
   .messaging-layout { flex: 1; height: auto; min-height: 0; padding: 6px; }
 }
