@@ -5,3 +5,33 @@ __pycache__/
 docker-cache/
 get-docker.sh
 .local/
+
+# Fichiers temporaires Office et images de référence
+~$*
+Gemini_Generated_Image_*
+
+# ---------------------------------------------------------------------------
+# Utiles en développement seulement : gardés sur le PC, jamais poussés.
+# GitHub ne contient que ce qu'il faut pour la production (start-prod.sh).
+# ---------------------------------------------------------------------------
+# Documentation, rapports, notes
+docs/
+COMPREHENSION.md
+feuille_de_route_flux_utilisation_chatbot.png
+frontend/README.md
+frontend/public/assets/README.md
+main-app/web/map/assets/pins/README.md
+# Lancement et outils de développement (Windows / WSL, réseau local)
+start.sh
+start.ps1
+compose.yaml
+docker-compose.local.yml
+share/
+scripts/relais-wsl-navigateur.ps1
+scripts/autoriser-pare-feu-wsl.ps1
+main-app/eslint.config.js
+main-app/gateway/scripts/
+# Tests
+tests/
+main-app/tests/
+.pytest_cache/
