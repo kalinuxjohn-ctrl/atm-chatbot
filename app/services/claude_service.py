@@ -38,6 +38,11 @@ _reply_delta_callback: ContextVar[Callable[[str], None] | None] = ContextVar("re
 _session = requests.Session()
 
 
+def current_reply_callback() -> Callable[[str], None] | None:
+    """Callback de diffusion actif (pour l'envelopper, ex. filtrer un en-tête caché)."""
+    return _reply_delta_callback.get()
+
+
 @contextmanager
 def stream_reply(on_delta: Callable[[str], None] | None):
     """Expose uniquement la rédaction finale, jamais le JSON de compréhension."""

@@ -30,7 +30,7 @@
         <p class="muted authentication-subtitle">Les comptes sont créés par un administrateur. Demandez-lui vos identifiants.</p>
         <a class="button authentication-submit" href="/auth/login.html">Retour à la connexion</a>
       </div>
-      <form class="card authentication-card" data-registration-form novalidate hidden>
+      <form class="card authentication-card" data-registration-form method="post" action="/api/auth/register" novalidate hidden>
         <h1>Créer un compte</h1>
         <p class="muted authentication-subtitle">Quelques secondes et vous êtes sur le terrain.</p>
         <label class="form-field">Nom d'utilisateur

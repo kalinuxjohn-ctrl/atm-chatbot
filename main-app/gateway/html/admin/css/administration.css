@@ -1040,3 +1040,98 @@
 .administration-section .form-field {
   font-weight: 600;
 }
+
+/* ---------- Propositions de solution : lecture en couleurs ----------
+   Rouge doux = le problème rencontré ; vert = la solution essayée ;
+   blanc à bordure bleue = ce que l'administrateur écrit. */
+.proposal-card .proposal-zone {
+  padding: 12px 16px;
+  border: 1px solid var(--zone-border);
+  border-left: 5px solid var(--zone-accent);
+  border-radius: 10px;
+  background: var(--zone-fill);
+}
+
+.proposal-card .proposal-zone h4 {
+  margin: 0 0 6px;
+  color: var(--zone-accent);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.proposal-card .proposal-zone-explanation {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.proposal-card .proposal-zone > p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.proposal-card .proposal-result {
+  margin-top: 10px !important;
+  padding-top: 8px;
+  border-top: 1px dashed var(--zone-border);
+  font-size: 0.92rem;
+}
+
+.proposal-zone-problem {
+  --zone-accent: #b42318;
+  --zone-fill: #fdf1ef;
+  --zone-border: rgb(180 35 24 / 25%);
+}
+
+.proposal-zone-solution {
+  --zone-accent: #1f7a3d;
+  --zone-fill: #eef8f1;
+  --zone-border: rgb(31 122 61 / 25%);
+}
+
+:root[data-theme="dark"] .proposal-zone-problem {
+  --zone-accent: #f2867b;
+  --zone-fill: rgb(242 134 123 / 10%);
+  --zone-border: rgb(242 134 123 / 35%);
+}
+
+:root[data-theme="dark"] .proposal-zone-solution {
+  --zone-accent: #6fcf8f;
+  --zone-fill: rgb(111 207 143 / 10%);
+  --zone-border: rgb(111 207 143 / 35%);
+}
+
+/* Zone de saisie de l'admin : blanche, encadrée de bleu, nettement à part. */
+.proposal-card .decision-form {
+  border: 2px solid #2f6fb3;
+  box-shadow: none;
+}
+
+:root:not([data-theme="dark"]) .proposal-card .decision-form {
+  background: #ffffff;
+}
+
+.proposal-card .decision-form h4 {
+  color: #2f6fb3;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.proposal-card .decision-form .form-field {
+  font-weight: 700;
+}
+
+.proposal-card .decision-form :is(input, textarea)::placeholder {
+  color: #8a9199;
+  font-style: italic;
+  font-weight: 400;
+}
+
+:root[data-theme="dark"] .proposal-card .decision-form {
+  border-color: #7fb2e8;
+}
+
+:root[data-theme="dark"] .proposal-card .decision-form h4 {
+  color: #7fb2e8;
+}

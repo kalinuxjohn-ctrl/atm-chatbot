@@ -41,7 +41,7 @@
             </header>
             <p class="form-error" data-accounts-error role="alert" hidden></p>
 
-            <form class="card account-creation-form" data-account-creation-form novalidate hidden>
+            <form class="card account-creation-form" data-account-creation-form method="post" action="/api/auth/accounts" novalidate hidden>
               <div class="card-header">
                 <h3>Créer un compte</h3>
               </div>
@@ -130,7 +130,7 @@
               </fieldset>
               <fieldset class="admin-intervention-group">
                 <legend>Actions et résultats</legend>
-                <p class="muted form-hint">Choisissez une action du catalogue pour la rattacher explicitement ; sinon, le rapprochement automatique est utilisé.</p>
+                <p class="muted form-hint">N'indiquez que les actions qui ont réglé le problème (totalement ou en partie) : les essais sans effet ne sont pas enregistrés. Choisissez une action du catalogue pour la rattacher explicitement ; sinon, le rapprochement automatique est utilisé.</p>
                 <div class="admin-intervention-rows" data-admin-actions></div>
                 <button class="button button-secondary" type="button" data-admin-add-action><span data-icon="plus"></span>Ajouter une action</button>
               </fieldset>
@@ -138,7 +138,6 @@
                 <label class="form-field">État final
                   <select name="final_outcome_status" required>
                     <option value="resolved">Résolue</option><option value="partially_resolved">Résolue en partie</option>
-                    <option value="unresolved">Non résolue</option><option value="escalated">Escaladée</option>
                   </select>
                 </label>
                 <label class="form-field">Résumé (facultatif)<textarea name="summary_text" maxlength="2000" rows="3"></textarea></label>

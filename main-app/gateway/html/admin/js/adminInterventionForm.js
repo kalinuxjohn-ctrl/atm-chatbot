@@ -2,10 +2,9 @@ import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { interventionAddApi } from "./atmChatbotAdminApi.js";
 
-const ACTION_OUTCOMES = [
-  ["resolved", "A réglé le problème"], ["partial", "Amélioration partielle"],
-  ["no_effect", "Sans effet"], ["made_worse", "A aggravé"], ["unknown", "Effet inconnu"],
-];
+// Seules les actions qui ont marché sont enregistrées : le chatbot ne s'en sert que pour
+// donner la procédure qui règle le problème (les essais sans effet n'apportent rien).
+const ACTION_OUTCOMES = [["resolved", "A réglé le problème"], ["partial", "A réglé le problème en partie"]];
 
 export function connectAdminInterventionForm(section, onCreated) {
   const form = section.querySelector("[data-admin-intervention-form]");
@@ -125,7 +124,7 @@ export function connectAdminInterventionForm(section, onCreated) {
     const result = textarea(2000);
     result.dataset.actionResult = "";
     const outcome = select(ACTION_OUTCOMES);
-    outcome.value = actionList.children.length ? "unknown" : "resolved";
+    outcome.value = "resolved";
     outcome.dataset.actionOutcome = "";
     const catalogAction = select([]);
     catalogAction.dataset.actionCatalog = "";

@@ -28,6 +28,20 @@ from app.models.technician import Technician
 from app.services.retrieval_service import fetch_similar_symptoms_per_symptom
 
 
+# Le chatbot ne s'appuie que sur ce qui a marché : les actions sans effet et les
+# interventions escaladées ne servent pas au technicien (migration 0028).
+_EFFECTIVE_ACTION_OUTCOMES = ("resolved", "partial")
+_INEFFECTIVE_INTERVENTION_OUTCOMES = ("unresolved", "escalated")
+
+
+def effective_actions(intervention: Intervention) -> list:
+    """Actions qui ont réglé le problème (en tout ou en partie), dans l'ordre."""
+    return sorted(
+        (a for a in intervention.actions if a.outcome_status in _EFFECTIVE_ACTION_OUTCOMES or a.is_confirmed_solution),
+        key=lambda a: a.sequence_order,
+    )
+
+
 def find_similar_cases(
     db: Session,
     search_text: str,
@@ -114,17 +128,20 @@ def build_case(
     où on connaît déjà l'intervention_id et on n'a pas besoin de
     re-rechercher par similarité.
 
-    None si l'intervention n'existe plus (ex. supprimée depuis la recherche).
+    None si l'intervention n'existe plus (ex. supprimée depuis la recherche),
+    si elle a été escaladée ou si aucune de ses actions n'a réglé le problème.
     """
     intervention = db.get(Intervention, intervention_id)
-    if intervention is None:
+    if intervention is None or intervention.final_outcome_status in _INEFFECTIVE_INTERVENTION_OUTCOMES:
+        return None
+    actions = effective_actions(intervention)
+    if not actions:
         return None
 
     technician = db.get(Technician, intervention.technician_id) if intervention.technician_id is not None else None
     admin_author = getattr(intervention, "created_by_admin", None)
     device = intervention.device  # relation confirmée dans models/intervention.py
     diagnosis = db.query(Diagnosis).filter(Diagnosis.intervention_id == intervention_id).first()
-    actions = sorted(intervention.actions, key=lambda a: a.sequence_order)
 
     return {
         "intervention_id": intervention_id,

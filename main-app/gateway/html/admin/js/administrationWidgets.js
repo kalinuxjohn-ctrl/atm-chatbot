@@ -127,7 +127,7 @@ export function createDecisionForm({ reviewerName, extraFields = [], onDecision 
   const commentInput = document.createElement("textarea");
   commentInput.rows = 2;
   commentInput.maxLength = 2000;
-  commentInput.placeholder = "Obligatoire pour un rejet : le technicien et l'historique en ont besoin.";
+  commentInput.placeholder = "Tapez ici votre commentaire (obligatoire pour rejeter : expliquez pourquoi au technicien)…";
   commentField.append(commentInput);
 
   const errorMessage = createElementWithText("p", "form-error");
