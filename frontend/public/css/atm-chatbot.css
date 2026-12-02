@@ -1982,7 +1982,7 @@ html[data-embedded] .technician-card {
   --glow-accent: 0 12px 32px -10px rgba(31, 111, 209, 0.45);
 }
 
-/* Zone de conversation : image de fond claire (assets.css, --image-app-background). */
+/* Zone de conversation : fond de l'application (--app-background, theme.css). */
 .atm-chatbot-page .workspace {
   background: var(--app-background);
 }
