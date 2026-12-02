@@ -114,17 +114,38 @@ function renderCategoryFilters(leafletMap) {
       filterButton.setAttribute("role", "radio");
       filterButton.setAttribute("aria-checked", String(categoryValue === selectedCategory));
       if (categoryValue) {
-        filterButton.append(createElementWithText("span", `map-category-dot map-category-${categoryValue}`));
+        // Même image que l'épingle de la catégorie sur la carte.
+        const filterIcon = document.createElement("img");
+        filterIcon.className = `map-category-icon map-category-${categoryValue}`;
+        filterIcon.src = `${PIN_IMAGES_DIRECTORY}/${PIN_IMAGE_FILES[categoryValue]}`;
+        filterIcon.alt = "";
+        filterButton.append(filterIcon);
+      } else {
+        filterButton.append(createElementWithText("span", "map-category-dot"));
       }
       filterButton.append(createElementWithText("span", "", categoryLabel), createElementWithText("span", "map-category-count", String(pointCount)));
       filterButton.addEventListener("click", () => {
         selectedCategory = categoryValue;
         renderCategoryFilters(leafletMap);
         displayPoints(leafletMap);
+        setFiltersPanelOpen(false);
       });
       return filterButton;
     }),
   );
+}
+
+/** Téléphone : panneau des filtres ouvert par le bouton « Filtres » (le libellé rappelle le filtre actif). */
+function setFiltersPanelOpen(open) {
+  const toolbar = document.querySelector(".map-toolbar");
+  const toggle = document.querySelector("[data-toggle-filters]");
+  toolbar.classList.toggle("is-filters-open", open);
+  toggle.setAttribute("aria-expanded", String(open));
+  const activeLabel = selectedCategory ? CATEGORY_LABELS[selectedCategory] : "Tous";
+  document.querySelector("[data-filters-label]").textContent = selectedCategory ? activeLabel : "Filtres";
+  toggle.setAttribute("aria-label", `Filtres : ${activeLabel}`);
+  toggle.title = toggle.getAttribute("aria-label");
+  toggle.classList.toggle("has-active-filter", Boolean(selectedCategory));
 }
 
 async function createMap() {
@@ -466,6 +487,17 @@ try {
   });
   document.querySelector("[data-locate-me]").addEventListener("click", () => locateCurrentUser(leafletMap));
   document.querySelector("[data-show-nearby]").addEventListener("click", () => showNearbyPoints(leafletMap));
+  document.querySelector("[data-save-my-position]").addEventListener("click", async () => {
+    const position = await locateCurrentUser(leafletMap);
+    if (position) openPointForm({ coordinates: position });
+  });
+  document.querySelector("[data-toggle-filters]").addEventListener("click", (event) => {
+    event.stopPropagation();
+    setFiltersPanelOpen(!document.querySelector(".map-toolbar").classList.contains("is-filters-open"));
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-category-filters]")) setFiltersPanelOpen(false);
+  });
   renderCategoryFilters(leafletMap);
   await fitMapToAllPoints(leafletMap);
   await reloadVisiblePoints(leafletMap);

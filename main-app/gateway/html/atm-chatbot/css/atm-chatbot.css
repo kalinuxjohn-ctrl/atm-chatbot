@@ -161,7 +161,7 @@
 /* Paysage : barre du haut et navigation horizontale autour de l'iframe. */
 @media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
   .atm-chatbot-layout {
-    height: calc(100dvh - var(--mobile-header-height) - var(--mobile-tab-bar-height) - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--mobile-header-height));
     padding: 8px;
   }
 

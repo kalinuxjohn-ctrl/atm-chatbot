@@ -485,3 +485,94 @@
   width: 17px;
   height: 17px;
 }
+
+/* Icône de catégorie dans les filtres : la même image que l'épingle. */
+.map-category-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* Enregistrer ma position : action principale de la barre, en vert « ajout ». */
+.button.map-save-position {
+  background: linear-gradient(180deg, #2fb36b 0%, #1d8a50 100%);
+  border-color: rgb(10 80 40 / 30%);
+  color: #ffffff;
+}
+
+/* Bouton « Filtres » : seulement sur téléphone. */
+.map-filters-toggle {
+  display: none;
+}
+
+/* ---------- Téléphone : actions compactes, filtres derrière un bouton ---------- */
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
+  .map-toolbar {
+    top: 10px;
+    right: 10px;
+    left: 54px;
+    overflow: visible; /* sinon le panneau des filtres, sous la barre, est rogné */
+  }
+
+  .map-toolbar-actions {
+    flex-wrap: wrap;
+    border-radius: 16px;
+  }
+
+  .map-filters-toggle {
+    display: inline-flex;
+  }
+
+  /* Un filtre est actif : le bouton passe en doré pour le rappeler. */
+  .map-filters-toggle.has-active-filter {
+    background: linear-gradient(180deg, #f6dfb7 0%, #ecc98c 100%);
+    border-color: rgb(196 140 60 / 60%);
+  }
+
+  /* Panneau des filtres : carte qui apparaît sous la barre (pas de menu glissant). */
+  .map-category-filters {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 220px;
+    padding: 8px;
+    background: var(--color-surface);
+    border-radius: 16px;
+    backdrop-filter: none;
+  }
+
+  .map-toolbar.is-filters-open .map-category-filters {
+    display: flex;
+    animation: map-filters-open 140ms ease-out;
+  }
+
+  .map-category-filter {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 0.95rem;
+  }
+
+  .map-category-filter .map-category-count {
+    margin-left: auto;
+  }
+
+  .map-category-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  @keyframes map-filters-open {
+    from { opacity: 0; transform: translateY(-6px); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-toolbar.is-filters-open .map-category-filters {
+    animation: none;
+  }
+}

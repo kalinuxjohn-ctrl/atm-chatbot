@@ -30,8 +30,16 @@
           <button class="button button-secondary button-small" type="button" data-show-nearby>
             <span data-icon="radar"></span><span>Points proches</span>
           </button>
+          <!-- Prend la position du technicien et ouvre directement le formulaire « Nouveau lieu ». -->
+          <button class="button button-small map-save-position" type="button" data-save-my-position aria-label="Enregistrer ma position" title="Enregistrer ma position">
+            <span data-icon="mapPinPlus"></span><span>Enregistrer ma position</span>
+          </button>
+          <!-- Téléphone : les filtres sont rangés derrière ce bouton (map.css). -->
+          <button class="button button-secondary button-small map-filters-toggle" type="button" data-toggle-filters aria-expanded="false" aria-controls="map-category-filters" aria-label="Filtres : Tous" title="Filtres : Tous">
+            <span data-icon="filter"></span><span data-filters-label>Filtres</span>
+          </button>
         </div>
-        <div class="map-category-filters" role="radiogroup" aria-label="Filtrer par catégorie" data-category-filters></div>
+        <div class="map-category-filters" id="map-category-filters" role="radiogroup" aria-label="Filtrer par catégorie" data-category-filters></div>
       </div>
 
       <p class="map-hint" data-map-hint><span data-icon="plus"></span>Cliquez sur la carte pour ajouter un lieu</p>
