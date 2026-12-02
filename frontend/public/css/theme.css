@@ -3784,7 +3784,7 @@ body:has(.error-code-dialog[open]) {
 #message-form .usual-problem-menu .suggestion-trigger-icon {
   width: 48px;
   height: 34px;
-  background-image: url("../assets/images/icons/problemes.svg");
+  background-image: url("../assets/images/icons/problemes.png");
 }
 
 #message-form .error-code-menu .suggestion-trigger-icon {
