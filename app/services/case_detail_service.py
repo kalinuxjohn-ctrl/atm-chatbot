@@ -31,16 +31,12 @@ from app.services import case_retrieval_service, claude_service
 _INTERVENTION_OUTCOME_LABELS = {
     "resolved": "résolue",
     "partially_resolved": "résolue en partie",
-    "unresolved": "non résolue",
-    "escalated": "escaladée",
 }
 
+# Seules les actions qui ont marché arrivent ici (case_retrieval_service.effective_actions).
 _ACTION_OUTCOME_LABELS = {
     "resolved": "problème réglé",
     "partial": "réglé en partie",
-    "no_effect": "sans effet",
-    "made_worse": "a aggravé le problème",
-    "unknown": "résultat inconnu",
 }
 
 
@@ -123,7 +119,7 @@ def build_case_dossier(db: Session, stored_result: dict, device_type: str | None
     symptom_numbers = {s.intervention_symptom_id: number for number, s in enumerate(symptoms, start=1)}
     matched_texts = {m["raw_text"] for m in case["matched_symptoms"]} | {case.get("matched_symptom_text")}
     # Même ordre que build_case : les deux listes se correspondent une à une.
-    actions = sorted(intervention.actions, key=lambda a: a.sequence_order)
+    actions = case_retrieval_service.effective_actions(intervention)
 
     return {
         "technician_name": case["technician_name"],

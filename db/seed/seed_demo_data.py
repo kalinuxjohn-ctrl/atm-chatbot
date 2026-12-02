@@ -137,11 +137,7 @@ SEED_STATEMENTS = [
         (intervention_action_id, intervention_id, action_id, raw_text, sequence_order,
          result_description, outcome_status, is_confirmed_solution)
     VALUES
-        (7001, 3001, 41, 'Checked card reader for damage.', 1,
-         'No physical damage found.', 'no_effect', FALSE),
-        (7002, 3001, 42, 'Checked card-retention mechanism.', 2,
-         'Mechanism operating within spec.', 'no_effect', FALSE),
-        (7003, 3001, 43, 'Reinitialized card reader.', 3,
+        (7003, 3001, 43, 'Reinitialized card reader.', 1,
          'Reader reinitialized; card accepted and dispensed correctly on test transaction.',
          'resolved', TRUE)
     ON CONFLICT (intervention_action_id) DO NOTHING;

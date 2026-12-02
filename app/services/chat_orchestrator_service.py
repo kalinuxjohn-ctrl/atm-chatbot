@@ -45,14 +45,13 @@ from app.services import (
 )
 from app.services.text_validation_service import REFORMULATION_REPLY, validate_and_clean_message
 
-# Résultat de chaque action d'un cas (ENUM action_outcome, migration 0002).
+# Résultat des actions d'un cas : seules celles qui ont marché sont gardées
+# (case_retrieval_service.effective_actions, migration 0028).
 _OUTCOME_LABELS = {
-    "resolved": "problème réglé",
-    "partial": "réglé en partie",
-    "no_effect": "sans effet",
-    "made_worse": "a aggravé le problème",
-    "unknown": "résultat inconnu",
+    "resolved": "a réglé le problème",
+    "partial": "a réglé le problème en partie",
 }
+_FINAL_OUTCOME_LABELS = {"resolved": "problème réglé", "partially_resolved": "problème réglé en partie"}
 
 _DEVICE_TYPE_REQUIRED_REPLY = (
     "Je n'ai pas pu déterminer le type d'appareil concerné. Sélectionne GAB ou TPE "
@@ -525,8 +524,8 @@ def _summarize_cases(
     # le prompt reste identique à avant.
     multi_symptom_instruction = (
         f"{_format_query_symptoms(symptoms)}\n"
-        "Chaque symptôme a été cherché séparément. Pour les cas retenus, indique brièvement les symptômes "
-        "qu'ils recoupent par leur numéro ; signale en une phrase tout symptôme important non couvert.\n"
+        "Chaque symptôme a été cherché séparément. Ne cite jamais les symptômes par leur numéro ; "
+        "si un symptôme important n'est couvert par aucun cas retenu, dis-le en une phrase simple.\n"
         if symptoms and len(symptoms) > 1
         else ""
     )
@@ -540,36 +539,30 @@ def _summarize_cases(
         f"{lignes}"
     )
     instructions = (
-        "Tu aides un technicien de maintenance GAB/TPE. Réponds en français, de façon directe et exploitable. "
-        "Avant de répondre, vérifie si le sens du problème du technicien correspond réellement "
-        "aux symptômes, diagnostics et résultats décrits dans chaque cas. "
-        "Un même type d'appareil ou une panne générique ne suffit pas : conserve les précisions "
-        "du problème, notamment le composant, les circonstances et la cause annoncée "
-        "(sans considérer cette cause comme un diagnostic confirmé). "
-        "N'invente aucun lien technique pour rendre un cas pertinent. "
-        "Par exemple, un GAB hors service avec des piles mortes ne correspond pas, à lui seul, "
-        "à une carte retenue ou à une imprimante bloquée ; une action générique comme un reset "
-        "ne suffit pas non plus à établir ce lien.\n"
-        "Présente uniquement les cas qui répondent directement au problème. N'affiche jamais les cas écartés, "
-        "ne les compte pas, ne les résume pas et ne justifie pas leur omission. "
-        "Compte seulement les cas retenus et commence par « J'ai trouvé N cas pertinents dans l'historique. » "
-        "ou, si aucun ne convient, « Je n'ai trouvé aucun cas directement pertinent dans l'historique. » "
-        "Garde pour chaque cas son numéro d'origine afin que le technicien puisse demander son détail, "
-        "mais ne commente jamais les numéros manquants.\n"
-        "Pour chaque cas retenu, écris une entrée courte : **Cas N — symptôme correspondant** ; "
-        "résume les observations utiles, les actions tentées dans l'ordre et leur résultat. "
-        "Indique clairement quelle action a réglé le problème uniquement si le résultat l'établit. "
-        "N'invente aucune information et ne présente pas une piste comme une solution garantie.\n"
-        "Utilise les informations de provenance uniquement pour ne pas attribuer à tort une action à une visite ; "
-        "ne mentionne jamais la provenance, l'origine administrative, le nom du technicien, le ticket, la date "
-        "ou l'agence dans la réponse. Parle simplement du « cas » ou de « l'entrée enregistrée ».\n"
-        "Si un symptôme important du technicien n'est couvert par aucun cas retenu, signale-le en une phrase "
-        "courte. Termine par au plus deux vérifications directement liées aux symptômes et aux faits retenus, "
-        "sûres et conformes aux procédures constructeur ; ne répète pas les actions déjà décrites et n'ajoute "
-        "pas de conseils génériques. Pose au plus une question ciblée si une précision est indispensable.\n"
-        "S'il n'y a aucun cas pertinent, dis-le simplement, puis donne au plus deux vérifications ciblées "
-        "ou une question utile. N'invente ni cause, ni code, ni procédure de maintenance. "
-        "Limite toute la réponse à 140 mots, avec du Markdown simple, sans section « Cas écartés » ni longue introduction."
+        "Tu aides un technicien de maintenance GAB/TPE sur le terrain. Réponds en français simple, "
+        "avec des phrases courtes qu'il comprend du premier coup.\n"
+        "1. Pertinence. Avant de répondre, vérifie que chaque cas correspond vraiment au problème du technicien "
+        "(même composant, mêmes circonstances). Un même type d'appareil ou une panne générique ne suffit pas, "
+        "et une action générique comme un reset non plus. N'invente aucun lien. Ignore les cas qui ne "
+        "correspondent pas, sans les citer, les compter ni expliquer pourquoi.\n"
+        "2. Forme de la réponse, dans cet ordre :\n"
+        "- Première ligne : « J'ai trouvé N cas similaire(s) dans l'historique. » "
+        "ou « Je n'ai trouvé aucun cas similaire dans l'historique. »\n"
+        "- **Ce qui s'est passé** : une ou deux phrases qui résument le cas similaire (le problème rencontré "
+        "et ce qui l'a réglé). S'il y a plusieurs cas, une phrase par cas, en commençant par « Cas N : » "
+        "avec son numéro d'origine (le technicien peut demander son détail).\n"
+        "- **Procédure à suivre** : une liste numérotée d'étapes concrètes, à l'impératif "
+        "(« Vérifie… », « Referme… »), tirées des actions qui ont réglé le problème dans ces cas, "
+        "dans l'ordre où les faire. Termine par une étape de contrôle (« Vérifie que… ») si c'est utile.\n"
+        "- Au plus une question courte à la fin, seulement si une précision manque vraiment.\n"
+        "3. Interdits. Ne parle jamais d'essais sans effet, de résultats négatifs, de numéros de symptômes, "
+        "de « recoupements », de fiabilité ni de doutes sur le lien entre les cas. Ne mentionne jamais la "
+        "provenance, l'administrateur, le nom du technicien, le ticket, la date ou l'agence. "
+        "N'invente ni cause, ni code, ni procédure : les étapes viennent des cas, plus au besoin une "
+        "vérification de sécurité évidente et conforme aux procédures constructeur.\n"
+        "4. Sans cas similaire : dis-le en une phrase, puis donne au plus deux vérifications simples et sûres "
+        "liées au problème, ou une question utile.\n"
+        "Limite toute la réponse à 130 mots, en Markdown simple."
     )
     trace(
         "CONTEXT",
@@ -585,12 +578,15 @@ def _summarize_cases(
 def _format_case(case: dict, index: int | None = None) -> str:
     # Les solutions ajoutées après validation d'une proposition ne faisaient
     # PAS partie de la visite : elles sont présentées à part.
-    visit_actions = [a for a in case["actions"] if not a.get("proposed_by")]
+    # Une action sans effet n'est jamais transmise (filet si elle n'a pas été filtrée avant).
+    visit_actions = [
+        a for a in case["actions"] if not a.get("proposed_by") and a.get("outcome_status") in _OUTCOME_LABELS
+    ]
     validated_additions = [a for a in case["actions"] if a.get("proposed_by")]
     actions_txt = " puis ".join(
-        f"{a['description']} ({_OUTCOME_LABELS.get(a.get('outcome_status'), 'résultat non renseigné')})"
+        f"{a['description']} ({_OUTCOME_LABELS[a['outcome_status']]})"
         for a in visit_actions
-    ) or "aucune action enregistrée"
+    ) or "aucune action de la visite"
     opened_at = case.get("opened_at")
     date_txt = f", le {opened_at:%d/%m/%Y}" if hasattr(opened_at, "strftime") else ""
     diagnostic_txt = f" Diagnostic : {case['diagnosis']}." if case.get("diagnosis") else ""
@@ -600,15 +596,16 @@ def _format_case(case: dict, index: int | None = None) -> str:
         else ""
     )
     additions_txt = "".join(
-        f" Solution ajoutée ensuite, proposée par {a['proposed_by']} et validée par un administrateur : "
-        f"{a['description']} ({'problème réglé' if a.get('is_confirmed_solution') else 'réglé en partie'})."
+        f" Solution ajoutée ensuite et validée : "
+        f"{a['description']} ({'a réglé le problème' if a.get('is_confirmed_solution') else 'a réglé le problème en partie'})."
         for a in validated_additions
     )
     prefixe = f"Cas {index}" if index is not None else "Cas"
     author = "origine admin, ajout direct" if case.get("origin") == "admin" else case["technician_name"]
     return (
         f"{prefixe} ({author}, {case['device_label']}{date_txt}) : {_format_matched_symptoms(case)}, "
-        f"actions tentées : {actions_txt}, résultat : {case.get('final_outcome_status') or 'non renseigné'}{fiabilite}."
+        f"actions qui ont marché : {actions_txt}, "
+        f"bilan : {_FINAL_OUTCOME_LABELS.get(case.get('final_outcome_status'), 'non renseigné')}{fiabilite}."
         f"{diagnostic_txt}{additions_txt}"
     )
 

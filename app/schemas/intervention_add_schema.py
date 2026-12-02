@@ -22,6 +22,10 @@ from app.schemas.intervention_schema import ActionOutcome
 InterventionAddStatus = Literal["pending", "approved", "rejected"]
 # Valeurs de l'ENUM PostgreSQL intervention_outcome (migration 0001).
 InterventionOutcome = Literal["resolved", "partially_resolved", "unresolved", "escalated"]
+# Ce qu'on accepte pour un NOUVEL enregistrement : le chatbot ne garde que ce
+# qui a marché (migration 0028). Les anciennes valeurs restent lisibles.
+EFFECTIVE_INTERVENTION_OUTCOMES = ("resolved", "partially_resolved")
+EFFECTIVE_ACTION_OUTCOMES = ("resolved", "partial")
 
 MAX_SYMPTOMS = 20
 MAX_ACTIONS = 30
@@ -43,7 +47,7 @@ class SubmittedAction(BaseModel):
 
     text: NonEmptyStr = Field(..., max_length=1000, description="Ce que le technicien a fait.")
     result_description: NonEmptyStr = Field(..., max_length=2000, description="Ce qui s'est passé ensuite.")
-    outcome_status: ActionOutcome = "unknown"
+    outcome_status: ActionOutcome = "resolved"
     # TRUE = c'est CETTE action qui a réglé le problème (compte comme réussite dans les stats).
     is_confirmed_solution: bool = False
     # Numéro du symptôme visé dans la liste `symptoms` (1 = le premier). Vide = tous les symptômes.
@@ -100,6 +104,11 @@ class InterventionAddRequest(SubmittedInterventionContent):
     # Conversation d'où vient la demande (facultatif) : gardée pour l'historique.
     conversation_id: Optional[int] = None
 
+    @model_validator(mode="after")
+    def keep_only_effective_outcomes(self):
+        _require_effective_outcomes(self)
+        return self
+
 
 # ====================================================================
 # Contenu stocké et corrigé par l'administrateur
@@ -147,6 +156,22 @@ class AdminInterventionCreate(ReviewedInterventionContent):
     model_config = {"extra": "forbid"}
     opened_at: None = None
     closed_at: None = None
+
+    @model_validator(mode="after")
+    def keep_only_effective_outcomes(self):
+        _require_effective_outcomes(self)
+        return self
+
+
+def _require_effective_outcomes(content: SubmittedInterventionContent) -> None:
+    """Nouvel enregistrement : uniquement des interventions et actions qui ont marché."""
+    if content.final_outcome_status not in EFFECTIVE_INTERVENTION_OUTCOMES:
+        raise ValueError("Seules les interventions réglées (totalement ou en partie) sont enregistrées.")
+    for number, action in enumerate(content.actions, start=1):
+        if action.outcome_status not in EFFECTIVE_ACTION_OUTCOMES:
+            raise ValueError(
+                f"Action {number} : n'enregistrez que les actions qui ont réglé le problème (totalement ou en partie)."
+            )
 
 
 def _check_intervention_consistency(content: SubmittedInterventionContent) -> None:

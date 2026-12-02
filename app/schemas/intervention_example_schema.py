@@ -17,7 +17,7 @@ class InterventionExampleSymptom(BaseModel):
 class InterventionExampleAction(BaseModel):
     text: NonEmptyStr = Field(max_length=2000)
     result: NonEmptyStr = Field(max_length=2000)
-    outcome_status: str = Field(pattern=r"^(resolved|partial|no_effect|made_worse|unknown)$")
+    outcome_status: str = Field(pattern=r"^(resolved|partial)$")
     confirmed_solution: bool = False
 
     model_config = {"extra": "forbid"}
@@ -36,7 +36,7 @@ class InterventionExampleDocument(BaseModel):
     device_type: DeviceType
     opened_at: datetime
     summary: NonEmptyStr = Field(max_length=2000)
-    final_outcome_status: str = Field(pattern=r"^(resolved|partially_resolved|unresolved|escalated)$")
+    final_outcome_status: str = Field(pattern=r"^(resolved|partially_resolved)$")
     symptoms: list[InterventionExampleSymptom] = Field(min_length=1, max_length=5)
     actions: list[InterventionExampleAction] = Field(min_length=1, max_length=8)
     diagnosis: InterventionExampleDiagnosis

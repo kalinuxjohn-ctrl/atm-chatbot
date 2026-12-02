@@ -16,6 +16,9 @@ from app.schemas.device_type import NonEmptyStr
 # autre valeur est refusée dès la validation (422) au lieu de faire
 # échouer l'INSERT (500).
 ActionOutcome = Literal["resolved", "partial", "no_effect", "made_worse", "unknown"]
+# Ce qu'on accepte d'ENREGISTRER : seules les actions qui ont marché servent au
+# chatbot (les actions sans effet ou escaladées ne sont plus stockées, migration 0028).
+EffectiveActionOutcome = Literal["resolved", "partial"]
 
 
 class SymptomInput(BaseModel):
@@ -67,7 +70,7 @@ class ActionInput(BaseModel):
     # à être fourni ni pris en compte quand il l'est.
     performed_at: Optional[datetime] = None
     result_description: str
-    outcome_status: ActionOutcome = "unknown"
+    outcome_status: EffectiveActionOutcome = "resolved"
     is_confirmed_solution: bool = False
     targets_symptom_id: Optional[int] = None  # quel symptôme précis ça visait, si l'intervention en a plusieurs
 

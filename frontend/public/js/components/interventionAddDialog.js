@@ -5,12 +5,10 @@ import { createIcon } from "./icons.js";
 
 const MAX_SYMPTOMS = 20;
 const MAX_ACTIONS = 30;
+// Seules les actions qui ont marché sont enregistrées (les essais sans effet n'aident personne).
 const ACTION_OUTCOMES = [
-  ["unknown", "Résultat non déterminé"],
   ["resolved", "Problème résolu"],
-  ["partial", "Amélioration partielle"],
-  ["no_effect", "Sans effet"],
-  ["made_worse", "Problème aggravé"],
+  ["partial", "Problème résolu en partie"],
 ];
 
 export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) {

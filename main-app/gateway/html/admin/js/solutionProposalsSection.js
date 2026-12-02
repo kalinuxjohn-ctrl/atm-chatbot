@@ -16,7 +16,6 @@ import {
   createEmptyListMessage,
   createFactList,
   createStatusPill,
-  createTextBlock,
   formatDateTime,
   showSectionStatus,
 } from "./administrationWidgets.js";
@@ -41,83 +40,71 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
   let selectedStatus = "pending";
 
   function createProposalCard(proposal) {
-    const card = createElementWithText("article", "card review-card");
+    const card = createElementWithText("article", "card review-card proposal-card");
 
+    // En-tête : qui, quand, sur quel équipement. Le reste (conversation, cas de
+    // référence, contexte technique) ne sert pas à décider : il n'est plus affiché.
     const header = createElementWithText("header", "review-card-header");
     const titleBlock = createElementWithText("div", "review-card-title");
+    const equipment = [
+      DEVICE_TYPE_LABELS[proposal.device_type] ?? proposal.device_type,
+      proposal.model_name,
+      proposal.component_name,
+      proposal.error_code ? `code ${proposal.error_code}` : null,
+    ].filter(Boolean).join(" · ");
     titleBlock.append(
-      createElementWithText("h3", "", proposal.problem_label || "Problème sans libellé"),
-      createElementWithText(
-        "p",
-        "muted",
-        `n° ${proposal.proposal_id} · ${proposal.technician_name || `Technicien ${proposal.technician_id}`} · ${formatDateTime(proposal.created_at)}`,
-      ),
+      createElementWithText("h3", "", `Proposition de ${proposal.technician_name || `Technicien ${proposal.technician_id}`}`),
+      createElementWithText("p", "muted", [formatDateTime(proposal.created_at), equipment].filter(Boolean).join(" · ")),
     );
     header.append(titleBlock, createStatusPill(proposal.status));
 
-    const referenceCase = proposal.intervention_id
-      ? `Intervention n° ${proposal.intervention_id}${proposal.intervention_symptom_id ? ` (symptôme n° ${proposal.intervention_symptom_id})` : ""}`
-      : "Aucun cas passé trouvé";
-    const facts = createFactList([
-      ["Équipement", [DEVICE_TYPE_LABELS[proposal.device_type] ?? proposal.device_type, proposal.model_name].filter(Boolean).join(" · ")],
-      ["Appareil", proposal.device_id ? `n° ${proposal.device_id}` : null],
-      ["Composant", proposal.component_name],
-      ["Code d'erreur", proposal.error_code],
-      ["Cas de référence", referenceCase],
-      ["Conversation", proposal.conversation_id ? `n° ${proposal.conversation_id}` : null],
-    ]);
-
-    const problemBlock = createTextBlock("Problème décrit", proposal.problem_text);
-    const texts = createElementWithText("div", "text-block-pair");
-    texts.append(
-      createTextBlock("Solution proposée", proposal.proposed_action),
-      createTextBlock("Résultat obtenu", proposal.result_description, OUTCOME_LABELS[proposal.outcome_status] ?? proposal.outcome_status ?? ""),
+    const problemZone = createProposalZone(
+      "proposal-zone-problem",
+      "Problème",
+      "ce que le technicien a rencontré",
+      proposal.problem_text || proposal.problem_label,
     );
-    card.append(header, facts, problemBlock, texts);
-
-    if (proposal.previous_results?.length) {
-      const previousResults = createElementWithText("details", "disclosure");
-      previousResults.append(createElementWithText("summary", "", `Solutions déjà proposées par l’ATM-Chatbot (${proposal.previous_results.length})`));
-      const resultList = createElementWithText("ol", "numbered-list");
-      for (const previousResult of proposal.previous_results) {
-        const listItem = createElementWithText("li");
-        listItem.append(createElementWithText("span", "", previousResult.solution_text || "Solution non précisée"));
-        const origin = [previousResult.symptom_text, previousResult.intervention_id ? `intervention n° ${previousResult.intervention_id}` : null]
-          .filter(Boolean)
-          .join(" · ");
-        if (origin) {
-          listItem.append(createElementWithText("small", "muted", origin));
-        }
-        resultList.append(listItem);
-      }
-      previousResults.append(resultList);
-      card.append(previousResults);
-    }
-
-    const contextSnapshot = createElementWithText("details", "disclosure");
-    contextSnapshot.append(
-      createElementWithText("summary", "", "Contexte de la conversation au moment de la proposition"),
-      createElementWithText("pre", "code-block", JSON.stringify(proposal.conversation_context_snapshot, null, 2)),
+    const solutionZone = createProposalZone(
+      "proposal-zone-solution",
+      "Solution",
+      "ce que le technicien a essayé",
+      proposal.proposed_action,
     );
-    card.append(contextSnapshot);
+    const result = createElementWithText("p", "proposal-result");
+    result.append(
+      createElementWithText("strong", "", `Résultat : ${OUTCOME_LABELS[proposal.outcome_status] ?? "non précisé"}`),
+      proposal.result_description ? ` — ${proposal.result_description}` : "",
+    );
+    solutionZone.append(result);
 
+    card.append(header, problemZone, solutionZone);
     card.append(proposal.status === "pending" ? createProposalDecisionForm(proposal, card) : createDecisionSummary(proposal));
     return card;
+  }
+
+  /** Encart coloré « Titre (explication) : texte » ; la couleur dit de quoi il s'agit. */
+  function createProposalZone(className, title, explanation, text) {
+    const zone = createElementWithText("section", `proposal-zone ${className}`);
+    const heading = createElementWithText("h4", "", title);
+    heading.append(createElementWithText("span", "proposal-zone-explanation", ` (${explanation})`));
+    zone.append(heading, createElementWithText("p", "", text || "Non précisé."));
+    return zone;
   }
 
   function createDecisionSummary(proposal) {
     return createFactList([
       ["Décision", `${STATUS_LABELS[proposal.status]} par ${proposal.reviewed_by ?? "?"} · ${formatDateTime(proposal.reviewed_at)}`],
       ["Commentaire", proposal.admin_comment],
-      ["Action du catalogue", proposal.approved_action_id ? `n° ${proposal.approved_action_id}` : null],
     ]);
   }
 
   function createProposalDecisionForm(proposal, card) {
     // Libellé que prendra l'action au catalogue, pré-rempli avec le texte du technicien.
-    const catalogLabelField = createElementWithText("label", "form-field", "Libellé au catalogue (si approuvée)");
-    const catalogLabelInput = document.createElement("input");
+    const catalogLabelField = createElementWithText("label", "form-field", "Solution enregistrée au catalogue (si vous approuvez)");
+    const catalogLabelInput = document.createElement("textarea");
+    catalogLabelInput.rows = 2;
     catalogLabelInput.maxLength = 500;
+    catalogLabelInput.placeholder = "Tapez ici la solution telle que les techniciens la liront (reformulez-la clairement si besoin)…";
     catalogLabelInput.value = (proposal.proposed_action ?? "").slice(0, 500);
     catalogLabelField.append(catalogLabelInput);
 
