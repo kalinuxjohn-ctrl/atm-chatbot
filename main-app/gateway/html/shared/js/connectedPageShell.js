@@ -28,8 +28,8 @@ import { startMessageNotifications } from "./messageNotifications.js";
 const NAVIGATION_LINKS = [
   { label: "Accueil", path: "/", iconImage: "accueil" },
   { label: "ATM-Chatbot", path: "/atm-chatbot/", iconImage: "atm-chatbot", submenu: true },
-  { label: "Carte", path: "/map/", iconImage: "carte.svg" },
-  { label: "Messagerie", path: "/messaging/", iconImage: "messagerie.svg" },
+  { label: "Carte", path: "/map/", iconImage: "carte" },
+  { label: "Messagerie", path: "/messaging/", iconImage: "messagerie" },
   { label: "Appels", path: "/calls/", iconImage: "appels" },
   { label: "Paramètres", path: "#app-settings", iconImage: "parametres" },
 ];
@@ -37,7 +37,7 @@ const NAVIGATION_LINKS = [
 const ADMINISTRATION_SECTIONS = [
   { name: "comptes", label: "Comptes", iconImage: "comptes" },
   { name: "propositions", label: "Propositions", iconImage: "propositions.svg", pending: true },
-  { name: "interventions", label: "Ajouts d’intervention", iconImage: "interventions.svg", pending: true },
+  { name: "interventions", label: "Ajouts d’intervention", iconImage: "interventions", pending: true },
   { name: "actions", label: "Catalogue d’actions", iconImage: "catalogue" },
   { name: "modeles-equipement", label: "Modèles d’équipement", iconImage: "modeles" },
   { name: "codes-erreur", label: "Codes d’erreur", iconImage: "codes-erreur" },
