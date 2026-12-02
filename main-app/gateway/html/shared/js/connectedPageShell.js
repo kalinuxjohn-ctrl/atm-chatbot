@@ -44,6 +44,8 @@ const ADMINISTRATION_SECTIONS = [
   { name: "pannes-frequentes", label: "Problèmes usuels", iconImage: "problemes-usuels" },
 ];
 const THEME_STORAGE_KEY = "main-app-theme"; // même clé que applySavedTheme.js
+// Téléphone (portrait ou paysage bas) : navigation dans un menu ouvert par un bouton (base.css, « Menu téléphone »).
+const PHONE_LAYOUT_QUERY = "(max-width: 720px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape)";
 const SIDEBAR_STORAGE_KEY = "main-app-sidebar";
 
 function readSidebarMode() {
@@ -170,8 +172,8 @@ function createChatbotMenu() {
     subnavigation.append(link);
   }
   summary.addEventListener("click", (event) => {
-    const compact = document.body.dataset.sidebarMode === "collapsed"
-      || window.matchMedia("(max-width: 720px), (max-height: 600px) and (orientation: landscape)").matches;
+    // Rail rétracté (ordinateur) : sous-menu en bulle. Téléphone : il se déplie dans le menu.
+    const compact = document.body.dataset.sidebarMode === "collapsed" && !window.matchMedia(PHONE_LAYOUT_QUERY).matches;
     if (!compact || typeof subnavigation.showPopover !== "function") return;
     event.preventDefault();
     if (subnavigation.matches(":popover-open")) {
@@ -255,6 +257,48 @@ function createSidebarToggleButton() {
   return toggleButton;
 }
 
+// --- Menu téléphone ---------------------------------------------------------------
+// Sur téléphone, la navigation est cachée derrière un bouton « menu » de la barre du haut.
+
+function setMobileMenuOpen(open) {
+  document.body.classList.toggle("is-mobile-menu-open", open);
+  const menuButton = document.querySelector(".app-sidebar-menu-button");
+  if (!menuButton) return;
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+  menuButton.title = menuButton.getAttribute("aria-label");
+  menuButton.replaceChildren(createIcon(open ? "close" : "menu"));
+}
+
+function createMobileMenuButton() {
+  const menuButton = createElementWithText("button", "icon-button app-sidebar-menu-button");
+  menuButton.type = "button";
+  menuButton.setAttribute("aria-controls", "main-app-navigation");
+  menuButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setMobileMenuOpen(!document.body.classList.contains("is-mobile-menu-open"));
+  });
+  // Rendu appelé deux fois : on garde l'état ouvert/fermé courant.
+  queueMicrotask(() => setMobileMenuOpen(document.body.classList.contains("is-mobile-menu-open")));
+  return menuButton;
+}
+
+// Fermeture : choix d'un lien, clic hors du menu, Échap, ou passage en grand écran.
+document.addEventListener("click", (event) => {
+  if (!document.body.classList.contains("is-mobile-menu-open")) return;
+  const navigation = document.getElementById("main-app-navigation");
+  const chosenLink = event.target.closest("#main-app-navigation a");
+  if (chosenLink || !navigation?.contains(event.target)) setMobileMenuOpen(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !document.body.classList.contains("is-mobile-menu-open")) return;
+  setMobileMenuOpen(false);
+  document.querySelector(".app-sidebar-menu-button")?.focus();
+});
+window.matchMedia(PHONE_LAYOUT_QUERY).addEventListener("change", (event) => {
+  if (!event.matches) setMobileMenuOpen(false);
+});
+
 // --- Rendu ------------------------------------------------------------------------
 
 /**
@@ -328,7 +372,7 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
   footer.append(actions);
 
   const sidebarHeader = createElementWithText("div", "app-sidebar-header");
-  sidebarHeader.append(brandLink);
+  sidebarHeader.append(brandLink, createMobileMenuButton());
   headerElement.replaceChildren(sidebarHeader, navigation, footer);
   // final : utilisateur connu (appLoader.js attend ce rendu pour retirer l'écran de chargement).
   window.dispatchEvent(new CustomEvent("main-app:shell-rendered", { detail: { final: !isLoadingUser } }));

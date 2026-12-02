@@ -3940,3 +3940,125 @@ body:has(.error-code-dialog[open]) {
     transition: none;
   }
 }
+
+/* ---------- Téléphone : place maximale pour la conversation (inspiré de ChatGPT mobile) ----------
+   Pas de cadres imbriqués ni d'en-tête vide (le Chat vocal reste sur le bouton « ondes ») ;
+   zone de saisie compacte : le texte grandit avec ce qu'on écrit, et tous les outils tiennent
+   sur UNE ligne d'icônes. Les libellés restent lus par les lecteurs d'écran. */
+@media (max-width: 600px) {
+  /* :root[data-embedded] / :root:not(dark) : plus précis que les règles du mode intégré et du thème clair. */
+  :root .atm-chatbot-page .app-frame,
+  :root[data-embedded] .atm-chatbot-page .app-frame {
+    padding: 0;
+  }
+
+  :root .atm-chatbot-page .workspace,
+  :root:not([data-theme="dark"]) .atm-chatbot-page .workspace {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .atm-chatbot-page .workspace-header {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .atm-chatbot-page .workspace-header .workspace-actions {
+    display: none;
+  }
+
+  .atm-chatbot-page #conversation {
+    padding: 12px 10px 8px;
+  }
+
+  .atm-chatbot-page .composer-area {
+    padding: 4px 6px 6px;
+  }
+
+  .atm-chatbot-page #message-form {
+    gap: 6px;
+    padding: 10px 10px 8px;
+    border-radius: 24px;
+  }
+
+  .atm-chatbot-page #message-input {
+    min-height: 26px;
+    max-height: 150px;
+    padding: 2px 4px 2px 28px;
+    field-sizing: content;
+  }
+
+  .atm-chatbot-page .composer-meta {
+    display: none;
+  }
+
+  /* Une seule ligne : équipement, pannes, codes … puis photo, micro, vocal / envoyer. */
+  .atm-chatbot-page #message-form .composer-toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .atm-chatbot-page #message-form #device-picker {
+    margin: 0;
+  }
+
+  .atm-chatbot-page #message-form .composer-toolbar .suggestion-menus {
+    position: static;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .atm-chatbot-page #message-form .suggestion-dropdown {
+    position: static;
+    flex: 0 0 auto;
+  }
+
+  /* Panneau des pannes : toute la largeur de la zone de saisie, au-dessus d'elle. */
+  .atm-chatbot-page #message-form .suggestion-popover {
+    right: 0;
+    left: 0;
+    width: auto;
+  }
+
+  .atm-chatbot-page #message-form .composer-buttons {
+    gap: 4px;
+    margin: 0 0 0 auto;
+  }
+
+  /* Pastilles réduites à leur icône. */
+  .atm-chatbot-page #message-form :is(.device-trigger, .suggestion-trigger) {
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    gap: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .atm-chatbot-page #message-form :is(.device-trigger-text, .suggestion-trigger-label, .device-trigger-chevron, .suggestion-trigger-chevron) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .atm-chatbot-page #message-form :is(.device-trigger-icon, .suggestion-trigger-icon),
+  .atm-chatbot-page #message-form .usual-problem-menu .suggestion-trigger-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .atm-chatbot-page #message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button, #stop-generation-button) {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+  }
+}

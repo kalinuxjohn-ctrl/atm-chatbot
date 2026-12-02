@@ -2270,3 +2270,136 @@ html.is-app-loaded::after {
     transition: none;
   }
 }
+
+/* ---------- Menu téléphone (connectedPageShell.js, bouton .app-sidebar-menu-button) ----------
+   Barre du haut : profil, bouton menu, déconnexion. La navigation n'est plus une barre
+   d'onglets : elle s'ouvre en panneau sous la barre du haut quand on touche « menu ». */
+.app-sidebar-menu-button {
+  display: none;
+}
+
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
+  body.has-app-sidebar {
+    padding-bottom: 0;
+  }
+
+  .app-sidebar .app-sidebar-menu-button {
+    display: inline-grid;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .app-sidebar .app-sidebar-menu-button .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-navigation {
+    position: fixed;
+    top: calc(var(--mobile-header-height) + 6px);
+    right: 8px;
+    bottom: auto;
+    left: 8px;
+    z-index: 1600;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    height: auto;
+    max-height: calc(100dvh - var(--mobile-header-height) - 16px);
+    padding: 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--raised-border);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px -12px rgb(40 25 10 / 40%);
+  }
+
+  body.has-app-sidebar.is-mobile-menu-open .app-sidebar .app-navigation {
+    display: flex;
+    animation: mobile-menu-open 160ms ease-out;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-navigation-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-navigation-section + .app-navigation-section {
+    margin: 8px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--raised-border);
+    border-left: 0;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-sidebar-section-title {
+    display: block;
+    margin: 2px 4px;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-navigation-link-label,
+  body.has-app-sidebar .app-sidebar .app-chatbot-chevron {
+    display: inline;
+  }
+
+  body.has-app-sidebar .app-sidebar :is(.app-navigation > .app-navigation-link, .app-navigation-section > .app-navigation-link, .app-chatbot-menu) {
+    flex: none;
+    width: 100%;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-navigation-link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 50px;
+    padding: 8px 12px;
+    background: var(--raised-light);
+    border: 1px solid var(--raised-border);
+    border-radius: 10px;
+    box-shadow: var(--raised-shadow);
+    font-size: 1rem;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
+    box-shadow: var(--raised-shadow-pressed);
+  }
+
+  body.has-app-sidebar .app-sidebar .app-chatbot-menu {
+    display: block;
+  }
+
+  /* Sous-menu de l'ATM-Chatbot : déplié dans le menu, en retrait. */
+  body.has-app-sidebar .app-sidebar .app-chatbot-subnavigation {
+    position: static;
+    display: grid;
+    gap: 6px;
+    margin: 6px 0 0 14px;
+    padding: 0 0 0 10px;
+    background: none;
+    border: 0;
+    border-left: 2px solid rgb(196 140 60 / 45%);
+    box-shadow: none;
+  }
+
+  body.has-app-sidebar .app-sidebar .app-chatbot-action {
+    min-height: 44px;
+    margin: 0;
+    background: var(--raised-light);
+    border: 1px solid var(--raised-border);
+    border-radius: 10px;
+    color: var(--color-text);
+  }
+
+  @keyframes mobile-menu-open {
+    from { opacity: 0; transform: translateY(-8px); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.has-app-sidebar.is-mobile-menu-open .app-sidebar .app-navigation {
+    animation: none;
+  }
+}
