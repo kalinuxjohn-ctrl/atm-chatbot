@@ -26,7 +26,7 @@
 }
 
 /* --- Barre d'outils flottante --- */
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
   .map-page { display: flex; flex-direction: column; }
   .map-frame { flex: 1; height: auto; min-height: 0; }
 }

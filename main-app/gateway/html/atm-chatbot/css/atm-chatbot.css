@@ -159,7 +159,7 @@
 }
 
 /* Paysage : barre du haut et navigation horizontale autour de l'iframe. */
-@media (max-height: 600px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
   .atm-chatbot-layout {
     height: calc(100dvh - var(--mobile-header-height) - var(--mobile-tab-bar-height) - env(safe-area-inset-bottom));
     padding: 8px;
@@ -175,6 +175,6 @@
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
-  .atm-chatbot-layout { height: 100dvh; padding: 6px 6px 6px 0; }
+  .atm-chatbot-layout { padding: 6px; }
   .atm-chatbot-footnote { display: none; }
 }
