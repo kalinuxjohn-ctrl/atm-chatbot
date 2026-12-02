@@ -2191,7 +2191,8 @@ html.is-app-loading::before {
   display: grid;
   place-items: center;
   padding-top: 150px;
-  background: url("/shared/images/icons/atm-chatbot.png") center calc(50% - 40px) / 72px no-repeat, #f4f1ec;
+  /* Même image que l'icône de l'onglet du navigateur (favicon). */
+  background: url("/shared/images/favicon.svg") center calc(50% - 44px) / 80px no-repeat, #f4f1ec;
   color: #3a332d;
   font: 600 15px/1.4 system-ui, "Segoe UI", sans-serif;
   content: "Chargement de l’application…";
