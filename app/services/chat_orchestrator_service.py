@@ -19,6 +19,7 @@ Seul un diagnostic déclenche une recherche en base.
 
 from __future__ import annotations
 
+import json
 import random
 from typing import Callable
 from sqlalchemy.orm import Session
@@ -424,6 +425,10 @@ def _handle_symptom_search(
     cases = case_retrieval_service.find_similar_cases(
         db, search_text=search_text, device_type=device_type, model_name=model_name, symptoms=query_symptoms
     )
+    # Le LLM trie d'abord les cas candidats ; seuls les cas retenus, renumérotés
+    # 1, 2…, servent à la réponse et au suivi (« détaille le cas 1 »). Les cas
+    # écartés sont tracés et gardés dans le contexte, jamais montrés au technicien.
+    cases, discarded = _select_relevant_cases(search_text, cases, device_type, query_symptoms)
 
     if cases:
         results = [
@@ -442,9 +447,14 @@ def _handle_symptom_search(
             }
             for index, case in enumerate(cases)
         ]
-        context_service.record_last_search(context, query=search_text, results=results, symptoms=query_symptoms)
+        context_service.record_last_search(
+            context, query=search_text, results=results, symptoms=query_symptoms, discarded=discarded,
+        )
         context["intent"] = "diagnostic"
-        trace("CONTEXT", "Cas réels mémorisés pour le suivi", result_count=len(results))
+        trace(
+            "CONTEXT", "Cas retenus mémorisés pour le suivi",
+            result_count=len(results), discarded_count=len(discarded),
+        )
         return _summarize_cases(search_text, cases, device_type, query_symptoms)
 
     # Repli : aucun cas réel, mais peut-être des stats agrégées.
@@ -461,12 +471,16 @@ def _handle_symptom_search(
 
     if solutions:
         results = [_stat_result(index + 1, s) for index, s in enumerate(solutions)]
-        context_service.record_last_search(context, query=search_text, results=results, symptoms=query_symptoms)
+        context_service.record_last_search(
+            context, query=search_text, results=results, symptoms=query_symptoms, discarded=discarded,
+        )
         context["intent"] = "diagnostic"
         trace("CONTEXT", "Solutions agrégées mémorisées pour le suivi", result_count=len(results))
         return claude_service.summarize_solutions(search_text, solutions, device_type=device_type)
 
-    context_service.record_last_search(context, query=search_text, results=[], symptoms=query_symptoms)
+    context_service.record_last_search(
+        context, query=search_text, results=[], symptoms=query_symptoms, discarded=discarded,
+    )
     trace("RESPONSE", "Aucun cas ni solution, suggestions du chatbot demandées", has_model_filter=bool(model_name))
     suggestions = _summarize_cases(search_text, [], device_type, query_symptoms)
     if model_name:
@@ -477,6 +491,91 @@ def _handle_symptom_search(
             f"{device_type.upper()} de modèle « {model_name} ».\n\n{suggestions}"
         )
     return suggestions
+
+
+# Réponse structurée du tri : un verdict par cas candidat, jamais montré au technicien.
+_CASE_SELECTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "cases": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "number": {"type": "integer"},
+                    "relevant": {"type": "boolean"},
+                    "reason": {"type": "string"},
+                },
+                "required": ["number", "relevant", "reason"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["cases"],
+    "additionalProperties": False,
+}
+
+
+def _select_relevant_cases(
+    problem_text: str, cases: list[dict], device_type: str | None, symptoms: list[dict] | None,
+) -> tuple[list[dict], list[dict]]:
+    """
+    Tri des cas candidats par le LLM (sortie JSON, jamais diffusée).
+    Renvoie (cas retenus dans l'ordre de la recherche, cas écartés pour le suivi).
+    Chaque cas écarté est tracé : intervention, rang d'origine, raison.
+    Si le tri échoue, tous les cas sont gardés : la réponse reste possible.
+    """
+    if not cases:
+        return [], []
+    symptom_lines = _format_query_symptoms(symptoms)
+    symptom_block = symptom_lines + "\n" if symptom_lines else ""
+    turn = (
+        f"{claude_service.device_type_instruction(device_type)}"
+        f"Problème du technicien : « {problem_text} ».\n"
+        f"{symptom_block}"
+        "Cas candidats trouvés par une recherche de similarité :\n"
+        + "\n".join(_format_case(case, index + 1) for index, case in enumerate(cases))
+    )
+    instructions = (
+        "Tu tries des cas de maintenance GAB/TPE. Pour CHAQUE cas candidat, dis s'il correspond vraiment "
+        "au problème du technicien : même composant ou même partie de l'appareil, mêmes circonstances. "
+        "Un même type d'appareil, une panne générique ou une action générique comme un reset ne suffisent pas. "
+        "N'invente aucun lien. Donne pour chaque cas une raison courte (une phrase) en français."
+    )
+    try:
+        raw = claude_service.generate_chat_reply(
+            instructions, [{"role": "user", "content": turn}], response_schema=_CASE_SELECTION_SCHEMA,
+        )
+        verdicts = {item["number"]: item for item in json.loads(raw)["cases"]}
+    except (claude_service.LLMUnavailableError, ValueError, KeyError, TypeError) as error:
+        trace("SELECTION", "Tri des cas impossible, tous les cas sont gardés", cause=str(error), case_count=len(cases))
+        return cases, []
+
+    kept, discarded = [], []
+    for index, case in enumerate(cases):
+        rank = index + 1
+        verdict = verdicts.get(rank)
+        # Un cas oublié par le LLM est gardé : mieux vaut le montrer que le perdre.
+        if verdict is None or verdict.get("relevant"):
+            kept.append(case)
+            continue
+        discarded.append({
+            "intervention_id": case["intervention_id"],
+            "search_rank": rank,
+            "matched_symptom_text": case.get("matched_symptom_text"),
+            "reason": (verdict.get("reason") or "").strip()[:300],
+        })
+        trace(
+            "SELECTION", "Cas écarté par le LLM (non pertinent)",
+            intervention_id=case["intervention_id"], search_rank=rank,
+            matched_symptom=case.get("matched_symptom_text"), reason=verdict.get("reason"),
+        )
+    trace(
+        "SELECTION", "Tri des cas candidats terminé",
+        candidate_count=len(cases), kept_count=len(kept), discarded_count=len(discarded),
+        kept_intervention_ids=[case["intervention_id"] for case in kept],
+    )
+    return kept, discarded
 
 
 def _stat_result(position: int, solution: dict) -> dict:
@@ -534,23 +633,22 @@ def _summarize_cases(
         f"{claude_service.device_type_instruction(device_type)}"
         f"Un technicien décrit ce symptôme : « {problem_text} ».\n"
         f"{multi_symptom_instruction}"
-        "Voici des cas candidats issus d'une recherche vectorielle, classés par similarité. "
-        "Leur présence dans cette liste ne garantit PAS leur pertinence technique :\n"
+        "Voici les cas similaires retenus, déjà vérifiés comme pertinents :\n"
         f"{lignes}"
     )
     instructions = (
         "Tu aides un technicien de maintenance GAB/TPE sur le terrain. Réponds en français simple, "
         "avec des phrases courtes qu'il comprend du premier coup.\n"
-        "1. Pertinence. Avant de répondre, vérifie que chaque cas correspond vraiment au problème du technicien "
-        "(même composant, mêmes circonstances). Un même type d'appareil ou une panne générique ne suffit pas, "
-        "et une action générique comme un reset non plus. N'invente aucun lien. Ignore les cas qui ne "
-        "correspondent pas, sans les citer, les compter ni expliquer pourquoi.\n"
+        "1. Les cas fournis ont déjà été vérifiés : ils correspondent tous au problème. Présente-les tous, "
+        "sans en écarter, et n'invente aucun lien ni aucun fait absent des cas. "
+        "Une « solution ajoutée ensuite et validée » fait partie du MÊME cas : ne la présente jamais "
+        "comme un autre cas ; dis plutôt qu'elle a aussi réglé le problème.\n"
         "2. Forme de la réponse, dans cet ordre :\n"
-        "- Première ligne : « J'ai trouvé N cas similaire(s) dans l'historique. » "
-        "ou « Je n'ai trouvé aucun cas similaire dans l'historique. »\n"
-        "- **Ce qui s'est passé** : une ou deux phrases qui résument le cas similaire (le problème rencontré "
-        "et ce qui l'a réglé). S'il y a plusieurs cas, une phrase par cas, en commençant par « Cas N : » "
-        "avec son numéro d'origine (le technicien peut demander son détail).\n"
+        "- Première ligne : « J'ai trouvé N cas similaire(s) dans l'historique. », où N est exactement "
+        "le nombre de cas fournis ; s'il n'y en a aucun : « Je n'ai trouvé aucun cas similaire dans l'historique. »\n"
+        "- **Ce qui s'est passé** : avec un seul cas, une ou deux phrases sans numéro (le problème rencontré "
+        "et ce qui l'a réglé). Avec plusieurs cas, une phrase par cas, commençant par « Cas 1 : », "
+        "« Cas 2 : »… dans l'ordre fourni (le technicien peut demander le détail d'un cas par ce numéro).\n"
         "- **Procédure à suivre** : une liste numérotée d'étapes concrètes, à l'impératif "
         "(« Vérifie… », « Referme… »), tirées des actions qui ont réglé le problème dans ces cas, "
         "dans l'ordre où les faire. Termine par une étape de contrôle (« Vérifie que… ») si c'est utile.\n"
