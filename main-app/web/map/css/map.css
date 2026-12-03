@@ -576,3 +576,46 @@
     animation: none;
   }
 }
+
+/* ----- Menu au clic d'un point (Itinéraire / Modifier / Supprimer) ----- */
+.map-point-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 170px;
+}
+
+.map-point-menu-title {
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.map-point-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-point-menu-actions .button {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* Bulle Leaflet un peu plus compacte pour le menu. */
+.map-point-menu-popup .leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+/* ----- Bouton flottant « Effacer l'itinéraire » (panneau fermé, tracé visible) ----- */
+.map-route-clear-float {
+  position: absolute;
+  z-index: 1002;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-card, 0 6px 18px -6px rgba(0, 0, 0, 0.45));
+}
+
+.map-route-clear-float[hidden] {
+  display: none;
+}

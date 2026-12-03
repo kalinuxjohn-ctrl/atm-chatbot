@@ -58,6 +58,9 @@
 
           <!-- Zone de saisie : le texte en haut, les outils en dessous -->
           <div class="composer-area">
+            <!-- Aperçu de la photo jointe au prochain message (composerPhoto.js), AU-DESSUS de la zone de saisie -->
+            <div class="composer-photo-preview" id="photo-preview" hidden></div>
+
             <form class="message-composer" id="message-form">
               <label class="visually-hidden" for="message-input">Votre message à l’ATM-Chatbot</label>
               <textarea
@@ -99,9 +102,6 @@
                 </div>
               </div>
             </form>
-
-            <!-- Aperçu de la photo jointe au prochain message (composerPhoto.js) -->
-            <div class="composer-photo-preview" id="photo-preview" hidden></div>
 
             <!-- États de la dictée : écoute, traitement, erreur micro (composerDictation.js) -->
             <p class="dictation-status" id="dictation-status" data-state="idle" hidden></p>

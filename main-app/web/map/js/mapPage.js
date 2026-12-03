@@ -260,7 +260,9 @@ function displayPoints(leafletMap) {
     const marker = L.marker([point.latitude, point.longitude], { icon: createPinIcon(point.category), alt: point.title, riseOnHover: true });
     // Élément DOM (pas de texte HTML) : Leaflet insérerait une chaîne avec innerHTML.
     marker.bindTooltip(createHoverLabel(point), { direction: "top", offset: [0, -52], className: "map-point-tooltip" });
-    marker.on("click", () => openPointForm({ pointToEdit: point }));
+    // Clic sur un point : petit menu (Itinéraire / Modifier / Supprimer) plutôt
+    // que d'ouvrir directement le formulaire. Indispensable sur téléphone.
+    marker.bindPopup(() => createPointMenu(point, leafletMap), { className: "map-point-menu-popup", minWidth: 190, closeButton: true, autoPanPadding: [24, 24] });
     marker.addTo(leafletMap);
     markersByPointId.set(point.id, marker);
   }
@@ -281,8 +283,10 @@ function createHoverLabel(point) {
   return hoverLabel;
 }
 
-async function deletePointBeingEdited(leafletMap) {
-  const pointToDelete = pointBeingEdited;
+async function deletePoint(leafletMap, pointToDelete) {
+  if (!pointToDelete) {
+    return;
+  }
   const confirmed = await confirmAction({
     title: "Supprimer ce lieu ?",
     message: `Le point « ${pointToDelete.title} » sera supprimé de la carte.`,
@@ -298,9 +302,40 @@ async function deletePointBeingEdited(leafletMap) {
     closePointForm();
     await reloadVisiblePoints(leafletMap);
   } catch (error) {
-    pointFormError.textContent = error.message;
-    pointFormError.hidden = false;
+    showStatus(error.message);
   }
+}
+
+/** Petit menu affiché dans la bulle au clic d'un point : Itinéraire / Modifier / Supprimer. */
+function createPointMenu(point, leafletMap) {
+  const menu = createElementWithText("div", "map-point-menu");
+  menu.append(createElementWithText("strong", "map-point-menu-title", point.title));
+  const actions = createElementWithText("div", "map-point-menu-actions");
+
+  const routeButton = createButton("Itinéraire", {
+    className: "button button-route button-small",
+    onClick: () => { leafletMap.closePopup(); routePlanner?.open(point); },
+  });
+  routeButton.prepend(createIcon("navigation"));
+  actions.append(routeButton);
+
+  const editButton = createButton(point.canModify ? "Modifier" : "Voir le lieu", {
+    className: "button button-secondary button-small",
+    onClick: () => { leafletMap.closePopup(); openPointForm({ pointToEdit: point }); },
+  });
+  editButton.prepend(createIcon(point.canModify ? "edit" : "eye"));
+  actions.append(editButton);
+
+  if (point.canModify) {
+    const deleteButton = createButton("Supprimer", {
+      className: "button button-danger button-small",
+      onClick: () => { leafletMap.closePopup(); void deletePoint(leafletMap, point); },
+    });
+    deleteButton.prepend(createIcon("trash"));
+    actions.append(deleteButton);
+  }
+  menu.append(actions);
+  return menu;
 }
 
 // --- Formulaire de création / modification ----------------------------------
@@ -478,7 +513,7 @@ try {
     closePointForm();
     routePlanner.open(destination);
   });
-  pointDeleteButton.addEventListener("click", () => deletePointBeingEdited(leafletMap));
+  pointDeleteButton.addEventListener("click", () => deletePoint(leafletMap, pointBeingEdited));
   for (const cancelButton of document.querySelectorAll("[data-cancel-point-form]")) {
     cancelButton.addEventListener("click", closePointForm);
   }
