@@ -146,7 +146,8 @@ def understand_message(
         has_photo=photo is not None,
     )
     raw_response = claude_service.generate_chat_reply(
-        _SYSTEM_PROMPT, messages, cache_history=True, response_schema=UnderstoodMessage.response_schema()
+        _SYSTEM_PROMPT, messages, cache_history=True, response_schema=UnderstoodMessage.response_schema(),
+        vision=photo is not None,  # image jointe -> Claude met plus longtemps à répondre
     )  # lève LLMUnavailableError si le LLM ne répond pas
 
     try:

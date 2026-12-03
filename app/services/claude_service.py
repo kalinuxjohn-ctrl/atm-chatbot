@@ -67,7 +67,7 @@ class LLMProvider(ABC):
     @abstractmethod
     def generate_chat(
         self, system: str | None, messages: list[dict], cache_history: bool = False,
-        response_schema: dict | None = None,
+        response_schema: dict | None = None, vision: bool = False,
     ) -> str:
         """
         Renvoie le texte généré pour une conversation, ou lève LLMUnavailableError
@@ -107,6 +107,12 @@ class ClaudeProvider(LLMProvider):
     # Délai de connexion en streaming, et longueur max du corps d'erreur journalisé.
     _CONNECT_TIMEOUT_SECONDS = 5
     _ERROR_BODY_MAX_CHARS = 500
+    # Requête avec image : Claude met beaucoup plus longtemps avant le premier
+    # octet (lecture de la photo, ~20-30s observées), donc on tolère un silence
+    # et une durée bien plus longs que pour du texte (sinon la réponse vision
+    # arrive juste après l'expiration et est perdue -> 503).
+    _VISION_STALL_TIMEOUT = 45
+    _VISION_STREAM_DEADLINE = 75
 
     def __init__(
         self, api_key: str, model: str, max_tokens: int = 2048, timeout: int = 120,
@@ -130,7 +136,7 @@ class ClaudeProvider(LLMProvider):
 
     def generate_chat(
         self, system: str | None, messages: list[dict], cache_history: bool = False,
-        response_schema: dict | None = None,
+        response_schema: dict | None = None, vision: bool = False,
     ) -> str:
         if not self.api_key:
             raise LLMUnavailableError(
@@ -163,8 +169,11 @@ class ClaudeProvider(LLMProvider):
         started = monotonic()
         response = None
         data = None
-        deadline_seconds = min(self.timeout, self.stream_deadline) if streaming else self.timeout
-        read_timeout = min(self.stream_stall_timeout, deadline_seconds) if streaming else self.timeout
+        # Avec une image, on laisse beaucoup plus de temps avant le premier octet.
+        effective_deadline = max(self.stream_deadline, self._VISION_STREAM_DEADLINE) if vision else self.stream_deadline
+        effective_stall = max(self.stream_stall_timeout, self._VISION_STALL_TIMEOUT) if vision else self.stream_stall_timeout
+        deadline_seconds = min(self.timeout, effective_deadline) if streaming else self.timeout
+        read_timeout = min(effective_stall, deadline_seconds) if streaming else self.timeout
         trace(
             "LLM", "Appel Claude démarré",
             model=self.model,
@@ -525,14 +534,15 @@ def generate_reply(prompt: str) -> str:
 
 def generate_chat_reply(
     system: str, messages: list[dict], cache_history: bool = False,
-    response_schema: dict | None = None,
+    response_schema: dict | None = None, vision: bool = False,
 ) -> str:
     """
     Comme generate_reply(), mais avec une consigne système et toute une
     conversation (voir LLMProvider.generate_chat, dont cache_history).
+    `vision` : le dernier message contient une image -> délais plus longs.
     """
     return _checked_reply(lambda provider: provider.generate_chat(
-        system, messages, cache_history=cache_history, response_schema=response_schema,
+        system, messages, cache_history=cache_history, response_schema=response_schema, vision=vision,
     ))
 
 
