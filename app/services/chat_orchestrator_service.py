@@ -159,10 +159,9 @@ def handle_chat_message(
             detected_error_code_id = context.get("error_code_id")
             user_message.detected_error_code = detected_error_code
             user_message.error_code_id = detected_error_code_id
-        # Pour un code, la consigne est exclusivement celle du catalogue :
-        # on garde la lecture de la photo, pas une signification inventée par le LLM.
-        photo_reading = understood.model_copy(update={"photo_meaning": None}) if detected_error_code else understood
-        reply = photo_ocr_service.add_reading_to_reply(reply, photo, photo_reading)
+        # La photo sert à l'OCR POUR LE DIAGNOSTIC (le texte lu est gardé dans le
+        # message et nourrit la compréhension) : on ne renvoie PAS ce texte brut
+        # au technicien. La réponse de l'IA contient déjà la conclusion utile.
     else:
         conversation_service.save_message(db, conversation.conversation_id, "user", validation.cleaned_text)
         reply = REFORMULATION_REPLY
