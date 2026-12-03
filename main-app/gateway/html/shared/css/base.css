@@ -2229,8 +2229,8 @@ html.is-app-loading::before {
   display: grid;
   place-items: center;
   padding-top: 150px;
-  /* Même image que l'icône de l'onglet du navigateur (favicon), en grand. */
-  background: url("/shared/images/favicon.svg") center calc(50% - 72px) / 128px no-repeat, #f4f1ec;
+  /* Image propre à l'écran de chargement (technicien et GAB), indépendante du favicon. */
+  background: url("/shared/images/chargement-technicien.svg") center calc(50% - 72px) / 128px no-repeat, #f4f1ec;
   color: #3a332d;
   font: 600 15px/1.4 system-ui, "Segoe UI", sans-serif;
   content: "Chargement de l’application…";
