@@ -175,6 +175,13 @@
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
-  .atm-chatbot-layout { padding: 6px; }
+  /* Téléphone : le chatbot occupe tout l'écran, bord à bord. Pas de carte qui
+     flotte, pas de fond de l'app visible derrière. */
+  .atm-chatbot-layout { padding: 0; gap: 0; }
+  .atm-chatbot-frame-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .atm-chatbot-footnote { display: none; }
 }

@@ -7,6 +7,8 @@ export function createRoutePlanner({ map, locate, enabled, closeOtherPanels }) {
   const summary = panel.querySelector("[data-route-summary]");
   const departure = panel.querySelector("[data-route-departure]");
   const calculateButton = form.querySelector('[type="submit"]');
+  // Bouton léger flottant : effacer le tracé quand le panneau est fermé.
+  const clearFloat = document.querySelector("[data-route-clear-float]");
   let destination = null;
   let start = null;
   let pickingStart = false;
@@ -27,6 +29,7 @@ export function createRoutePlanner({ map, locate, enabled, closeOtherPanels }) {
     startMarker = null;
     summary.textContent = "";
     calculateButton.disabled = !enabled;
+    if (clearFloat) clearFloat.hidden = true;
   }
 
   function describeStart() {
@@ -107,10 +110,18 @@ export function createRoutePlanner({ map, locate, enabled, closeOtherPanels }) {
     clearRoute();
     showStatus("");
   });
+  if (clearFloat) {
+    clearFloat.addEventListener("click", () => {
+      clearRoute();
+      showStatus("");
+    });
+  }
   function close() {
+    // Fermer le panneau NE SUPPRIME PAS le tracé : on peut ainsi lire la carte.
+    // Tant qu'un itinéraire est affiché, un bouton flottant permet de l'effacer.
     pickingStart = false;
-    clearRoute();
     panel.hidden = true;
+    if (clearFloat) clearFloat.hidden = !routeLayer;
   }
   return {
     close,

@@ -2,7 +2,7 @@
  * Photo jointe au message (bouton appareil photo du chat écrit).
  *
  *   clic ─> appareil photo du téléphone (sur PC : choix d'un fichier)
- *       ─> photo réduite (côté le plus long : 1568 px, JPEG) ─> aperçu sous la zone de saisie
+ *       ─> photo réduite (côté le plus long : 1568 px, JPEG) ─> aperçu au-dessus de la zone de saisie
  *       ─> envoyée avec le prochain message, puis retirée de l'aperçu
  *
  * Le backend n'en lit que le texte affiché (OCR par Claude) : la photo n'est
