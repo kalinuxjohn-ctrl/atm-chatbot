@@ -47,7 +47,10 @@ if (currentUser && currentUser.role !== "admin") {
     reviewerName,
     showPendingCount: (count) => showSectionCounter("interventions", count, { hideWhenZero: true }),
   });
-  const actions = connectActionCatalogSection(document.querySelector('[data-section="actions"]'));
+  const actions = connectActionCatalogSection(
+    document.querySelector('[data-section="actions"]'),
+    (catalogActions) => interventions.setCatalogActions(catalogActions),
+  );
   const deviceModels = connectDeviceModelsSection(
     document.querySelector('[data-section="modeles-equipement"]'),
   );

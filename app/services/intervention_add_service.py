@@ -349,9 +349,17 @@ def _plan_symptoms(db: Session, content: ReviewedInterventionContent, device_typ
 
 
 def _plan_actions(db: Session, content: ReviewedInterventionContent) -> list[PlannedAction]:
-    """Chaque action : son entrée du catalogue (choisie, retrouvée sans doublon, ou nouvelle)."""
-    texts_to_match = [action.text for action in content.actions if action.catalog_action_id is None]
-    rankings = iter(catalog_service.rank_catalog_actions(db, texts_to_match, limit=1) if texts_to_match else [])
+    """
+    Chaque action : l'entrée du catalogue choisie par l'administrateur ; sinon
+    l'entrée au texte identique (casse et espaces ignorés) ; sinon une nouvelle
+    entrée. Aucun embedding : les actions sont du texte clair, seule la
+    recherche des symptômes passe par les vecteurs.
+    """
+    catalog_by_text = {
+        _normalize_action_text(entry.canonical_text): entry
+        for entry in sorted(db.query(Action).all(), key=lambda action: action.action_id, reverse=True)
+        if entry.canonical_text
+    }
 
     planned = []
     for order, action in enumerate(content.actions, start=1):
@@ -369,11 +377,8 @@ def _plan_actions(db: Session, content: ReviewedInterventionContent) -> list[Pla
                     f"L'action {entry.action_id} n'est pas disponible pour l'équipement {device_type.upper()}."
                 )
         else:
-            closest = next(iter(next(rankings)), None)
-            if closest is not None and closest["distance"] <= settings.action_catalog_match_max_distance:
-                link, entry, distance = "matched_existing", db.get(Action, closest["action_id"]), closest["distance"]
-            else:
-                link = "new_catalog_entry"
+            entry = catalog_by_text.get(_normalize_action_text(action.catalog_text or action.text))
+            link = "matched_existing" if entry is not None else "new_catalog_entry"
 
         planned.append(
             PlannedAction(
@@ -391,6 +396,10 @@ def _plan_actions(db: Session, content: ReviewedInterventionContent) -> list[Pla
             )
         )
     return planned
+
+
+def _normalize_action_text(text: str) -> str:
+    return " ".join(text.split()).casefold()
 
 
 def _write_plan(db: Session, plan: InsertionPlan) -> WrittenRows:
