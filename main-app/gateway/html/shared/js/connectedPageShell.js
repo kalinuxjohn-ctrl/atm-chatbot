@@ -28,6 +28,7 @@ import { startMessageNotifications } from "./messageNotifications.js";
 const NAVIGATION_LINKS = [
   { label: "Accueil", path: "/", iconImage: "accueil" },
   { label: "ATM-Chatbot", path: "/atm-chatbot/", iconImage: "atm-chatbot", submenu: true },
+  { label: "Rapports", path: "/atm-chatbot/rapports/", iconName: "clipboardList" },
   { label: "Carte", path: "/map/", iconImage: "carte" },
   { label: "Messagerie", path: "/messaging/", iconImage: "messagerie" },
   { label: "Appels", path: "/calls/", iconImage: "appels" },
@@ -156,7 +157,8 @@ function createChatbotMenu() {
   const menu = createElementWithText("details", "app-chatbot-menu");
   menu.open = document.body.dataset.sidebarMode === "expanded"
     && !window.matchMedia("(max-width: 720px), (max-height: 600px) and (orientation: landscape)").matches
-    && window.location.pathname.startsWith("/atm-chatbot/");
+    && window.location.pathname.startsWith("/atm-chatbot/")
+    && !window.location.pathname.startsWith("/atm-chatbot/rapports/");
   const summary = createElementWithText("summary", "app-navigation-link");
   summary.title = "ATM-Chatbot";
   summary.setAttribute("aria-label", "ATM-Chatbot");
@@ -166,7 +168,6 @@ function createChatbotMenu() {
   for (const item of [
     { label: "Nouvelle conversation", path: "/atm-chatbot/#new-conversation", iconImage: "nouvelle-conversation.svg" },
     { label: "Voir les conversations", path: "/atm-chatbot/#conversations", iconImage: "conversations.svg" },
-    { label: "Rapports", path: "/atm-chatbot/rapports/", iconName: "clipboardList" },
   ]) {
     const link = createNavigationLink(item);
     link.className = "app-chatbot-action";
