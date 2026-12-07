@@ -28,7 +28,7 @@ import { startMessageNotifications } from "./messageNotifications.js";
 const NAVIGATION_LINKS = [
   { label: "Accueil", path: "/", iconImage: "accueil" },
   { label: "ATM-Chatbot", path: "/atm-chatbot/", iconImage: "atm-chatbot", submenu: true },
-  { label: "Rapports", path: "/atm-chatbot/rapports/", iconName: "clipboardList" },
+  { label: "Rapports", path: "/atm-chatbot/rapports/", iconImage: "rapports" },
   { label: "Carte", path: "/map/", iconImage: "carte" },
   { label: "Messagerie", path: "/messaging/", iconImage: "messagerie" },
   { label: "Appels", path: "/calls/", iconImage: "appels" },

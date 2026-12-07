@@ -321,6 +321,7 @@ function createReport() {
     : null;
   const base = {
     technician_name: technicianName,
+    city_site: "Yaoundé",
     intervention_date: conversation?.date ?? new Date().toISOString().slice(0, 10),
   };
   openEditor({
