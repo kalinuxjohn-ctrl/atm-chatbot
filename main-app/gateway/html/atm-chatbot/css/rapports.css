@@ -1,0 +1,765 @@
+/*
+ * Rapports d'intervention (/atm-chatbot/rapports/) — MAQUETTE.
+ * La feuille reproduit la fiche papier Intelligentsia. Elle reste blanche même en
+ * thème sombre (c'est du papier) et s'imprime seule sur une page A4.
+ */
+
+.report-layout {
+  display: grid;
+  gap: 16px;
+  padding: 18px 18px 40px 6px;
+  max-width: 1000px;
+}
+
+.report-home {
+  display: grid;
+  gap: 16px;
+}
+
+.report-home-header {
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-content-glass);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-card);
+}
+
+.report-home-header p {
+  margin: 0;
+}
+
+.report-home-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+
+.report-home .card-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.button-add {
+  background: linear-gradient(180deg, #3fae5f 0%, #23843f 100%);
+  border-color: rgb(15 80 35 / 30%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 4px rgb(20 110 45 / 28%);
+  color: #ffffff;
+}
+
+.report-layout .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-layout .button .icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* ---------- Nouveau rapport ---------- */
+.report-new {
+  display: grid;
+  gap: 14px;
+}
+
+.report-new-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.report-choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.report-choice:has(input:checked) {
+  border-color: #23843f;
+  box-shadow: 0 0 0 2px rgb(35 132 63 / 18%);
+}
+
+.report-choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: #23843f;
+  margin-top: 2px;
+}
+
+.report-choice > span {
+  display: grid;
+  gap: 2px;
+}
+
+.report-choice strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.report-choice .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.report-conversation-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.report-conversation-field select {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.report-new .form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- Mes rapports ---------- */
+.report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.report-list-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+}
+
+.report-list-number {
+  font-weight: 700;
+  color: #b42318;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-list-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.report-list-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.report-status-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.report-status-pill.is-ok { background: rgb(35 132 63 / 12%); color: #1b6b33; }
+.report-status-pill.is-ko { background: rgb(185 28 28 / 10%); color: #a11b1b; }
+.report-status-pill.is-draft { background: var(--color-warning-fill); color: var(--color-warning); }
+
+.report-list-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Barre d'outils de l'éditeur ---------- */
+.report-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.report-toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-content-glass);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-card);
+}
+
+.report-source {
+  flex: 1;
+  margin: 0;
+  min-width: 160px;
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+}
+
+.report-toolbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.report-legend {
+  justify-self: start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-content-glass);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-soft);
+}
+
+.report-legend-swatch {
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  background: #e3efff;
+  border: 1px solid #9cc2f0;
+}
+
+.report-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-weight: 600;
+  color: #1b6b33;
+}
+
+/* ================= La feuille (papier) ================= */
+.report-sheet {
+  --ink: #1c1f23;
+  --rule: #3b4148;
+  --dots: #8a9098;
+  --prefill: #e3efff;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 26px 30px 18px;
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 18px 40px -22px rgb(0 0 0 / 45%), 0 0 0 1px rgb(0 0 0 / 6%);
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+  color-scheme: light;
+}
+
+.sheet-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.sheet-logo {
+  display: grid;
+  line-height: 1.1;
+}
+
+.sheet-logo strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 1.45em;
+  color: #2b3a55;
+}
+
+.sheet-logo-i {
+  font-size: 1.35em;
+  color: #2b3a55;
+}
+
+.sheet-logo small {
+  font-size: 0.55em;
+  font-style: normal;
+}
+
+.sheet-logo em {
+  font-size: 0.72em;
+  color: #4a5160;
+}
+
+.sheet-title {
+  margin: 0;
+  padding: 6px 18px;
+  border: 2px solid var(--rule);
+  border-radius: 10px;
+  font-size: 1.35em;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.sheet-number {
+  margin: 0;
+  justify-self: end;
+  font-family: "Courier New", monospace;
+  font-size: 1.3em;
+  font-weight: 700;
+  color: #c0262d;
+}
+
+.sheet-row-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 24px;
+  margin-bottom: 4px;
+}
+
+.sheet-box {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--rule);
+  border-top-width: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sheet-box:first-of-type {
+  border-top-width: 1.5px;
+}
+
+.sheet-grid-2 {
+  grid-template-columns: 1.2fr 1fr;
+  column-gap: 24px;
+}
+
+.sheet-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 18px;
+}
+
+.sheet-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.sheet-wrap {
+  flex-wrap: wrap;
+}
+
+.sheet-grow {
+  flex: 1 1 220px;
+}
+
+.sheet-subtitle {
+  display: block;
+}
+
+/* Ligne pointillée : libellé + champ qui prend le reste de la place. */
+.report-sheet .line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.report-sheet .line > :is(input, textarea) {
+  flex: 1;
+  min-width: 40px;
+  padding: 2px 4px;
+  border: 0;
+  border-bottom: 1.5px dotted var(--dots);
+  border-radius: 0;
+  background: transparent;
+  color: #0b3d91;
+  font: inherit;
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive, sans-serif;
+  font-size: 0.98em;
+}
+
+.report-sheet .line-area {
+  align-items: flex-start;
+}
+
+.report-sheet .line-area > textarea {
+  resize: vertical;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  /* Lignes pointillées comme sur le papier. */
+  border-bottom: 0;
+  background-image: radial-gradient(circle, var(--dots) 0.8px, transparent 1px);
+  background-size: 5px 1.6em;
+  background-position: 0 calc(1.6em - 3px);
+}
+
+.report-sheet .line > input[type="date"] { min-width: 120px; }
+.report-sheet .line > input[type="time"] { min-width: 78px; }
+
+.report-sheet :is(input, textarea):focus-visible {
+  outline: 2px solid #23843f;
+  outline-offset: 1px;
+  background-color: #f3fbf5;
+}
+
+.report-sheet .tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Cases carrées, même pour les choix exclusifs (radio), comme sur la fiche. */
+.report-sheet .tick input,
+.sheet-table input {
+  appearance: none;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid var(--rule);
+  border-radius: 2px;
+  background: #ffffff;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.report-sheet .tick input:checked::before,
+.sheet-table input:checked::before {
+  content: "✕";
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #0b3d91;
+}
+
+/* Pré-rempli par l'ATM-Chatbot (écran seulement). */
+.report-sheet .is-prefilled {
+  background-color: var(--prefill);
+  box-shadow: 0 0 0 2px var(--prefill);
+  border-radius: 3px;
+}
+
+.report-sheet .tick:has(input.is-prefilled),
+.sheet-table tr:has(input.is-prefilled) td {
+  background-color: var(--prefill);
+}
+
+.report-sheet .tick input.is-prefilled {
+  box-shadow: none;
+}
+
+/* Tableaux O/N. */
+.sheet-tables {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin: 2px 0 6px;
+}
+
+.sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86em;
+}
+
+.sheet-table :is(th, td) {
+  border: 1.2px solid var(--rule);
+  padding: 2px 6px;
+  text-align: left;
+}
+
+.sheet-table th {
+  font-weight: 800;
+}
+
+.sheet-table :is(th, td):first-child {
+  width: 30px;
+  text-align: center;
+}
+
+.sheet-table label {
+  display: block;
+  cursor: pointer;
+}
+
+.sheet-parts {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 4px 24px;
+}
+
+.sheet-power > span {
+  margin-left: 6px;
+}
+
+/* Signatures au doigt. */
+.sheet-signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.signature {
+  display: grid;
+  gap: 4px;
+}
+
+.signature-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.signature:last-child .signature-title {
+  text-align: right;
+}
+
+.signature-name {
+  border: 0;
+  border-bottom: 1.5px dotted var(--dots);
+  background: transparent;
+  padding: 2px 4px;
+  font: inherit;
+  color: #0b3d91;
+}
+
+.signature-name-static {
+  text-align: right;
+  min-height: 1.6em;
+}
+
+.signature-pad {
+  position: relative;
+  height: 120px;
+  border: 1.5px dashed #a7adb4;
+  border-radius: 6px;
+  background: #fcfcfd;
+  touch-action: none;
+}
+
+.signature-pad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.signature-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #a7adb4;
+  font-size: 0.9em;
+  pointer-events: none;
+}
+
+.signature-pad.is-signed .signature-hint {
+  display: none;
+}
+
+.signature-clear {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  border: 1px solid #d0d4d9;
+  border-radius: 6px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.8em;
+  color: #a11b1b;
+  cursor: pointer;
+}
+
+.signature-pad:not(.is-signed) .signature-clear {
+  display: none;
+}
+
+.sheet-footer {
+  margin-top: 14px;
+  text-align: center;
+  font-family: "Times New Roman", serif;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* ---------- Téléphone : la feuille passe en une colonne ---------- */
+@media (max-width: 720px) {
+  .report-layout {
+    padding: 12px 12px 90px;
+  }
+
+  .report-sheet {
+    padding: 16px 12px;
+    font-size: 15px;
+  }
+
+  .sheet-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .sheet-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    font-size: 1.1em;
+  }
+
+  .sheet-row-top,
+  .sheet-grid-2,
+  .sheet-grid-3,
+  .sheet-tables,
+  .sheet-parts,
+  .sheet-signatures {
+    grid-template-columns: 1fr;
+  }
+
+  .report-sheet .line {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+
+  .report-sheet .line > :is(input, textarea) {
+    flex-basis: 100%;
+  }
+
+  .signature:last-child .signature-title,
+  .signature-name-static {
+    text-align: left;
+  }
+
+  .report-list-item {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .report-toolbar-actions {
+    width: 100%;
+  }
+
+  .report-toolbar-actions .button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ---------- Impression : la feuille seule, sur une page A4 ---------- */
+@page {
+  size: A4;
+  margin: 8mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .report-sheet,
+  .report-sheet * {
+    visibility: visible;
+  }
+
+  [data-page-shell],
+  .report-home,
+  .report-toolbar,
+  .report-legend,
+  .report-status {
+    display: none !important;
+  }
+
+  .report-layout {
+    padding: 0;
+    max-width: none;
+    margin: 0;
+  }
+
+  .report-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+    font-size: 9.6pt;
+    line-height: 1.25;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Mise en page « ordinateur » même si l'on imprime depuis un téléphone. */
+  .sheet-header { grid-template-columns: 1fr auto 1fr; }
+  .sheet-title { grid-column: auto; grid-row: auto; font-size: 1.35em; }
+  .sheet-row-top, .sheet-grid-2, .sheet-parts, .sheet-signatures { grid-template-columns: 1fr 1fr; }
+  .sheet-grid-3, .sheet-tables { grid-template-columns: repeat(3, 1fr); }
+  .report-sheet .line { white-space: nowrap; flex-wrap: nowrap; }
+  .report-sheet .line > :is(input, textarea) { flex-basis: auto; }
+  .signature:last-child .signature-title, .signature-name-static { text-align: right; }
+
+  .sheet-box { padding: 4px 8px; gap: 2px; }
+  .sheet-header { margin-bottom: 4px; }
+  .sheet-inline { gap: 3px 10px; }
+  .report-sheet .line > :is(input, textarea) { padding: 0 2px; }
+  .sheet-tables { gap: 6px; margin: 1px 0 3px; }
+  .sheet-table { font-size: 0.8em; line-height: 1.15; }
+  .sheet-signatures { margin-top: 6px; }
+  /* Rien d'« écran » sur le papier : ni indications, ni horloges, ni poignées. */
+  .report-sheet ::placeholder { color: transparent; }
+  .report-sheet input.is-empty { color: transparent; }
+  .report-sheet input::-webkit-calendar-picker-indicator { display: none; }
+  .report-sheet .line-area > textarea { resize: none; }
+  .report-sheet .is-prefilled,
+  .report-sheet .tick:has(input.is-prefilled),
+  .sheet-table tr:has(input.is-prefilled) td {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .report-sheet textarea { resize: none; overflow: hidden; field-sizing: content; min-height: 1.6em; }
+  .sheet-table :is(th, td) { padding: 1px 5px; }
+  .report-sheet .tick input, .sheet-table input { width: 12px; height: 12px; }
+  .report-sheet .tick input:checked::before, .sheet-table input:checked::before { font-size: 10px; }
+  .signature-pad { height: 70px; border-style: solid; border-color: #d0d4d9; background: #ffffff; }
+  .signature-hint, .signature-clear { display: none !important; }
+  .sheet-footer { margin-top: 8px; }
+}

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ATM-Chatbot | Rapports d’intervention</title>
+    <link rel="icon" type="image/svg+xml" href="/shared/images/favicon.svg">
+    <script src="/shared/js/applySavedTheme.js"></script>
+    <link rel="stylesheet" href="/shared/css/base.css">
+    <link rel="stylesheet" href="/atm-chatbot/css/rapports.css">
+    <script type="module" src="/shared/js/connectedPageShell.js"></script>
+    <script type="module" src="/atm-chatbot/js/rapportsPage.js"></script>
+  </head>
+  <body class="report-body">
+    <header data-page-shell></header>
+    <!--
+      Rapports d'intervention (MAQUETTE, branche « rapport ») : les données sont fictives,
+      rien n'est encore enregistré en base. Le rapport reste chez le technicien : pas de
+      remontée à l'administration. Le PDF est fait par le navigateur (Imprimer →
+      Enregistrer en PDF) : aucun fichier n'est produit ni stocké sur le serveur.
+    -->
+    <main class="report-layout">
+
+      <!-- ============ Liste : mes rapports + nouveau rapport ============ -->
+      <section class="report-home" data-report-home>
+        <div class="report-home-header">
+          <div>
+            <h1>Rapports d’intervention</h1>
+            <p class="muted">Vos rapports restent dans votre espace. Imprimez-les ou enregistrez-les en PDF depuis votre appareil.</p>
+          </div>
+        </div>
+
+        <div class="card report-new">
+          <div class="card-header"><h2><span data-icon="plus"></span> Nouveau rapport</h2></div>
+          <div class="report-new-choices" role="radiogroup" aria-label="Point de départ du rapport">
+            <label class="report-choice">
+              <input type="radio" name="report-start" value="conversation" checked>
+              <span>
+                <strong><span data-icon="sparkles"></span> À partir d’une conversation</strong>
+                <span class="muted">L’ATM-Chatbot pré-remplit ce qu’il sait déjà. Vous complétez le reste.</span>
+              </span>
+            </label>
+            <label class="report-choice">
+              <input type="radio" name="report-start" value="blank">
+              <span>
+                <strong><span data-icon="edit"></span> Rapport vierge</strong>
+                <span class="muted">Vous remplissez tout vous-même.</span>
+              </span>
+            </label>
+          </div>
+          <label class="report-conversation-field" data-report-conversation-field>
+            <span>Conversation</span>
+            <select data-report-conversation></select>
+          </label>
+          <div class="form-actions">
+            <button type="button" class="button button-add" data-report-create>
+              <span data-icon="plus"></span> Créer le rapport
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2><span data-icon="clipboardList"></span> Mes rapports</h2></div>
+          <ul class="report-list" data-report-list></ul>
+        </div>
+      </section>
+
+      <!-- ============ Édition d'un rapport ============ -->
+      <section class="report-editor" data-report-editor hidden>
+        <div class="report-toolbar">
+          <button type="button" class="button button-secondary" data-report-back>
+            <span data-icon="arrowLeft"></span> Mes rapports
+          </button>
+          <p class="report-source" data-report-source></p>
+          <div class="report-toolbar-actions">
+            <button type="button" class="button button-secondary" data-report-print>
+              <span data-icon="externalLink"></span> Imprimer / PDF
+            </button>
+            <button type="button" class="button button-add" data-report-save>
+              <span data-icon="check"></span> Enregistrer
+            </button>
+          </div>
+        </div>
+        <p class="report-legend" data-report-legend>
+          <span class="report-legend-swatch"></span> Cases pré-remplies par l’ATM-Chatbot : vérifiez-les avant d’enregistrer.
+        </p>
+
+        <!-- La feuille : copie de la fiche papier Intelligentsia, au format A4. -->
+        <form class="report-sheet" data-report-sheet autocomplete="off">
+          <header class="sheet-header">
+            <div class="sheet-logo">
+              <strong><span class="sheet-logo-i">I</span>ntelligentsia <small>S.A</small></strong>
+              <em>L’innovation au cœur de l’entreprise</em>
+            </div>
+            <h2 class="sheet-title">RAPPORT D’INTERVENTION</h2>
+            <p class="sheet-number">N° <span data-report-number></span></p>
+          </header>
+
+          <div class="sheet-row sheet-row-top">
+            <label class="line">Date de constat : <input type="date" name="constat_date"></label>
+            <label class="line">Heure de constat : <input type="time" name="constat_time"></label>
+          </div>
+
+          <fieldset class="sheet-box sheet-grid-2">
+            <label class="line">Client : <input name="client"></label>
+            <label class="line">Ville/Site : <input name="city_site"></label>
+            <label class="line">Point de vente : <input name="point_of_sale"></label>
+            <label class="line">N°TEL : <input name="phone" inputmode="tel"></label>
+            <label class="line">Matériel (Classe-Model) : <input name="device_model"></label>
+            <label class="line">N°Serie : <input name="serial_number"></label>
+          </fieldset>
+
+          <fieldset class="sheet-box">
+            <div class="sheet-inline">
+              <strong>Incident :</strong>
+              <label class="tick"><input type="radio" name="incident" value="oui"> Oui</label>
+              <label class="tick"><input type="radio" name="incident" value="non"> Non</label>
+            </div>
+            <div class="sheet-inline sheet-wrap">
+              <strong>Description de l’incident :</strong>
+              <label class="tick"><input type="checkbox" name="fault_cmd"> Défaut CMD</label>
+              <label class="tick"><input type="checkbox" name="fault_printer"> Défaut imprimante ticket</label>
+              <label class="tick"><input type="checkbox" name="fault_card_reader"> Défaut Card Reader</label>
+              <label class="tick"><input type="checkbox" name="fault_epp"> Défaut EPP</label>
+              <label class="tick"><input type="checkbox" name="fault_pc"> Défaut PC</label>
+              <label class="tick"><input type="checkbox" name="fault_system"> Défaut Système</label>
+              <label class="tick"><input type="checkbox" name="fault_power"> Défaut Alimentation</label>
+              <label class="tick"><input type="checkbox" name="fault_function_key"> Défaut Touche de fonction</label>
+              <label class="line sheet-grow">Autres : <input name="fault_other"></label>
+            </div>
+            <div class="sheet-inline sheet-wrap">
+              <strong>Catégorie :</strong>
+              <label class="tick"><input type="checkbox" name="category_hardware"> Matériel</label>
+              <label class="tick"><input type="checkbox" name="category_software"> Logiciel</label>
+              <label class="line sheet-grow">Code panne : <input name="fault_code"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="sheet-box">
+            <label class="line">Nom du Technicien : <input name="technician_name"></label>
+            <div class="sheet-grid-3">
+              <label class="line">Date d’intervention : <input type="date" name="intervention_date"></label>
+              <label class="line">Durée du déplacement : <input name="travel_duration" placeholder="ex. 45 min"></label>
+              <label class="line">Heure d’arrivée : <input type="time" name="arrival_time"></label>
+              <label class="line">Heure de début : <input type="time" name="start_time"></label>
+              <label class="line">Heure de fin : <input type="time" name="end_time"></label>
+              <label class="line">Heure départ du site : <input type="time" name="departure_time"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="sheet-box">
+            <div class="sheet-inline sheet-wrap">
+              <strong>Type d’opération :</strong>
+              <label class="tick"><input type="checkbox" name="op_physical"> Entretien Physique</label>
+              <label class="tick"><input type="checkbox" name="op_preventive"> Maintenance Préventive</label>
+              <label class="tick"><input type="checkbox" name="op_curative"> Maintenance Curative</label>
+              <label class="tick"><input type="checkbox" name="op_evolutive"> Maintenance Evolutive</label>
+            </div>
+            <strong class="sheet-subtitle">Description de l’intervention :</strong>
+            <div class="sheet-tables" data-report-tables></div>
+
+            <label class="line line-area">Maintenance Curative : <textarea name="curative" rows="3"></textarea></label>
+            <div class="sheet-inline sheet-wrap">
+              <span>Statut de résolution :</span>
+              <label class="tick"><input type="radio" name="resolution" value="ok"> OK</label>
+              <label class="tick"><input type="radio" name="resolution" value="ko"> KO</label>
+              <label class="line sheet-grow">Code après réparation : <input name="code_after_repair"></label>
+            </div>
+            <label class="line line-area">Maintenance Evolutive : <textarea name="evolutive" rows="2"></textarea></label>
+            <label class="line line-area">Autre commentaire : <textarea name="other_comment" rows="2"></textarea></label>
+          </fieldset>
+
+          <fieldset class="sheet-box">
+            <strong class="sheet-subtitle">Liste des pièces utilisées :</strong>
+            <div class="sheet-parts">
+              <label class="line">1-Nom <input name="part_1_name"></label><label class="line">P/N <input name="part_1_pn"></label>
+              <label class="line">2-Nom <input name="part_2_name"></label><label class="line">P/N <input name="part_2_pn"></label>
+              <label class="line">3-Nom <input name="part_3_name"></label><label class="line">P/N <input name="part_3_pn"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="sheet-box">
+            <strong class="sheet-subtitle">Contrôle alimentation électrique :</strong>
+            <div class="sheet-inline sheet-wrap sheet-power">
+              <span>Prise ondulée :</span>
+              <label class="tick"><input type="radio" name="power_ups" value="ok"> OK</label>
+              <label class="tick"><input type="radio" name="power_ups" value="ko"> KO</label>
+              <span>Prise ondulée sur groupe :</span>
+              <label class="tick"><input type="radio" name="power_ups_generator" value="ok"> OK</label>
+              <label class="tick"><input type="radio" name="power_ups_generator" value="ko"> KO</label>
+              <span>Prise non ondulée :</span>
+              <label class="tick"><input type="radio" name="power_direct" value="ok"> OK</label>
+              <label class="tick"><input type="radio" name="power_direct" value="ko"> KO</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="sheet-box">
+            <label class="line line-area">Recommandations : <textarea name="recommendations" rows="2"></textarea></label>
+          </fieldset>
+
+          <div class="sheet-signatures">
+            <div class="signature">
+              <span class="signature-title">Nom et signature du client</span>
+              <input class="signature-name" name="client_signatory" placeholder="Nom du client">
+              <div class="signature-pad" data-signature="client">
+                <canvas></canvas>
+                <span class="signature-hint">Signer ici avec le doigt</span>
+                <button type="button" class="signature-clear" data-signature-clear>Effacer</button>
+              </div>
+            </div>
+            <div class="signature">
+              <span class="signature-title">Signature du technicien</span>
+              <span class="signature-name signature-name-static" data-technician-signatory></span>
+              <div class="signature-pad" data-signature="technician">
+                <canvas></canvas>
+                <span class="signature-hint">Signer ici avec le doigt</span>
+                <button type="button" class="signature-clear" data-signature-clear>Effacer</button>
+              </div>
+            </div>
+          </div>
+
+          <footer class="sheet-footer">
+            SA au capital de FCFA 3 200 000 000<br>
+            info@intelligentsia.biz | www.intelligentsia.biz<br>
+            1<sup>er</sup> étage Immeuble EDC, Avenue Charles de Gaulle, Hippodrome<br>
+            B.P. 11543 Yaoundé – Cameroun, Tel : (237) 243 548 814 NIU : M010200014100S
+          </footer>
+        </form>
+      </section>
+
+      <p class="report-status" role="status" data-report-status></p>
+    </main>
+  </body>
+</html>

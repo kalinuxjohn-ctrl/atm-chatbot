@@ -166,6 +166,7 @@ function createChatbotMenu() {
   for (const item of [
     { label: "Nouvelle conversation", path: "/atm-chatbot/#new-conversation", iconImage: "nouvelle-conversation.svg" },
     { label: "Voir les conversations", path: "/atm-chatbot/#conversations", iconImage: "conversations.svg" },
+    { label: "Rapports", path: "/atm-chatbot/rapports/", iconName: "clipboardList" },
   ]) {
     const link = createNavigationLink(item);
     link.className = "app-chatbot-action";
