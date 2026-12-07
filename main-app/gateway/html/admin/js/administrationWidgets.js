@@ -209,7 +209,7 @@ export function markRequiredFields(root) {
     if (control.required) {
       const mark = createElementWithText("span", "required-mark", "*");
       mark.setAttribute("aria-hidden", "true");
-      titleElement.prepend(mark);
+      titleElement.append(mark);
     }
     title.replaceWith(titleElement);
   }

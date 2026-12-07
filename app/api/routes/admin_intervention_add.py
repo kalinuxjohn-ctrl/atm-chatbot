@@ -9,6 +9,8 @@ ADMIN_API_KEY (en-tête X-Admin-Key) :
     PUT  /api/admin/intervention_add/{id}         corriger le contenu avant décision
     POST /api/admin/intervention_add/{id}/approve écrire dans l'historique
     POST /api/admin/intervention_add/{id}/reject  refuser (commentaire obligatoire)
+    PUT  /api/admin/intervention_add/{id}/intervention  modifier l'intervention approuvée
+    DELETE /api/admin/intervention_add/{id}       supprimer une demande examinée (et son intervention)
 
 Aucune logique métier ici : tout est délégué à intervention_add_service.py.
 """
@@ -16,7 +18,7 @@ Aucune logique métier ici : tout est délégué à intervention_add_service.py.
 import re
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.routes.admin import require_admin
@@ -104,3 +106,14 @@ def approuver_ajout(intervention_add_id: int, payload: InterventionAddApproval, 
 @router.post("/{intervention_add_id}/reject", response_model=InterventionAddOut)
 def rejeter_ajout(intervention_add_id: int, payload: InterventionAddRejection, db: Session = Depends(get_db)) -> InterventionAddOut:
     return _out(db, service.reject_intervention_add(db, intervention_add_id, payload))
+
+
+@router.put("/{intervention_add_id}/intervention", response_model=InterventionAddOut)
+def modifier_intervention_approuvee(intervention_add_id: int, payload: InterventionAddEdit, db: Session = Depends(get_db)) -> InterventionAddOut:
+    return _out(db, service.update_approved_intervention(db, intervention_add_id, payload))
+
+
+@router.delete("/{intervention_add_id}", status_code=204)
+def supprimer_ajout(intervention_add_id: int, db: Session = Depends(get_db)) -> Response:
+    service.delete_reviewed_intervention_add(db, intervention_add_id)
+    return Response(status_code=204)

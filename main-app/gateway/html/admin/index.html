@@ -95,9 +95,9 @@
               </div>
             </header>
             <div class="segmented-control" role="tablist" aria-label="Statut des propositions" data-status-filter="propositions">
-              <button type="button" role="tab" data-status="pending" aria-selected="true">En attente</button>
-              <button type="button" role="tab" data-status="approved" aria-selected="false">Approuvées</button>
-              <button type="button" role="tab" data-status="rejected" aria-selected="false">Rejetées</button>
+              <button type="button" role="tab" data-status="pending" aria-selected="true"><span data-icon="clock"></span>En attente</button>
+              <button type="button" role="tab" data-status="approved" aria-selected="false"><span data-icon="approved"></span>Approuvées</button>
+              <button type="button" role="tab" data-status="rejected" aria-selected="false"><span data-icon="rejected"></span>Rejetées</button>
             </div>
             <p class="section-status" data-section-status="propositions" role="status"></p>
             <div class="review-list" data-review-list="propositions" aria-live="polite"></div>
@@ -113,7 +113,7 @@
             </header>
             <form class="card admin-intervention-form" id="admin-intervention-form" data-admin-intervention-form hidden>
               <div class="card-header"><h3>Ajouter une intervention</h3><span class="badge badge-accent">Origine : admin</span></div>
-              <p class="muted form-hint">Enregistrement direct dans la base, sans demande à approuver. Aucun technicien ni date de visite à renseigner. Les champs marqués d'une <span class="required-mark" aria-hidden="true">*</span> sont obligatoires.</p>
+              <p class="muted form-hint">Enregistrement direct dans la base, sans demande à approuver. Aucun technicien ni date de visite à renseigner. Les champs suivis d'une <span class="required-mark" aria-hidden="true">*</span> sont obligatoires.</p>
               <div class="form-grid">
                 <label class="form-field">Type d'appareil
                   <select name="device_type" required><option value="">Choisir…</option><option value="gab">GAB</option><option value="tpe">TPE</option></select>
@@ -153,9 +153,9 @@
             </form>
             <p class="form-success" data-admin-intervention-success role="status" hidden></p>
             <div class="segmented-control" role="tablist" aria-label="Statut des demandes" data-status-filter="interventions">
-              <button type="button" role="tab" data-status="pending" aria-selected="true">En attente</button>
-              <button type="button" role="tab" data-status="approved" aria-selected="false">Approuvées</button>
-              <button type="button" role="tab" data-status="rejected" aria-selected="false">Rejetées</button>
+              <button type="button" role="tab" data-status="pending" aria-selected="true"><span data-icon="clock"></span>En attente</button>
+              <button type="button" role="tab" data-status="approved" aria-selected="false"><span data-icon="approved"></span>Approuvées</button>
+              <button type="button" role="tab" data-status="rejected" aria-selected="false"><span data-icon="rejected"></span>Rejetées</button>
             </div>
             <p class="section-status" data-section-status="interventions" role="status"></p>
             <div class="review-list" data-review-list="interventions" aria-live="polite"></div>

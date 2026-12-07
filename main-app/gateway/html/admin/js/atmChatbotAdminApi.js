@@ -93,6 +93,10 @@ export const interventionAddApi = {
   list: (status) => requestAtmChatbotAdmin(`/intervention_add?status=${encodeURIComponent(status)}`),
   /** Ce que l'approbation écrira, table par table (rien n'est écrit). */
   preview: (interventionAddId) => requestAtmChatbotAdmin(`/intervention_add/${encodeURIComponent(interventionAddId)}/preview`),
+  updateIntervention: (interventionAddId, editBody) =>
+    requestAtmChatbotAdmin(`/intervention_add/${encodeURIComponent(interventionAddId)}/intervention`, { method: "PUT", body: editBody }),
+  remove: (interventionAddId) =>
+    requestAtmChatbotAdmin(`/intervention_add/${encodeURIComponent(interventionAddId)}`, { method: "DELETE" }),
   review: (interventionAddId, decision, decisionBody) =>
     requestAtmChatbotAdmin(`/intervention_add/${encodeURIComponent(interventionAddId)}/${decision}`, { method: "POST", body: decisionBody }),
 };

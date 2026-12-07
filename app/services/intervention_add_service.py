@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -264,6 +265,197 @@ def reject_intervention_add(db: Session, intervention_add_id: int, review: Inter
     return intervention_add
 
 
+def update_approved_intervention(db: Session, intervention_add_id: int, edit: InterventionAddEdit) -> InterventionAdd:
+    """
+    Modifie une intervention déjà écrite dans l'historique (demande approuvée).
+
+    - Symptômes : comparés position par position. Texte inchangé -> ligne et
+      embedding gardés tels quels (aucun appel Voyage). Texte modifié ou
+      symptôme ajouté -> nouvel embedding et nouveau rattachement au catalogue
+      de symptômes. Symptôme retiré -> ligne supprimée.
+    - Actions de la visite : réécrites (aucun embedding, voir _plan_actions).
+      Les solutions ajoutées ensuite par une proposition approuvée sont gardées.
+    - Diagnostic, appareil, résumé, issue : remplacés.
+    Les embeddings sont calculés AVANT toute écriture : si Voyage ne répond
+    pas, rien n'est modifié (503). Statistiques recalculées ensuite.
+    """
+    intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
+    intervention = _approved_intervention(db, intervention_add)
+    content = edit.content
+    device = _check_references(db, content)
+
+    old_symptoms = sorted(intervention.symptoms, key=lambda row: row.intervention_symptom_id)
+    kept_positions, to_embed = set(), []
+    for index, symptom in enumerate(content.symptoms):
+        old = old_symptoms[index] if index < len(old_symptoms) else None
+        if old is not None and old.raw_text == symptom.text and symptom.catalog_symptom_id is None:
+            kept_positions.add(index)
+        else:
+            to_embed.append(index)
+    embedded = (
+        intervention_service.embed_symptoms_and_match_catalog(
+            db, [content.symptoms[index].text for index in to_embed], device.device_type
+        )
+        if to_embed
+        else []
+    )
+    planned_actions = _plan_actions(db, content)
+
+    try:
+        intervention.device_id = _write_device(db, device)
+        intervention.final_outcome_status = content.final_outcome_status
+        intervention.summary_text = content.summary_text
+        intervention.ticket_reference = content.ticket_reference
+
+        # Actions de la visite retirées d'abord : elles visent des symptômes qui peuvent disparaître.
+        for row in list(intervention.actions):
+            if row.source_proposal_id is None:
+                intervention.actions.remove(row)
+                db.delete(row)
+        db.flush()
+
+        symptom_rows = []
+        new_symptom_ids: dict[str, int] = {}
+        for index, symptom in enumerate(content.symptoms):
+            row = old_symptoms[index] if index < len(old_symptoms) else None
+            if index in kept_positions:
+                row.severity = symptom.severity
+                symptom_rows.append(row)
+                continue
+            vector, match = embedded[to_embed.index(index)]
+            if symptom.catalog_symptom_id is not None:
+                catalog_id = symptom.catalog_symptom_id
+            elif match is not None:
+                catalog_id = match["symptom_id"]
+            else:
+                catalog_text = (symptom.catalog_text or symptom.text).strip()
+                key = catalog_text.casefold()
+                if key not in new_symptom_ids:
+                    entry = Symptom(canonical_text=catalog_text)
+                    db.add(entry)
+                    db.flush()
+                    new_symptom_ids[key] = entry.symptom_id
+                catalog_id = new_symptom_ids[key]
+            if row is None:
+                row = InterventionSymptom(intervention_id=intervention.intervention_id)
+                db.add(row)
+            row.raw_text, row.severity, row.symptom_id = symptom.text, symptom.severity, catalog_id
+            db.flush()
+            store_symptom_embedding(db, row.intervention_symptom_id, vector)
+            symptom_rows.append(row)
+
+        removed = old_symptoms[len(content.symptoms):]
+        if removed:
+            _detach_symptoms(db, [row.intervention_symptom_id for row in removed])
+            for row in removed:
+                intervention.symptoms.remove(row)
+                db.delete(row)
+            db.flush()
+
+        new_action_ids: dict[str, int] = {}
+        for planned in planned_actions:
+            if planned.catalog_link == "new_catalog_entry":
+                key = _normalize_action_text(planned.catalog_text)
+                if key not in new_action_ids:
+                    new_action_ids[key] = catalog_service.create_action_in_catalog(db, planned.catalog_text).action_id
+                planned.action_id = new_action_ids[key]
+            target = planned.targets_symptom_number
+            db.add(InterventionAction(
+                intervention_id=intervention.intervention_id,
+                action_id=planned.action_id,
+                raw_text=planned.raw_text,
+                sequence_order=planned.sequence_order,
+                result_description=planned.result_description,
+                outcome_status=planned.outcome_status,
+                is_confirmed_solution=planned.is_confirmed_solution,
+                targets_symptom_id=symptom_rows[target - 1].intervention_symptom_id if target else None,
+                performed_at=planned.performed_at,
+            ))
+
+        for row in db.query(Diagnosis).filter(Diagnosis.intervention_id == intervention.intervention_id).all():
+            db.delete(row)
+        if content.diagnosis is not None:
+            db.add(Diagnosis(
+                intervention_id=intervention.intervention_id,
+                **content.diagnosis.model_dump(include={"description", "confirmed", "root_cause_component_text", "root_cause_component_id"}),
+            ))
+
+        intervention_add.content = content.model_dump(mode="json")
+        intervention_add.last_edited_by = edit.edited_by
+        intervention_add.last_edited_at = datetime.now(timezone.utc)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    stats_service.recompute_stats_safely(db)
+    trace(
+        "INTERVENTION_ADD", "Intervention approuvée modifiée par un administrateur",
+        intervention_add_id=intervention_add_id, intervention_id=intervention.intervention_id,
+        recomputed_symptom_embeddings=len(to_embed), kept_symptom_embeddings=len(kept_positions),
+    )
+    return intervention_add
+
+
+def delete_reviewed_intervention_add(db: Session, intervention_add_id: int) -> None:
+    """
+    Supprime une demande déjà examinée. Approuvée : l'intervention écrite dans
+    l'historique est supprimée avec ses symptômes, actions et diagnostic ; les
+    propositions de solution qui la citaient sont gardées, sans ce lien.
+    Statistiques recalculées ensuite. Une demande en attente se rejette.
+    """
+    intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
+    if intervention_add.status == "pending":
+        raise StateConflictError("Une demande en attente se rejette ; elle ne se supprime pas.")
+    intervention_id = intervention_add.created_intervention_id
+    try:
+        db.delete(intervention_add)
+        db.flush()
+        if intervention_id is not None:
+            intervention = db.get(Intervention, intervention_id)
+            if intervention is not None:
+                _detach_symptoms(db, [row.intervention_symptom_id for row in intervention.symptoms])
+                db.execute(
+                    text("UPDATE proposition_solution SET intervention_id = NULL WHERE intervention_id = :i"),
+                    {"i": intervention_id},
+                )
+                for row in db.query(Diagnosis).filter(Diagnosis.intervention_id == intervention_id).all():
+                    db.delete(row)
+                db.delete(intervention)  # cascade : symptômes et actions
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    if intervention_id is not None:
+        stats_service.recompute_stats_safely(db)
+    trace(
+        "INTERVENTION_ADD", "Demande d'ajout supprimée par un administrateur",
+        intervention_add_id=intervention_add_id, deleted_intervention_id=intervention_id,
+    )
+
+
+def _approved_intervention(db: Session, intervention_add: InterventionAdd) -> Intervention:
+    if intervention_add.status != "approved" or intervention_add.created_intervention_id is None:
+        raise StateConflictError("Seule une intervention approuvée, déjà écrite dans l'historique, peut être modifiée ici.")
+    intervention = db.get(Intervention, intervention_add.created_intervention_id)
+    if intervention is None:
+        raise ReferenceNotFoundError(f"Intervention {intervention_add.created_intervention_id} introuvable.")
+    return intervention
+
+
+def _detach_symptoms(db: Session, intervention_symptom_ids: list[int]) -> None:
+    """Retire les liens vers des symptômes qui vont disparaître (actions ajoutées ensuite, propositions)."""
+    if not intervention_symptom_ids:
+        return
+    db.query(InterventionAction).filter(InterventionAction.targets_symptom_id.in_(intervention_symptom_ids)).update(
+        {InterventionAction.targets_symptom_id: None}, synchronize_session=False,
+    )
+    db.execute(
+        text("UPDATE proposition_solution SET intervention_symptom_id = NULL WHERE intervention_symptom_id = ANY(:ids)"),
+        {"ids": intervention_symptom_ids},
+    )
+
+
 def _ensure_pending(intervention_add: InterventionAdd) -> None:
     # Une décision est définitive : la revoir écraserait l'historique.
     if intervention_add.status != "pending":
@@ -398,6 +590,28 @@ def _plan_actions(db: Session, content: ReviewedInterventionContent) -> list[Pla
     return planned
 
 
+def _write_device(db: Session, device: PlannedDevice) -> int:
+    """Crée le modèle puis l'appareil s'ils ne sont pas encore en base. Renvoie l'ID de l'appareil."""
+    if device.is_new_model:
+        model_row = DeviceModel(model_name=device.model_name.strip())
+        db.add(model_row)
+        db.flush()
+        device.model_id = model_row.model_id
+    if device.is_new:
+        device_row = Device(
+            device_type=device.device_type,
+            serial_number=device.serial_number,
+            model_id=device.model_id,
+            site_name=device.site_name,
+            address=device.address,
+            status="active",
+        )
+        db.add(device_row)
+        db.flush()
+        device.device_id = device_row.device_id
+    return device.device_id
+
+
 def _normalize_action_text(text: str) -> str:
     return " ".join(text.split()).casefold()
 
@@ -428,25 +642,7 @@ def _write_plan(db: Session, plan: InsertionPlan) -> WrittenRows:
             planned.action_id = new_action_ids[key]
 
     # 2. device_model puis device : seulement s'ils ne sont pas encore en base.
-    if preview.device.is_new_model:
-        model_row = DeviceModel(model_name=preview.device.model_name.strip())
-        db.add(model_row)
-        db.flush()
-        preview.device.model_id = model_row.model_id
-
-    if preview.device.is_new:
-        device_row = Device(
-            device_type=preview.device.device_type,
-            serial_number=preview.device.serial_number,
-            model_id=preview.device.model_id,
-            site_name=preview.device.site_name,
-            address=preview.device.address,
-            status="active",
-        )
-        db.add(device_row)
-        db.flush()
-        preview.device.device_id = device_row.device_id
-        preview.intervention.device_id = device_row.device_id
+    preview.intervention.device_id = _write_device(db, preview.device)
 
     # 3. intervention : la visite.
     intervention = Intervention(**preview.intervention.model_dump())

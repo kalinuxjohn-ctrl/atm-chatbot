@@ -23,6 +23,7 @@ import {
   createFactList,
   createStatusPill,
   createTextBlock,
+  createTwoStepDeleteButton,
   formatDateTime,
   showSectionStatus,
 } from "./administrationWidgets.js";
@@ -57,6 +58,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
   const statusLine = sectionElement.querySelector('[data-section-status="interventions"]');
   const requestList = sectionElement.querySelector('[data-review-list="interventions"]');
   let selectedStatus = "pending";
+  let catalogActions = [];
 
   function createSymptomList(symptoms) {
     const symptomList = createElementWithText("ol", "numbered-list");
@@ -171,6 +173,27 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
     headerBadges.append(createStatusPill(interventionAdd.status));
     header.append(titleBlock, headerBadges);
 
+    if (interventionAdd.status === "approved" && interventionAdd.created_intervention_id) {
+      card.append(
+        header,
+        interventionForm.createApprovedEditor(interventionAdd, {
+          catalogActions,
+          editedBy: reviewerName,
+          onSaved(updated) {
+            const updatedCard = createInterventionAddCard(updated);
+            updatedCard.prepend(createDecisionNotice("Modifications enregistrées : symptômes réindexés si leur texte a changé, statistiques recalculées."));
+            card.replaceWith(updatedCard);
+          },
+          onDeleted() {
+            card.remove();
+            showSectionStatus(statusLine, `Intervention n° ${interventionAdd.created_intervention_id} supprimée de la base.`);
+          },
+        }),
+        createDecisionFacts(interventionAdd),
+      );
+      return card;
+    }
+
     card.append(
       header,
       createFactList([
@@ -207,15 +230,33 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
     if (interventionAdd.status === "pending") {
       card.append(createInsertionPreviewDisclosure(interventionAdd), createInterventionAddDecisionForm(interventionAdd, card));
     } else {
-      card.append(
-        createFactList([
-          ["Décision", `${STATUS_LABELS[interventionAdd.status]} par ${interventionAdd.reviewed_by ?? "?"} · ${formatDateTime(interventionAdd.reviewed_at)}`],
-          ["Commentaire", interventionAdd.admin_comment],
-          ["Intervention créée", interventionAdd.created_intervention_id ? `n° ${interventionAdd.created_intervention_id}` : null],
-        ]),
-      );
+      const deleteBar = createElementWithText("div", "form-actions");
+      const deleteButton = createTwoStepDeleteButton(async (button) => {
+        button.disabled = true;
+        try {
+          await interventionAddApi.remove(interventionAdd.intervention_add_id);
+          card.remove();
+          showSectionStatus(statusLine, `Demande n° ${interventionAdd.intervention_add_id} supprimée.`);
+        } catch (error) {
+          button.disabled = false;
+          showSectionStatus(statusLine, error.message, { isError: true });
+        }
+      });
+      deleteBar.append(deleteButton);
+      card.append(createDecisionFacts(interventionAdd), deleteBar);
     }
     return card;
+  }
+
+  function createDecisionFacts(interventionAdd) {
+    return createFactList([
+      ["Décision", `${STATUS_LABELS[interventionAdd.status]} par ${interventionAdd.reviewed_by ?? "?"} · ${formatDateTime(interventionAdd.reviewed_at)}`],
+      ["Commentaire", interventionAdd.admin_comment],
+      ["Intervention créée", interventionAdd.created_intervention_id ? `n° ${interventionAdd.created_intervention_id}` : null],
+      ["Dernière modification", interventionAdd.last_edited_at && interventionAdd.status === "approved"
+        ? `${interventionAdd.last_edited_by ?? "?"} · ${formatDateTime(interventionAdd.last_edited_at)}`
+        : null],
+    ]);
   }
 
   function createInterventionAddDecisionForm(interventionAdd, card) {
@@ -281,7 +322,8 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
     async load() {
       let catalogError = null;
       try {
-        interventionForm.setCatalogActions(await actionCatalogApi.list());
+        catalogActions = await actionCatalogApi.list();
+        interventionForm.setCatalogActions(catalogActions);
       } catch (error) {
         catalogError = error;
       }
@@ -291,6 +333,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
       }
     },
     setCatalogActions(actions) {
+      catalogActions = actions;
       interventionForm.setCatalogActions(actions);
     },
     refreshPendingCount,

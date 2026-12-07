@@ -1195,3 +1195,53 @@
 .administration-section input[type="checkbox"] {
   accent-color: #23843f;
 }
+
+/* ---------- Interventions approuvées : mêmes champs blancs, lecture seule ----------
+   Les champs restent blancs et lisibles (pas grisés) tant qu'on n'a pas cliqué sur « Modifier ». */
+.admin-intervention-editor {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-intervention-editor.is-readonly :is(input, textarea, select):is(:disabled, [readonly]) {
+  opacity: 1;
+  color: var(--color-text);
+  -webkit-text-fill-color: var(--color-text);
+  cursor: default;
+}
+
+:root:not([data-theme="dark"]) .admin-intervention-editor.is-readonly :is(input:not([type="checkbox"]), textarea, select) {
+  background: #ffffff;
+}
+
+.admin-intervention-editor.is-readonly :is([data-admin-add-symptom], [data-admin-add-action], .admin-intervention-row > button) {
+  display: none;
+}
+
+.admin-intervention-editor.is-readonly :is(input, textarea)::placeholder {
+  color: transparent;
+}
+
+.admin-intervention-view-actions {
+  justify-content: flex-end;
+}
+
+/* Étoile après le titre du champ obligatoire. */
+.form-field-title .required-mark {
+  margin-right: 0;
+  margin-left: 3px;
+}
+
+/* Onglets En attente / Approuvées / Rejetées : icône devant le libellé. */
+.segmented-control button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.segmented-control button .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--status-tint);
+}
