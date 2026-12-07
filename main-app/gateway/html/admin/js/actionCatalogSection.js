@@ -2,7 +2,7 @@ import { createElementWithText } from "/shared/js/domHelpers.js";
 import { actionCatalogApi } from "./atmChatbotAdminApi.js";
 import { showSectionStatus } from "./administrationWidgets.js";
 
-export function connectActionCatalogSection(section, onActionsChanged) {
+export function connectActionCatalogSection(section) {
   const form = section.querySelector("[data-action-catalog-form]");
   const actionInput = form.elements.canonical_text;
   const deviceTypeInput = form.elements.device_type;
@@ -50,7 +50,6 @@ export function connectActionCatalogSection(section, onActionsChanged) {
     showSectionStatus(statusLine, "Chargement du catalogue…");
     try {
       actions = await actionCatalogApi.list();
-      onActionsChanged(actions);
       renderActions();
       showSectionStatus(statusLine, `${actions.length} action${actions.length === 1 ? "" : "s"} au catalogue. Les actions communes apparaissent dans les deux listes.`);
     } catch (error) {
@@ -74,7 +73,6 @@ export function connectActionCatalogSection(section, onActionsChanged) {
       actions = [...actions, action].sort((first, second) =>
         first.canonical_text.localeCompare(second.canonical_text, "fr", { sensitivity: "base" }),
       );
-      onActionsChanged(actions);
       renderActions();
       form.reset();
       showSectionStatus(statusLine, `« ${action.canonical_text} » ajoutée au catalogue.`);

@@ -1135,3 +1135,63 @@
 :root[data-theme="dark"] .proposal-card .decision-form h4 {
   color: #7fb2e8;
 }
+
+/* ---------- Formulaires : champs blancs sur fond beige ----------
+   Le fond des formulaires reprend la couleur de la page (plateau beige) ;
+   seuls les champs à remplir (ou remplis) sont blancs, pour voir d'un coup
+   d'œil où écrire. Thème sombre : inchangé. */
+:root:not([data-theme="dark"]) .administration-section :is(.admin-intervention-form, .account-creation-form, .record-form, .action-catalog-panel, .device-model-panel) {
+  background: #f2ebe1;
+  backdrop-filter: none;
+}
+
+:root:not([data-theme="dark"]) .admin-intervention-row {
+  background: #e9dfd2;
+}
+
+:root:not([data-theme="dark"]) .administration-section :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  background: #ffffff;
+}
+
+.administration-section :is(input, textarea)::placeholder {
+  color: #9aa0a6;
+  font-style: italic;
+  opacity: 1;
+}
+
+/* Étoile rouge devant le titre d'un champ obligatoire. */
+.required-mark {
+  margin-right: 4px;
+  color: #d92d20;
+  font-weight: 800;
+}
+
+:root[data-theme="dark"] .required-mark {
+  color: #f87171;
+}
+
+/* Boutons d'ajout en vert ; boutons de suppression en rouge (.button-danger). */
+.button-add {
+  background: linear-gradient(180deg, #3fae5f 0%, #23843f 100%);
+  border-color: rgb(15 80 35 / 30%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 4px rgb(20 110 45 / 28%);
+  color: #ffffff;
+}
+
+.button-add:hover:not(:disabled, [aria-busy="true"]) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 5px 10px rgb(20 110 45 / 30%);
+}
+
+.button-add[aria-busy="true"]::after,
+.button-danger[aria-busy="true"]::after {
+  border-color: #ffffff #ffffff transparent transparent;
+}
+
+.button-danger.is-confirming {
+  background: linear-gradient(180deg, #b42318 0%, #8f1a12 100%);
+}
+
+/* Cases à cocher en vert. */
+.administration-section input[type="checkbox"] {
+  accent-color: #23843f;
+}

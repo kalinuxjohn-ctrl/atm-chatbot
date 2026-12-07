@@ -37,7 +37,7 @@
                 <h2 id="comptes-title">Comptes</h2>
                 <p>Créez les accès, changez les rôles, désactivez un compte : ses sessions sont coupées aussitôt.</p>
               </div>
-              <button class="button" type="button" data-account-creation-toggle><span data-icon="userPlus"></span>Nouveau compte</button>
+              <button class="button button-add" type="button" data-account-creation-toggle><span data-icon="userPlus"></span>Nouveau compte</button>
             </header>
             <p class="form-error" data-accounts-error role="alert" hidden></p>
 
@@ -70,7 +70,7 @@
               <p class="form-error" data-creation-error role="alert" hidden></p>
               <div class="form-actions">
                 <button class="button button-secondary" type="button" data-account-creation-cancel>Annuler</button>
-                <button class="button" type="submit">Créer le compte</button>
+                <button class="button button-add" type="submit">Créer le compte</button>
               </div>
             </form>
             <p class="form-success" data-accounts-success role="status" hidden></p>
@@ -109,30 +109,30 @@
                 <h2 id="interventions-title">Ajouts d'intervention</h2>
                 <p>Validez les demandes des techniciens ou ajoutez directement une intervention d'origine admin pour enrichir la base.</p>
               </div>
-              <button class="button" type="button" data-intervention-create-toggle aria-expanded="false" aria-controls="admin-intervention-form" aria-label="Ajouter une intervention"><span data-icon="plus"></span>Ajouter</button>
+              <button class="button button-add" type="button" data-intervention-create-toggle aria-expanded="false" aria-controls="admin-intervention-form" aria-label="Ajouter une intervention"><span data-icon="plus"></span>Ajouter</button>
             </header>
             <form class="card admin-intervention-form" id="admin-intervention-form" data-admin-intervention-form hidden>
               <div class="card-header"><h3>Ajouter une intervention</h3><span class="badge badge-accent">Origine : admin</span></div>
-              <p class="muted form-hint">Enregistrement direct dans la base, sans demande à approuver. Aucun technicien ni date de visite à renseigner.</p>
+              <p class="muted form-hint">Enregistrement direct dans la base, sans demande à approuver. Aucun technicien ni date de visite à renseigner. Les champs marqués d'une <span class="required-mark" aria-hidden="true">*</span> sont obligatoires.</p>
               <div class="form-grid">
                 <label class="form-field">Type d'appareil
                   <select name="device_type" required><option value="">Choisir…</option><option value="gab">GAB</option><option value="tpe">TPE</option></select>
                 </label>
-                <label class="form-field">Modèle (facultatif)<input name="model_name" maxlength="200"></label>
-                <label class="form-field">Site (facultatif)<input name="site_name" maxlength="200"></label>
-                <label class="form-field">N° de série (facultatif)<input name="serial_number" maxlength="100"></label>
+                <label class="form-field">Modèle (facultatif)<input name="model_name" maxlength="200" placeholder="Définissez le modèle de l'appareil, ex. NCR SelfServ 22"></label>
+                <label class="form-field">Site (facultatif)<input name="site_name" maxlength="200" placeholder="Lieu de l'appareil, ex. Agence Akwa – Douala"></label>
+                <label class="form-field">N° de série (facultatif)<input name="serial_number" maxlength="100" placeholder="Inscrit sur la plaque de l'appareil, ex. SN-4821-0097"></label>
               </div>
               <fieldset class="admin-intervention-group">
                 <legend>Symptômes constatés</legend>
                 <p class="muted form-hint">Un problème par ligne. Vous pouvez ajouter jusqu'à 20 symptômes.</p>
                 <div class="admin-intervention-rows" data-admin-symptoms></div>
-                <button class="button button-secondary" type="button" data-admin-add-symptom><span data-icon="plus"></span>Ajouter un symptôme</button>
+                <button class="button button-add" type="button" data-admin-add-symptom><span data-icon="plus"></span>Ajouter un symptôme</button>
               </fieldset>
               <fieldset class="admin-intervention-group">
                 <legend>Actions et résultats</legend>
-                <p class="muted form-hint">N'indiquez que les actions qui ont réglé le problème (totalement ou en partie) : les essais sans effet ne sont pas enregistrés. Choisissez une action du catalogue pour la rattacher explicitement ; sinon, le rapprochement automatique est utilisé.</p>
+                <p class="muted form-hint">N'indiquez que les actions qui ont réglé le problème (totalement ou en partie) : les essais sans effet ne sont pas enregistrés. </p>
                 <div class="admin-intervention-rows" data-admin-actions></div>
-                <button class="button button-secondary" type="button" data-admin-add-action><span data-icon="plus"></span>Ajouter une action</button>
+                <button class="button button-add" type="button" data-admin-add-action><span data-icon="plus"></span>Ajouter une action</button>
               </fieldset>
               <div class="form-grid">
                 <label class="form-field">État final
@@ -140,9 +140,9 @@
                     <option value="resolved">Résolue</option><option value="partially_resolved">Résolue en partie</option>
                   </select>
                 </label>
-                <label class="form-field">Résumé (facultatif)<textarea name="summary_text" maxlength="2000" rows="3"></textarea></label>
-                <label class="form-field">Diagnostic (facultatif)<textarea name="diagnosis" maxlength="2000" rows="3"></textarea></label>
-                <label class="form-field">Composant en cause (facultatif)<input name="root_cause_component_text" maxlength="200"></label>
+                <label class="form-field">Résumé (facultatif)<textarea name="summary_text" maxlength="2000" rows="3" placeholder="Décrivez l'intervention en une ou deux phrases, ex. Carte bloquée dans le lecteur, lecteur nettoyé puis redémarré."></textarea></label>
+                <label class="form-field">Diagnostic (facultatif)<textarea name="diagnosis" maxlength="2000" rows="3" placeholder="Cause identifiée du problème, ex. Capteur d'entrée du lecteur de carte encrassé."></textarea></label>
+                <label class="form-field">Composant en cause (facultatif)<input name="root_cause_component_text" maxlength="200" placeholder="Pièce en cause, ex. Lecteur de carte"></label>
               </div>
               <label class="admin-intervention-checkbox"><input type="checkbox" name="diagnosis_confirmed">Diagnostic confirmé</label>
               <p class="form-error" data-admin-intervention-error role="alert" hidden></p>
@@ -165,7 +165,7 @@
             <header class="administration-section-header">
               <div>
                 <h2 id="actions-title">Catalogue d'actions</h2>
-                <p>Ajoutez des actions à la bibliothèque sans créer d'intervention. Elles pourront ensuite être rattachées explicitement lors d'un ajout d'intervention.</p>
+                <p>Ajoutez des actions à la bibliothèque sans créer d'intervention. Elles sont rapprochées automatiquement des actions saisies lors d'un ajout d'intervention.</p>
               </div>
             </header>
             <section class="card action-catalog-panel" aria-label="Ajouter et rechercher des actions">
@@ -181,7 +181,7 @@
                     <option value="shared">Commun aux GAB et TPE</option>
                   </select>
                 </label>
-                <button class="button" type="submit">Ajouter au catalogue</button>
+                <button class="button button-add" type="submit">Ajouter au catalogue</button>
               </form>
               <label class="search-field">
                 <span data-icon="search"></span>
@@ -237,7 +237,7 @@
                 </label>
                 <p class="form-error device-model-error" data-device-model-error role="alert" hidden></p>
                 <div class="form-actions device-model-actions">
-                  <button class="button" type="submit">Ajouter le modèle</button>
+                  <button class="button button-add" type="submit">Ajouter le modèle</button>
                 </div>
               </form>
               <p class="section-status" data-device-model-status role="status"></p>
@@ -252,7 +252,7 @@
                 <p>Un code apparaît dans le menu « Codes d'erreur connus » de l’ATM-Chatbot s'il a un équipement et une réponse. Sans réponse, il reste trouvable par la recherche.</p>
                 <p>Chaque ajout reçoit un ID entier et crée son fichier dans db/code_erreurs avant l'enregistrement en base. Les modifications et suppressions sont synchronisées avec ce JSON.</p>
               </div>
-              <button class="button" type="button" data-record-add="codes-erreur"><span data-icon="plus"></span>Ajouter un code</button>
+              <button class="button button-add" type="button" data-record-add="codes-erreur"><span data-icon="plus"></span>Ajouter un code</button>
             </header>
             <div class="record-toolbar">
               <label class="search-field">
@@ -270,7 +270,7 @@
                 <h2 id="pannes-frequentes-title">Problèmes usuels</h2>
                 <p>Chaque problème apparaît dans le menu « Problèmes usuels » de son équipement, dans l'ordre indiqué. L’ATM-Chatbot répond avec le texte enregistré, sans IA.</p>
               </div>
-              <button class="button" type="button" data-record-add="pannes-frequentes"><span data-icon="plus"></span>Ajouter un problème</button>
+              <button class="button button-add" type="button" data-record-add="pannes-frequentes"><span data-icon="plus"></span>Ajouter un problème</button>
             </header>
             <div class="record-toolbar">
               <label class="search-field">

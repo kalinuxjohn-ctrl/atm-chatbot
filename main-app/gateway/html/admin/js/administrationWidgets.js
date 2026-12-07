@@ -84,7 +84,7 @@ export function createIconTextButton(iconName, label, { className = "button", on
  */
 export function createTwoStepDeleteButton(onConfirm) {
   const CONFIRMATION_DELAY_MILLISECONDS = 4000;
-  const deleteButton = createIconTextButton("trash", "Supprimer", { className: "button button-secondary button-small button-danger-text" });
+  const deleteButton = createIconTextButton("trash", "Supprimer", { className: "button button-small button-danger" });
   let confirmationTimer = null;
   deleteButton.addEventListener("click", () => {
     if (confirmationTimer === null) {
@@ -193,5 +193,24 @@ export function connectStatusFilter(filterElement, onChange) {
       }
       onChange(statusButton.dataset.status);
     });
+  }
+}
+
+/**
+ * Titre des champs obligatoires précédé d'une étoile rouge : le texte du <label class="form-field">
+ * est placé dans un <span class="form-field-title">, avec l'étoile devant si le champ est requis.
+ */
+export function markRequiredFields(root) {
+  for (const label of root.querySelectorAll("label.form-field")) {
+    const title = label.firstChild;
+    const control = label.querySelector(":scope > :is(input, select, textarea)");
+    if (!control || title?.nodeType !== Node.TEXT_NODE || !title.textContent.trim()) continue;
+    const titleElement = createElementWithText("span", "form-field-title", title.textContent.trim());
+    if (control.required) {
+      const mark = createElementWithText("span", "required-mark", "*");
+      mark.setAttribute("aria-hidden", "true");
+      titleElement.prepend(mark);
+    }
+    title.replaceWith(titleElement);
   }
 }

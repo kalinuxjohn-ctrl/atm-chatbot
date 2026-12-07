@@ -101,7 +101,7 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
     errorMessage.setAttribute("role", "alert");
     errorMessage.hidden = true;
     const actions = createElementWithText("div", "form-actions");
-    const saveButton = createButton(record ? "Enregistrer" : "Ajouter", { type: "submit" });
+    const saveButton = createButton(record ? "Enregistrer" : "Ajouter", { className: record ? "button" : "button button-add", type: "submit" });
     actions.append(createButton("Annuler", { className: "button button-secondary", onClick: onClose }), saveButton);
     recordForm.append(formTitle, fieldGrid, errorMessage, actions);
 

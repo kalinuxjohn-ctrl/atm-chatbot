@@ -20,6 +20,7 @@ import { createInterventionAddsSection } from "./interventionAddsSection.js";
 import { createErrorCodesSection, createUsualProblemsSection } from "./savedRepliesSection.js";
 import { connectDeviceModelsSection } from "./deviceModelsSection.js";
 import { createSolutionProposalsSection } from "./solutionProposalsSection.js";
+import { markRequiredFields } from "./administrationWidgets.js";
 
 const DEFAULT_SECTION_NAME = "propositions";
 
@@ -35,17 +36,18 @@ const currentUser = await currentUserPromise;
 if (currentUser && currentUser.role !== "admin") {
   window.location.replace("/");
 } else if (currentUser?.role === "admin") {
-  document.querySelector("[data-administration-workspace]").hidden = false;
+  const workspace = document.querySelector("[data-administration-workspace]");
+  workspace.hidden = false;
+  // Étoile rouge devant le titre des champs obligatoires, y compris ceux ajoutés plus tard.
+  markRequiredFields(workspace);
+  new MutationObserver(() => markRequiredFields(workspace)).observe(workspace, { childList: true, subtree: true });
   const reviewerName = currentUser?.fullName || currentUser?.username || "Administrateur";
 
   const interventions = createInterventionAddsSection({
     reviewerName,
     showPendingCount: (count) => showSectionCounter("interventions", count, { hideWhenZero: true }),
   });
-  const actions = connectActionCatalogSection(
-    document.querySelector('[data-section="actions"]'),
-    (catalogActions) => interventions.setCatalogActions(catalogActions),
-  );
+  const actions = connectActionCatalogSection(document.querySelector('[data-section="actions"]'));
   const deviceModels = connectDeviceModelsSection(
     document.querySelector('[data-section="modeles-equipement"]'),
   );
