@@ -1,7 +1,6 @@
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { interventionAddApi } from "./atmChatbotAdminApi.js";
-import { createIconTextButton, createTwoStepDeleteButton } from "./administrationWidgets.js";
 
 // Seules les actions qui ont marché sont enregistrées : le chatbot ne s'en sert que pour
 // donner la procédure qui règle le problème (les essais sans effet n'apportent rien).
@@ -33,7 +32,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   let baseContent = null; // contenu d'origine : garde les champs absents du formulaire (dates, ticket…)
   let nextSymptomId = 0;
   let busy = false;
-  let readOnly = false;
 
   function showError(message) {
     errorLine.textContent = message;
@@ -76,11 +74,11 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     const actions = [...actionList.children];
     for (const [index, row] of symptoms.entries()) {
       row.querySelector("legend").textContent = `Symptôme ${index + 1}`;
-      row.querySelector("button").disabled = readOnly || symptoms.length === 1;
+      row.querySelector("button").disabled = symptoms.length === 1;
     }
     for (const [index, row] of actions.entries()) {
       row.querySelector("legend").textContent = `Action ${index + 1}`;
-      row.querySelector("button").disabled = readOnly || actions.length === 1;
+      row.querySelector("button").disabled = actions.length === 1;
       const target = row.querySelector("[data-action-target]");
       const previous = target.value;
       target.replaceChildren(...[
@@ -107,8 +105,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         ? selectedCatalogAction
         : "";
     }
-    addSymptom.disabled = readOnly || symptoms.length >= 20;
-    addAction.disabled = readOnly || actions.length >= 30;
+    addSymptom.disabled = symptoms.length >= 20;
+    addAction.disabled = actions.length >= 30;
   }
 
   function removeButton(row, label) {
@@ -218,20 +216,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     }
   }
 
-  /** Lecture seule : mêmes champs blancs, mais rien n'est modifiable. */
-  function setReadOnly(isReadOnly) {
-    readOnly = isReadOnly;
-    form.classList.toggle("is-readonly", isReadOnly);
-    for (const control of form.querySelectorAll("input, textarea, select")) {
-      if (control.matches("select, input[type='checkbox']")) {
-        control.disabled = isReadOnly;
-      } else {
-        control.readOnly = isReadOnly;
-      }
-    }
-    refreshRows();
-  }
-
   function readDevice(value) {
     const original = baseContent?.device;
     const typed = {
@@ -254,7 +238,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (busy || readOnly || !form.reportValidity()) return;
+    if (busy || !form.reportValidity()) return;
     showError("");
     const value = (name) => form.elements.namedItem(name).value.trim();
     const symptomRows = [...symptomList.children];
@@ -329,7 +313,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   return {
     reset,
     fill,
-    setReadOnly,
     isBusy: () => busy,
     setCatalogActions(actions) {
       catalogActions = actions;
@@ -392,37 +375,19 @@ export function connectAdminInterventionForm(section, onCreated) {
   return {
     setCatalogActions: editor.setCatalogActions,
     /**
-     * Intervention approuvée affichée dans les mêmes champs blancs, en lecture seule,
-     * avec « Modifier » (enregistre, l'embedding n'est recalculé que si un symptôme change)
-     * et « Supprimer » (retire l'intervention de la base).
+     * Formulaire de modification d'une intervention approuvée, ouvert par « Modifier ».
+     * L'embedding n'est recalculé que pour un symptôme dont le texte change.
      */
-    createApprovedEditor(interventionAdd, { catalogActions, editedBy, onSaved, onDeleted }) {
+    createApprovedEditor(interventionAdd, { catalogActions, editedBy, onSaved, onCancel }) {
       const editorForm = template.cloneNode(true);
       editorForm.removeAttribute("id");
       editorForm.hidden = false;
       editorForm.classList.remove("card");
       editorForm.classList.add("admin-intervention-editor");
-      editorForm.querySelector(".card-header")?.remove();
-      editorForm.querySelector(".form-hint")?.remove();
-
-      const formActions = editorForm.querySelector(".form-actions");
-      const viewActions = createElementWithText("div", "form-actions admin-intervention-view-actions");
-      const modifyButton = createIconTextButton("edit", "Modifier", { className: "button button-secondary" });
-      const deleteButton = createTwoStepDeleteButton(async (button) => {
-        button.disabled = true;
-        try {
-          await interventionAddApi.remove(interventionAdd.intervention_add_id);
-          onDeleted();
-        } catch (error) {
-          button.disabled = false;
-          const errorLine = editorForm.querySelector("[data-admin-intervention-error]");
-          errorLine.textContent = error.message;
-          errorLine.hidden = false;
-        }
-      });
-      deleteButton.classList.remove("button-small");
-      viewActions.append(deleteButton, modifyButton);
-      formActions.before(viewActions);
+      editorForm.querySelector(".card-header h3").textContent = "Modifier l'intervention";
+      editorForm.querySelector(".card-header .badge")?.remove();
+      editorForm.querySelector(".form-hint").textContent =
+        "Les symptômes dont le texte change sont réindexés ; les statistiques sont recalculées après l'enregistrement.";
       editorForm.querySelector("[data-admin-intervention-submit]").textContent = "Enregistrer les modifications";
 
       const approvedEditor = createInterventionEditor(editorForm, {
@@ -434,21 +399,7 @@ export function connectAdminInterventionForm(section, onCreated) {
       });
       approvedEditor.setCatalogActions(catalogActions);
       approvedEditor.fill(interventionAdd.content);
-
-      function showView() {
-        approvedEditor.fill(interventionAdd.content);
-        approvedEditor.setReadOnly(true);
-        viewActions.hidden = false;
-        formActions.hidden = true;
-      }
-      modifyButton.addEventListener("click", () => {
-        approvedEditor.setReadOnly(false);
-        viewActions.hidden = true;
-        formActions.hidden = false;
-        editorForm.querySelector("textarea")?.focus();
-      });
-      editorForm.addEventListener("editor-cancel", showView);
-      showView();
+      editorForm.addEventListener("editor-cancel", onCancel);
       return editorForm;
     },
   };

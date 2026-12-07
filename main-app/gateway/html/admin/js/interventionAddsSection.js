@@ -22,6 +22,7 @@ import {
   createEmptyListMessage,
   createFactList,
   createStatusPill,
+  createIconTextButton,
   createTextBlock,
   createTwoStepDeleteButton,
   formatDateTime,
@@ -173,27 +174,6 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
     headerBadges.append(createStatusPill(interventionAdd.status));
     header.append(titleBlock, headerBadges);
 
-    if (interventionAdd.status === "approved" && interventionAdd.created_intervention_id) {
-      card.append(
-        header,
-        interventionForm.createApprovedEditor(interventionAdd, {
-          catalogActions,
-          editedBy: reviewerName,
-          onSaved(updated) {
-            const updatedCard = createInterventionAddCard(updated);
-            updatedCard.prepend(createDecisionNotice("Modifications enregistrées : symptômes réindexés si leur texte a changé, statistiques recalculées."));
-            card.replaceWith(updatedCard);
-          },
-          onDeleted() {
-            card.remove();
-            showSectionStatus(statusLine, `Intervention n° ${interventionAdd.created_intervention_id} supprimée de la base.`);
-          },
-        }),
-        createDecisionFacts(interventionAdd),
-      );
-      return card;
-    }
-
     card.append(
       header,
       createFactList([
@@ -230,20 +210,48 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
     if (interventionAdd.status === "pending") {
       card.append(createInsertionPreviewDisclosure(interventionAdd), createInterventionAddDecisionForm(interventionAdd, card));
     } else {
-      const deleteBar = createElementWithText("div", "form-actions");
+      const actionBar = createElementWithText("div", "form-actions");
       const deleteButton = createTwoStepDeleteButton(async (button) => {
         button.disabled = true;
         try {
           await interventionAddApi.remove(interventionAdd.intervention_add_id);
           card.remove();
-          showSectionStatus(statusLine, `Demande n° ${interventionAdd.intervention_add_id} supprimée.`);
+          showSectionStatus(statusLine, interventionAdd.created_intervention_id
+            ? `Intervention n° ${interventionAdd.created_intervention_id} supprimée de la base.`
+            : `Demande n° ${interventionAdd.intervention_add_id} supprimée.`);
         } catch (error) {
           button.disabled = false;
           showSectionStatus(statusLine, error.message, { isError: true });
         }
       });
-      deleteBar.append(deleteButton);
-      card.append(createDecisionFacts(interventionAdd), deleteBar);
+      deleteButton.classList.remove("button-small");
+      actionBar.append(deleteButton);
+      if (interventionAdd.status === "approved" && interventionAdd.created_intervention_id) {
+        // « Modifier » remplace l'affichage par le formulaire ; « Annuler » le remet.
+        const modifyButton = createIconTextButton("edit", "Modifier", { className: "button button-secondary" });
+        modifyButton.addEventListener("click", () => {
+          const shown = [...card.children].filter((child) => child !== header);
+          shown.forEach((child) => { child.hidden = true; });
+          const editorForm = interventionForm.createApprovedEditor(interventionAdd, {
+            catalogActions,
+            editedBy: reviewerName,
+            onSaved(updated) {
+              const updatedCard = createInterventionAddCard(updated);
+              updatedCard.prepend(createDecisionNotice("Modifications enregistrées : symptômes réindexés si leur texte a changé, statistiques recalculées."));
+              card.replaceWith(updatedCard);
+            },
+            onCancel() {
+              editorForm.remove();
+              shown.forEach((child) => { child.hidden = false; });
+              modifyButton.focus();
+            },
+          });
+          card.append(editorForm);
+          editorForm.querySelector("textarea")?.focus();
+        });
+        actionBar.append(modifyButton);
+      }
+      card.append(createDecisionFacts(interventionAdd), actionBar);
     }
     return card;
   }

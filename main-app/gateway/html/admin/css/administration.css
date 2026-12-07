@@ -1196,34 +1196,10 @@
   accent-color: #23843f;
 }
 
-/* ---------- Interventions approuvées : mêmes champs blancs, lecture seule ----------
-   Les champs restent blancs et lisibles (pas grisés) tant qu'on n'a pas cliqué sur « Modifier ». */
+/* Formulaire « Modifier » d'une intervention approuvée, ouvert dans sa carte. */
 .admin-intervention-editor {
   display: grid;
   gap: 14px;
-}
-
-.admin-intervention-editor.is-readonly :is(input, textarea, select):is(:disabled, [readonly]) {
-  opacity: 1;
-  color: var(--color-text);
-  -webkit-text-fill-color: var(--color-text);
-  cursor: default;
-}
-
-:root:not([data-theme="dark"]) .admin-intervention-editor.is-readonly :is(input:not([type="checkbox"]), textarea, select) {
-  background: #ffffff;
-}
-
-.admin-intervention-editor.is-readonly :is([data-admin-add-symptom], [data-admin-add-action], .admin-intervention-row > button) {
-  display: none;
-}
-
-.admin-intervention-editor.is-readonly :is(input, textarea)::placeholder {
-  color: transparent;
-}
-
-.admin-intervention-view-actions {
-  justify-content: flex-end;
 }
 
 /* Étoile après le titre du champ obligatoire. */
