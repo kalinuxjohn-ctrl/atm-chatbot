@@ -664,6 +664,8 @@ def _summarize_cases(
         "1. Tri. Pour chaque cas candidat, vérifie s'il correspond vraiment au problème du technicien "
         "(même composant ou même partie de l'appareil, mêmes circonstances). Un même type d'appareil, une "
         "panne générique ou une action générique comme un reset ne suffisent pas. "
+        "Si le technicien ne précise pas le composant (ex. « trop de rejets » sans dire de quoi), n'écarte pas "
+        "un cas qui décrit le même symptôme sur un composant précis : garde-le et nomme ce composant dans ta réponse. "
         "Commence OBLIGATOIREMENT ta réponse par une seule ligne, invisible pour le technicien : "
         "<tri>{\"retenus\": [numéros des cas retenus], \"ecartes\": [{\"cas\": numéro, \"raison\": \"une phrase\"}]}</tri> "
         "(JSON valide, numéros de la liste fournie). Ensuite, écris la réponse au technicien avec les seuls "
