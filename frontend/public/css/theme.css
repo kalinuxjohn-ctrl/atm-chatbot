@@ -4067,3 +4067,120 @@ body:has(.error-code-dialog[open]) {
     height: 36px;
   }
 }
+
+/* ---------- Thème « Sauge · Verre » (<html data-theme="sauge">) ----------
+   Reprise de l'interface Intelligentsia SOC, synchronisée avec la main app (main-app/.../shared/css/base.css) :
+   vert sauge, verre dépoli sur une photographie de forêt voilée de clair, boutons plats.
+   Placé en fin de fichier pour passer après les règles du mode clair. */
+:root[data-theme="sauge"],
+:root[data-theme="sauge"] .atm-chatbot-page {
+  color-scheme: light;
+  --font: "DM Sans", "Segoe UI", Arial, sans-serif;
+  --background-veil-rgb: 244 247 242;
+  --bg: #f4f7f2;
+  --frame: rgba(252, 253, 250, 0.72);
+  --frame-border: rgba(255, 255, 255, 0.78);
+  --bg-raised: #fcfdfa;
+  --surface: #fcfdfa;
+  --surface-2: #eef3ed;
+  --border: #dce5da;
+  --border-strong: #cbd9c9;
+  --soft-fill: rgba(70, 101, 79, 0.06);
+  --soft-fill-hover: rgba(70, 101, 79, 0.12);
+  --glass: rgba(252, 253, 250, 0.85);
+  --panel: rgba(252, 253, 250, 0.88);
+  --card-glow: rgba(20, 44, 36, 0.04);
+  --text: #303b33;
+  --text-soft: #4b5c50;
+  --text-muted: #46574b;
+  --text-faint: #5b6b60;
+  --accent-text: #36533e;
+  --teal: #46654f;
+  --teal-strong: #46654f;
+  --accent-fill: rgba(70, 101, 79, 0.1);
+  --accent-border: rgba(70, 101, 79, 0.3);
+  --gradient: linear-gradient(145deg, #55745f, #46654f);
+  --on-accent: #ffffff;
+  --gradient-text: linear-gradient(90deg, #303b33, #4b5c50);
+  --title-gradient: linear-gradient(90deg, #303b33, #4b5c50);
+  --glow: 0 5px 16px rgba(85, 116, 95, 0.16);
+  --user-bubble-bg: #fcfdfa;
+  --user-bubble-border: #dce5da;
+  --user-bubble-text: #303b33;
+  --amber: #765a22;
+  --amber-fill: #fbf0d8;
+  --amber-border: #eeddb2;
+  --red: #a43157;
+  --red-fill: #f9dfe6;
+  --red-border: #efc4d0;
+  --green: #276e5c;
+  --green-fill: #e0f1eb;
+  --green-border: #c6e4da;
+  --shadow-card: 0 8px 28px rgba(20, 44, 36, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-pop: 0 14px 40px rgba(36, 59, 44, 0.2);
+  --backdrop: rgba(32, 56, 43, 0.4);
+  --blob-1: transparent;
+  --blob-2: transparent;
+  --blob-3: transparent;
+  --conversation-user-fill: #46654f;
+  --conversation-user-border: #36533e;
+  --conversation-user-text: #ffffff;
+  --conversation-assistant-fill: #eef3ed;
+  --conversation-assistant-border: #dce5da;
+  --conversation-assistant-text: #303b33;
+  --dropdown-background: rgba(252, 253, 250, 0.97);
+  --dropdown-text: #303b33;
+  --dropdown-border: #d5dfd4;
+  --dropdown-hover: #e2ebe1;
+  --app-background: linear-gradient(rgba(244, 247, 242, 0.44), rgba(244, 247, 242, 0.44)), url("../assets/images/fond-foret-sauge.jpg") center / cover no-repeat fixed;
+}
+/* Intégré dans la main app : la photographie est déjà derrière le cadre. */
+:root[data-theme="sauge"][data-embedded] .atm-chatbot-page,
+:root[data-theme="sauge"][data-embedded] .app-frame { background: transparent; }
+:root[data-theme="sauge"] .atm-chatbot-page .app-frame { background: rgba(252, 253, 250, 0.35); border-color: rgba(255, 255, 255, 0.78); }
+:root[data-theme="sauge"] .atm-chatbot-page :is(.workspace, .context-panel) {
+  background: rgba(252, 253, 250, 0.85);
+  border-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+}
+:root[data-theme="sauge"] .atm-chatbot-page .workspace-header { background: transparent; border-color: var(--border); }
+:root[data-theme="sauge"] .atm-chatbot-page .composer-shell,
+:root[data-theme="sauge"] .atm-chatbot-page .message-composer { background: #ffffff; }
+:root[data-theme="sauge"] .atm-chatbot-page .chat-card::before,
+:root[data-theme="sauge"] .atm-chatbot-page .chat-card::after { display: none; }
+:root[data-theme="sauge"] .atm-chatbot-page :is(.send-button, .composer-voice-button, .mic-button) { box-shadow: none; }
+:root[data-theme="sauge"] select option { background: #fcfdfa; color: var(--dropdown-text); }
+:root[data-theme="sauge"] ::selection { background: rgba(111, 144, 118, 0.3); color: #303b33; }
+
+/* Boutons ronds de la saisie, thème Sauge : icônes au trait (déjà dans le HTML) au lieu des images illustrées.
+   Deux identifiants de plus que les règles d'images ci-dessus, pour passer devant elles. */
+:root[data-theme="sauge"] #message-form#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button#send-button) {
+  display: inline-grid;
+  place-items: center;
+  background-image: none;
+  background-color: #ffffff;
+  border: 1px solid #d5dfd4;
+  box-shadow: none;
+  color: #46654f;
+}
+:root[data-theme="sauge"] #message-form#message-form #send-button#send-button {
+  background-color: #46654f;
+  border-color: #46654f;
+  color: #ffffff;
+}
+:root[data-theme="sauge"] #message-form#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button#send-button) > [data-icon] {
+  display: inline-grid;
+  place-items: center;
+  color: inherit;
+}
+:root[data-theme="sauge"] #message-form#message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button):hover:not(:disabled) {
+  background-color: #f0f5ef;
+  box-shadow: none;
+  transform: none;
+}
+:root[data-theme="sauge"] #message-form#message-form #send-button#send-button:hover:not(:disabled) { background-color: #36533e; }
+:root[data-theme="sauge"] #message-form :is(.device-trigger, .suggestion-trigger) {
+  background: #ffffff;
+  border: 1px solid #d5dfd4;
+  box-shadow: none;
+}

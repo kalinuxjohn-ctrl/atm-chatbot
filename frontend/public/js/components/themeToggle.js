@@ -1,5 +1,5 @@
 /**
- * Sélecteur clair / sombre / GAB, dans les paramètres du chat ou l'en-tête
+ * Sélecteur clair / sombre / GAB / Sauge, dans les paramètres du chat ou l'en-tête
  * des autres pages autonomes.
  *
  * Le thème est porté par <html data-theme="dark"> (absent = clair, le
@@ -17,13 +17,16 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   gab:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 5h10v6H7zM7 15h4M7 18h4M15 15h2M15 18h2"/></svg>',
+  // Feuille (lucide « leaf ») : thème Sauge · Verre, repris de l'interface Intelligentsia SOC.
+  sauge:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
 };
-const LABELS = { light: "Mode clair", dark: "Mode sombre", gab: "GAB · Marron & Crème" };
+const LABELS = { light: "Mode clair", dark: "Mode sombre", gab: "GAB · Marron & Crème", sauge: "Sauge · Verre" };
 
 const currentTheme = () => document.documentElement.dataset.theme || "light";
 
 function applyTheme(theme) {
-  if (theme === "dark" || theme === "gab") document.documentElement.dataset.theme = theme;
+  if (theme === "dark" || theme === "gab" || theme === "sauge") document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
   try {
     localStorage.setItem(STORAGE_KEYS.theme, theme);

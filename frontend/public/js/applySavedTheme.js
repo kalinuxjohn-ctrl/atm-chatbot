@@ -6,7 +6,7 @@
  */
 try {
   const savedTheme = localStorage.getItem("atm-chatbot.theme");
-  if (savedTheme === "dark" || savedTheme === "gab") {
+  if (savedTheme === "dark" || savedTheme === "gab" || savedTheme === "sauge") {
     document.documentElement.dataset.theme = savedTheme;
   }
 } catch (storageError) {

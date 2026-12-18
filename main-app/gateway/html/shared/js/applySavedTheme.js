@@ -19,6 +19,6 @@
   };
   const savedTheme = readSavedTheme();
   const systemPrefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const theme = ["dark", "light", "gab"].includes(savedTheme) ? savedTheme : systemPrefersDark ? "dark" : "light";
+  const theme = ["dark", "light", "gab", "sauge"].includes(savedTheme) ? savedTheme : systemPrefersDark ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
 })();

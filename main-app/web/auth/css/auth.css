@@ -181,3 +181,10 @@
     width: min(440px, 100%);
   }
 }
+
+/* Thème « Sauge · Verre » (repris de l'interface Intelligentsia SOC) : carte de verre clair. */
+:root[data-theme="sauge"] .login-page .authentication-card {
+  background: rgb(252 253 250 / 80%);
+  border-color: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(18px);
+}

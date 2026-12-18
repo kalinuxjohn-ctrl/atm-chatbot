@@ -2403,3 +2403,178 @@ html.is-app-loaded::after {
     animation: none;
   }
 }
+
+/* ---------- Thème « Sauge · Verre » (<html data-theme="sauge">) ----------
+   Reprise de l'interface Intelligentsia SOC : vert sauge, surfaces de verre dépoli posées sur une
+   photographie de forêt (shared/images/fond-foret-sauge.jpg) voilée de clair, boutons plats, icônes
+   au trait (connectedPageShell.js), barre latérale collée au bord gauche, lien ouvert en vert plein.
+   Placé en fin de fichier : il remplace aussi les jetons des boutons en relief définis plus haut.
+   Pour retirer le thème : supprimer ce bloc, sa ligne dans appSettings.js et les listes « sauge » des scripts de thème. */
+:root[data-theme="sauge"] {
+  color-scheme: light;
+  --font-family: "DM Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --color-page-background: #f4f7f2;
+  --color-surface: #fcfdfa;
+  --color-surface-glass: rgb(252 253 250 / 85%);
+  --color-content-glass: rgb(252 253 250 / 88%);
+  --color-navigation-glass: rgb(252 253 250 / 85%);
+  --sidebar-background: linear-gradient(rgb(237 242 235 / 85%), rgb(237 242 235 / 85%));
+  --sidebar-logout-color: #a43157;
+  --color-surface-muted: #eef3ed;
+  --color-surface-hover: rgb(220 232 221 / 85%);
+  --color-text: #303b33;
+  --color-text-soft: #4b5c50;
+  --color-text-muted: #46574b;
+  --color-border: #dce5da;
+  --color-border-strong: #cbd9c9;
+  --color-accent: #46654f;
+  --color-accent-strong: #36533e;
+  --color-accent-fill: rgb(70 101 79 / 10%);
+  --color-accent-border: rgb(70 101 79 / 30%);
+  --color-accent-text: #ffffff;
+  --gradient-accent: linear-gradient(145deg, #55745f, #46654f);
+  --glow-accent: 0 5px 16px rgb(85 116 95 / 16%);
+  --color-danger: #a43157;
+  --color-danger-fill: #f9dfe6;
+  --color-danger-border: #efc4d0;
+  --color-success: #276e5c;
+  --color-warning: #765a22;
+  --color-warning-fill: #fbf0d8;
+  --color-warning-border: #eeddb2;
+  --color-own-message: #fcfdfa;
+  --color-own-message-border: #dce5da;
+  --radius-small: 9px;
+  --radius: 14px;
+  --radius-large: 14px;
+  --shadow-card: 0 8px 28px rgb(20 44 36 / 13%), inset 0 1px 0 rgb(255 255 255 / 75%);
+  --shadow-pop: 0 14px 40px rgb(36 59 44 / 20%);
+  --sidebar-width: 244px;
+  --sidebar-item-height: 44px;
+  --sidebar-item-gap: 4px;
+  --sidebar-label-size: 0.93rem;
+  --sidebar-option-icon-size: 18px;
+  --page-background-image: linear-gradient(rgb(244 247 242 / 44%), rgb(244 247 242 / 44%)), url("/shared/images/fond-foret-sauge.jpg");
+  --raised-light: rgb(255 255 255 / 85%);
+  --raised-light-hover: #f0f5ef;
+  --raised-border: #d5dfd4;
+  --raised-shadow: none;
+  --raised-shadow-hover: none;
+  --raised-shadow-pressed: inset 0 1px 2px rgb(36 59 44 / 15%);
+  --raised-focus-ring: 0 0 0 2px #fcfdfa, 0 0 0 4px #46654f;
+  --dropdown-background: rgb(252 253 250 / 97%);
+  --dropdown-text: #303b33;
+  --dropdown-border: #d5dfd4;
+  --dropdown-hover: #e2ebe1;
+}
+
+/* Icônes : au trait dans ce thème, illustrées dans les autres. */
+.icon-line { display: none; }
+:root[data-theme="sauge"] .icon-picture { display: none; }
+:root[data-theme="sauge"] .icon-line { display: block; }
+:root[data-theme="sauge"] .app-sidebar .icon-line {
+  width: var(--sidebar-option-icon-size);
+  height: var(--sidebar-option-icon-size);
+  stroke-width: 1.9;
+}
+
+/* Boutons plats : vert plein pour l'action principale, verre blanc pour les autres. */
+:root[data-theme="sauge"] :is(.button, .icon-button) { box-shadow: none; }
+:root[data-theme="sauge"] .button:hover:not(:disabled, [aria-busy="true"]) { box-shadow: none; transform: none; filter: brightness(0.94); }
+:root[data-theme="sauge"] :is(.button-secondary, .icon-button):hover:not(:disabled) { transform: none; }
+:root[data-theme="sauge"] .button-danger { background: #fbe7ec; border-color: #efc4d0; color: #a43157; }
+:root[data-theme="sauge"] :is(.card, .page-heading, .home-hero) {
+  border-color: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(18px);
+}
+
+/* Barre latérale : verre clair sur la même photographie, sur toute la hauteur, comme le SOC. */
+:root[data-theme="sauge"] .app-sidebar::before {
+  background-image: var(--sidebar-background), url("/shared/images/fond-foret-sauge.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  backdrop-filter: blur(3px);
+}
+:root[data-theme="sauge"] .app-sidebar-section-title {
+  color: var(--color-text-muted);
+  font-size: 0.73rem;
+  letter-spacing: 0.09em;
+}
+:root[data-theme="sauge"] .app-sidebar-brand-logo {
+  background: linear-gradient(145deg, #829b83, #55745f);
+  box-shadow: 0 5px 16px rgb(85 116 95 / 16%);
+  color: #ffffff;
+}
+
+@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
+
+  :root[data-theme="sauge"] .app-sidebar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    padding-top: 28px;
+    border: 0;
+    border-right: 2px solid rgb(255 255 255 / 40%);
+    border-radius: 0;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%), 8px 0 24px rgb(20 32 25 / 10%);
+  }
+
+  :root[data-theme="sauge"] .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) + :is(.app-navigation-link, .app-chatbot-menu) {
+    margin-top: 0;
+  }
+
+  /* Liens plats ; survol vert pâle ; page ouverte en vert plein avec un liseré clair à gauche. */
+  :root[data-theme="sauge"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button) {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--color-text);
+    font-weight: 500;
+    backdrop-filter: none;
+    transform: none;
+  }
+  :root[data-theme="sauge"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button):hover {
+    background: rgb(220 232 221 / 85%);
+    box-shadow: none;
+    transform: none;
+  }
+  :root[data-theme="sauge"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current, .app-chatbot-action[aria-current="page"]) {
+    background: #426514;
+    border-color: transparent;
+    box-shadow: inset 3px 0 #b1d482;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  :root[data-theme="sauge"] .app-sidebar .app-chatbot-subnavigation { border-left-color: #b1d482; }
+  :root[data-theme="sauge"] .app-sidebar .app-sidebar-footer { border-color: rgb(48 59 51 / 20%); }
+  :root[data-theme="sauge"] .app-sidebar .app-sidebar-footer .app-sidebar-logout { color: var(--sidebar-logout-color); }
+}
+
+/* Téléphone et paysage compact : la barre de navigation reste opaque et lisible. */
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
+  :root[data-theme="sauge"] .app-navigation { background: #fcfdfa; border-color: var(--color-border); }
+  :root[data-theme="sauge"] body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
+    background: #426514;
+    color: #ffffff;
+  }
+  :root[data-theme="sauge"] body.has-app-sidebar .app-sidebar .app-chatbot-subnavigation { border-left-color: #b1d482; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme="sauge"] { --color-surface-glass: #fcfdfa; --color-content-glass: #fcfdfa; }
+  :root[data-theme="sauge"] .app-sidebar::before { background: #edf2eb; }
+}
+
+/* Accueil, thème Sauge : icône au trait sur une pastille teintée, comme les cartes du SOC. */
+:root[data-theme="sauge"] .feature-link-icon-illustration {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #e0f1eb;
+  color: #276e5c;
+}
+:root[data-theme="sauge"] .feature-link:nth-child(4n + 2) .feature-link-icon-illustration { background: #e6ecfa; color: #536da5; }
+:root[data-theme="sauge"] .feature-link:nth-child(4n + 3) .feature-link-icon-illustration { background: #fbeddc; color: #9a652e; }
+:root[data-theme="sauge"] .feature-link:nth-child(4n) .feature-link-icon-illustration { background: #f0e5f5; color: #76548b; }
+:root[data-theme="sauge"] .feature-link-icon-illustration .icon-line { width: 24px; height: 24px; }

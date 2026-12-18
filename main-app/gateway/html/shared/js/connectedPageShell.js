@@ -116,9 +116,33 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
+// Thème « Sauge · Verre » : icônes au trait (lucide, icons.js), comme l'interface Intelligentsia SOC,
+// à la place des icônes illustrées. Les deux sont dans la page ; base.css n'en montre qu'une selon le thème.
+const LINE_ICON_BY_PICTURE = {
+  accueil: "home",
+  "atm-chatbot": "bot",
+  rapports: "clipboardList",
+  carte: "map",
+  messagerie: "message",
+  appels: "phone",
+  parametres: "settings",
+  comptes: "users",
+  propositions: "lightbulb",
+  interventions: "wrench",
+  catalogue: "listOrdered",
+  modeles: "package",
+  "codes-erreur": "errorCode",
+  "problemes-usuels": "alert",
+  "nouvelle-conversation": "plus",
+  conversations: "history",
+  deconnexion: "logout",
+  reduire: "collapseSidebar",
+};
+
 /**
- * Icône illustrée de shared/images/icons/ (PNG par défaut, ou nom avec extension) :
- * décorative, le libellé du lien suffit aux lecteurs d'écran.
+ * Icône illustrée de shared/images/icons/ (PNG par défaut, ou nom avec extension), suivie de son
+ * équivalent au trait (thème Sauge) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
+ * Retourne un fragment à passer à append().
  */
 function createPictureIcon(name, extraClass = "") {
   const picture = document.createElement("img");
@@ -128,7 +152,9 @@ function createPictureIcon(name, extraClass = "") {
   picture.alt = "";
   picture.decoding = "async";
   picture.setAttribute("aria-hidden", "true");
-  return picture;
+  const icons = document.createDocumentFragment();
+  icons.append(picture, createIcon(LINE_ICON_BY_PICTURE[baseName] ?? "dot", `icon icon-line ${extraClass}`.trim()));
+  return icons;
 }
 
 function createNavigationLink({ label, path, iconName, iconImage, iconColor }) {
@@ -211,7 +237,7 @@ function createChatbotMenu() {
 // --- Thème clair / sombre ------------------------------------------------------
 
 export function applyAppTheme(theme) {
-  if (!["dark", "light", "gab"].includes(theme)) return;
+  if (!["dark", "light", "gab", "sauge"].includes(theme)) return;
   document.documentElement.dataset.theme = theme;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
