@@ -116,11 +116,11 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
-// Thème « Sauge · Verre » : icônes au trait (lucide, icons.js), comme l'interface Intelligentsia SOC,
+// Thème « Verre · Marron » : icônes au trait (lucide, icons.js), comme l'interface Intelligentsia SOC,
 // à la place des icônes illustrées. Les deux sont dans la page ; base.css n'en montre qu'une selon le thème.
 const LINE_ICON_BY_PICTURE = {
   accueil: "home",
-  "atm-chatbot": "bot",
+  "atm-chatbot": "atmChatbot",
   rapports: "clipboardList",
   carte: "map",
   messagerie: "message",
@@ -141,7 +141,7 @@ const LINE_ICON_BY_PICTURE = {
 
 /**
  * Icône illustrée de shared/images/icons/ (PNG par défaut, ou nom avec extension), suivie de son
- * équivalent au trait (thème Sauge) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
+ * équivalent au trait (thème Verre · Marron) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
  * Retourne un fragment à passer à append().
  */
 function createPictureIcon(name, extraClass = "") {
@@ -237,7 +237,7 @@ function createChatbotMenu() {
 // --- Thème clair / sombre ------------------------------------------------------
 
 export function applyAppTheme(theme) {
-  if (!["dark", "light", "gab", "sauge"].includes(theme)) return;
+  if (!["dark", "light", "gab", "verre"].includes(theme)) return;
   document.documentElement.dataset.theme = theme;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);

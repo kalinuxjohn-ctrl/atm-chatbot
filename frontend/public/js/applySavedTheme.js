@@ -5,8 +5,10 @@
  * politique de sécurité (CSP) refuse les scripts écrits dans le HTML.
  */
 try {
-  const savedTheme = localStorage.getItem("atm-chatbot.theme");
-  if (savedTheme === "dark" || savedTheme === "gab" || savedTheme === "sauge") {
+  const storedTheme = localStorage.getItem("atm-chatbot.theme");
+  // « sauge » : ancien nom du thème « Verre · Marron », lu comme « verre » pour garder le choix.
+  const savedTheme = storedTheme === "sauge" ? "verre" : storedTheme;
+  if (savedTheme === "dark" || savedTheme === "gab" || savedTheme === "verre") {
     document.documentElement.dataset.theme = savedTheme;
   }
 } catch (storageError) {

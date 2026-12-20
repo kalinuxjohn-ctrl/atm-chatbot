@@ -74,6 +74,7 @@ const ICON_SHAPES = {
   approved: [["path", {"d": "M21.801 10A10 10 0 1 1 17 3.335"}], ["path", {"d": "m9 11 3 3L22 4"}]], // lucide: circle-check-big
   rejected: [["circle", {"cx": "12", "cy": "12", "r": "10"}], ["path", {"d": "m15 9-6 6"}], ["path", {"d": "m9 9 6 6"}]], // lucide: circle-x
   hash: [["line", {"x1": "4", "x2": "20", "y1": "9", "y2": "9"}], ["line", {"x1": "4", "x2": "20", "y1": "15", "y2": "15"}], ["line", {"x1": "10", "x2": "8", "y1": "3", "y2": "21"}], ["line", {"x1": "16", "x2": "14", "y1": "3", "y2": "21"}]], // lucide: hash
+  atmChatbot: [["path", {"d": "M12 4.5V3"}], ["circle", {"cx": "12", "cy": "2.2", "r": ".8", "fill": "currentColor"}], ["path", {"d": "M9.5 4.5h5A4.5 4.5 0 0 1 19 9v3.5a4.5 4.5 0 0 1-4.5 4.5H10l-3.6 2.9a.5.5 0 0 1-.8-.4V16.6A4.5 4.5 0 0 1 5 12.5V9a4.5 4.5 0 0 1 4.5-4.5z"}], ["rect", {"x": "7.4", "y": "7.3", "width": "9.2", "height": "6.2", "rx": "2.4"}], ["path", {"d": "M9.6 9.9c.35-.5 1-.5 1.35 0"}], ["path", {"d": "M13.05 9.9c.35-.5 1-.5 1.35 0"}], ["path", {"d": "M10.6 11.6c.8.6 2 .6 2.8 0"}], ["path", {"d": "M5 9.2H3.8a1 1 0 0 0-1 1v1.6a1 1 0 0 0 1 1H5"}], ["path", {"d": "M19 9.2h1.2a1 1 0 0 1 1 1v1.6a1 1 0 0 1-1 1H19"}], ["path", {"d": "M21.2 12.8v2.4a3.2 3.2 0 0 1-3.2 3.2h-1"}], ["circle", {"cx": "15.9", "cy": "18.4", "r": ".9", "fill": "currentColor"}]], // dessinée pour l'app
 };
 
 /** <svg> de l'icône `iconName`, décorative (aria-hidden) : le texte du bouton ou son aria-label la décrit. */

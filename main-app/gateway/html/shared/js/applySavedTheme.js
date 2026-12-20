@@ -17,8 +17,10 @@
       return null;
     }
   };
-  const savedTheme = readSavedTheme();
+  // « sauge » : ancien nom du thème « Verre · Marron », lu comme « verre » pour garder le choix.
+  const storedTheme = readSavedTheme();
+  const savedTheme = storedTheme === "sauge" ? "verre" : storedTheme;
   const systemPrefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const theme = ["dark", "light", "gab", "sauge"].includes(savedTheme) ? savedTheme : systemPrefersDark ? "dark" : "light";
+  const theme = ["dark", "light", "gab", "verre"].includes(savedTheme) ? savedTheme : systemPrefersDark ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
 })();

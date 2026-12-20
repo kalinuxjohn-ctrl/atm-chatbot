@@ -3,7 +3,7 @@
  * ATM-Chatbot de l'Espace techniciens (main app, iframe sur /atm-chatbot/app/), l'adresse contient :
  *
  *   ?embedded=1                 masque la barre du haut (l'Espace techniciens a déjà sa navigation)
- *   &theme=dark|light|gab|sauge       thème de l'Espace techniciens
+ *   &theme=dark|light|gab|verre       thème de l'Espace techniciens
  *   &technician_id=7            technicien connecté à l'Espace techniciens
  *   &display_name=Alan%20Test   son nom
  *
@@ -31,7 +31,7 @@
   rootElement.dataset.embedded = "";
 
   function applyTheme(theme) {
-    if (theme === "dark" || theme === "gab" || theme === "sauge") {
+    if (theme === "dark" || theme === "gab" || theme === "verre") {
       rootElement.dataset.theme = theme;
     } else if (theme === "light") {
       delete rootElement.dataset.theme;

@@ -2404,36 +2404,37 @@ html.is-app-loaded::after {
   }
 }
 
-/* ---------- Thème « Sauge · Verre » (<html data-theme="sauge">) ----------
-   Reprise de l'interface Intelligentsia SOC : vert sauge, surfaces de verre dépoli posées sur une
-   photographie de forêt (shared/images/fond-foret-sauge.jpg) voilée de clair, boutons plats, icônes
-   au trait (connectedPageShell.js), barre latérale collée au bord gauche, lien ouvert en vert plein.
+/* ---------- Thème « Verre · Marron » (<html data-theme="verre">) ----------
+   Mise en page de l'interface Intelligentsia SOC (verre dépoli, boutons plats, icônes au trait de
+   connectedPageShell.js, barre latérale collée au bord gauche) aux couleurs d'atm-chatbot : marron de l'accent
+   (#805333), crème chaud, et la photo de l'application (technicienne devant un GAB) voilée de crème.
+   Le lien de la page ouverte est en marron plein. Diffère de « GAB · Marron & Crème » (relief et illustrations).
    Placé en fin de fichier : il remplace aussi les jetons des boutons en relief définis plus haut.
-   Pour retirer le thème : supprimer ce bloc, sa ligne dans appSettings.js et les listes « sauge » des scripts de thème. */
-:root[data-theme="sauge"] {
+   Pour retirer le thème : supprimer ce bloc, sa ligne dans appSettings.js et les listes « verre » des scripts de thème. */
+:root[data-theme="verre"] {
   color-scheme: light;
   --font-family: "DM Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --color-page-background: #f4f7f2;
-  --color-surface: #fcfdfa;
-  --color-surface-glass: rgb(252 253 250 / 85%);
-  --color-content-glass: rgb(252 253 250 / 88%);
-  --color-navigation-glass: rgb(252 253 250 / 85%);
-  --sidebar-background: linear-gradient(rgb(237 242 235 / 85%), rgb(237 242 235 / 85%));
+  --color-page-background: #f7f1ea;
+  --color-surface: #fdfaf6;
+  --color-surface-glass: rgb(253 250 246 / 85%);
+  --color-content-glass: rgb(253 250 246 / 88%);
+  --color-navigation-glass: rgb(253 250 246 / 85%);
+  --sidebar-background: linear-gradient(rgb(248 241 232 / 88%), rgb(248 241 232 / 88%));
   --sidebar-logout-color: #a43157;
-  --color-surface-muted: #eef3ed;
-  --color-surface-hover: rgb(220 232 221 / 85%);
-  --color-text: #303b33;
-  --color-text-soft: #4b5c50;
-  --color-text-muted: #46574b;
-  --color-border: #dce5da;
-  --color-border-strong: #cbd9c9;
-  --color-accent: #46654f;
-  --color-accent-strong: #36533e;
-  --color-accent-fill: rgb(70 101 79 / 10%);
-  --color-accent-border: rgb(70 101 79 / 30%);
+  --color-surface-muted: #f4ebe1;
+  --color-surface-hover: rgb(236 221 204 / 85%);
+  --color-text: #2b211a;
+  --color-text-soft: #4d3e33;
+  --color-text-muted: #5b4a3d;
+  --color-border: #eadfd2;
+  --color-border-strong: #dccbb8;
+  --color-accent: #805333;
+  --color-accent-strong: #603b25;
+  --color-accent-fill: rgb(128 83 51 / 10%);
+  --color-accent-border: rgb(128 83 51 / 30%);
   --color-accent-text: #ffffff;
-  --gradient-accent: linear-gradient(145deg, #55745f, #46654f);
-  --glow-accent: 0 5px 16px rgb(85 116 95 / 16%);
+  --gradient-accent: linear-gradient(145deg, #94643f, #805333);
+  --glow-accent: 0 5px 16px rgb(128 83 51 / 18%);
   --color-danger: #a43157;
   --color-danger-fill: #f9dfe6;
   --color-danger-border: #efc4d0;
@@ -2441,74 +2442,76 @@ html.is-app-loaded::after {
   --color-warning: #765a22;
   --color-warning-fill: #fbf0d8;
   --color-warning-border: #eeddb2;
-  --color-own-message: #fcfdfa;
-  --color-own-message-border: #dce5da;
+  --color-own-message: #fdfaf6;
+  --color-own-message-border: #eadfd2;
   --radius-small: 9px;
   --radius: 14px;
   --radius-large: 14px;
-  --shadow-card: 0 8px 28px rgb(20 44 36 / 13%), inset 0 1px 0 rgb(255 255 255 / 75%);
-  --shadow-pop: 0 14px 40px rgb(36 59 44 / 20%);
-  --sidebar-width: 244px;
-  --sidebar-item-height: 44px;
+  --shadow-card: 0 8px 28px rgb(48 30 18 / 13%), inset 0 1px 0 rgb(255 255 255 / 75%);
+  --shadow-pop: 0 14px 40px rgb(60 38 22 / 20%);
+  /* Barre latérale large : icônes et libellés plus grands, lisibles d'un coup d'œil sur le terrain. */
+  --sidebar-width: 296px;
+  --sidebar-item-height: 48px;
   --sidebar-item-gap: 4px;
-  --sidebar-label-size: 0.93rem;
-  --sidebar-option-icon-size: 18px;
-  --page-background-image: linear-gradient(rgb(244 247 242 / 44%), rgb(244 247 242 / 44%)), url("/shared/images/fond-foret-sauge.jpg");
+  --sidebar-label-size: 1.04rem;
+  --sidebar-option-icon-size: 24px;
+  --sidebar-icon-gap: 14px;
+  --page-background-image: linear-gradient(rgb(250 244 237 / 40%), rgb(250 244 237 / 40%)), url("/shared/images/technicienne-maintenance-atm-tpe.jpg");
   --raised-light: rgb(255 255 255 / 85%);
-  --raised-light-hover: #f0f5ef;
-  --raised-border: #d5dfd4;
+  --raised-light-hover: #f7eee4;
+  --raised-border: #e2d4c4;
   --raised-shadow: none;
   --raised-shadow-hover: none;
-  --raised-shadow-pressed: inset 0 1px 2px rgb(36 59 44 / 15%);
-  --raised-focus-ring: 0 0 0 2px #fcfdfa, 0 0 0 4px #46654f;
-  --dropdown-background: rgb(252 253 250 / 97%);
-  --dropdown-text: #303b33;
-  --dropdown-border: #d5dfd4;
-  --dropdown-hover: #e2ebe1;
+  --raised-shadow-pressed: inset 0 1px 2px rgb(60 38 22 / 15%);
+  --raised-focus-ring: 0 0 0 2px #fdfaf6, 0 0 0 4px #805333;
+  --dropdown-background: rgb(253 250 246 / 97%);
+  --dropdown-text: #2b211a;
+  --dropdown-border: #e2d4c4;
+  --dropdown-hover: #efe2d4;
 }
 
 /* Icônes : au trait dans ce thème, illustrées dans les autres. */
 .icon-line { display: none; }
-:root[data-theme="sauge"] .icon-picture { display: none; }
-:root[data-theme="sauge"] .icon-line { display: block; }
-:root[data-theme="sauge"] .app-sidebar .icon-line {
+:root[data-theme="verre"] .icon-picture { display: none; }
+:root[data-theme="verre"] .icon-line { display: block; }
+:root[data-theme="verre"] .app-sidebar .icon-line {
   width: var(--sidebar-option-icon-size);
   height: var(--sidebar-option-icon-size);
   stroke-width: 1.9;
 }
 
-/* Boutons plats : vert plein pour l'action principale, verre blanc pour les autres. */
-:root[data-theme="sauge"] :is(.button, .icon-button) { box-shadow: none; }
-:root[data-theme="sauge"] .button:hover:not(:disabled, [aria-busy="true"]) { box-shadow: none; transform: none; filter: brightness(0.94); }
-:root[data-theme="sauge"] :is(.button-secondary, .icon-button):hover:not(:disabled) { transform: none; }
-:root[data-theme="sauge"] .button-danger { background: #fbe7ec; border-color: #efc4d0; color: #a43157; }
-:root[data-theme="sauge"] :is(.card, .page-heading, .home-hero) {
+/* Boutons plats : marron plein pour l'action principale, verre blanc pour les autres. */
+:root[data-theme="verre"] :is(.button, .icon-button) { box-shadow: none; }
+:root[data-theme="verre"] .button:hover:not(:disabled, [aria-busy="true"]) { box-shadow: none; transform: none; filter: brightness(0.94); }
+:root[data-theme="verre"] :is(.button-secondary, .icon-button):hover:not(:disabled) { transform: none; }
+:root[data-theme="verre"] .button-danger { background: #fbe7ec; border-color: #efc4d0; color: #a43157; }
+:root[data-theme="verre"] :is(.card, .page-heading, .home-hero) {
   border-color: rgb(255 255 255 / 78%);
   backdrop-filter: blur(18px);
 }
 
 /* Barre latérale : verre clair sur la même photographie, sur toute la hauteur, comme le SOC. */
-:root[data-theme="sauge"] .app-sidebar::before {
-  background-image: var(--sidebar-background), url("/shared/images/fond-foret-sauge.jpg");
+:root[data-theme="verre"] .app-sidebar::before {
+  background-image: var(--sidebar-background), url("/shared/images/technicienne-maintenance-atm-tpe.jpg");
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
   backdrop-filter: blur(3px);
 }
-:root[data-theme="sauge"] .app-sidebar-section-title {
+:root[data-theme="verre"] .app-sidebar-section-title {
   color: var(--color-text-muted);
-  font-size: 0.73rem;
+  font-size: 0.78rem;
   letter-spacing: 0.09em;
 }
-:root[data-theme="sauge"] .app-sidebar-brand-logo {
-  background: linear-gradient(145deg, #829b83, #55745f);
-  box-shadow: 0 5px 16px rgb(85 116 95 / 16%);
+:root[data-theme="verre"] .app-sidebar-brand-logo {
+  background: linear-gradient(145deg, #b4875f, #94643f);
+  box-shadow: 0 5px 16px rgb(128 83 51 / 18%);
   color: #ffffff;
 }
 
 @media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
 
-  :root[data-theme="sauge"] .app-sidebar {
+  :root[data-theme="verre"] .app-sidebar {
     top: 0;
     bottom: 0;
     left: 0;
@@ -2516,65 +2519,119 @@ html.is-app-loaded::after {
     border: 0;
     border-right: 2px solid rgb(255 255 255 / 40%);
     border-radius: 0;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%), 8px 0 24px rgb(20 32 25 / 10%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%), 8px 0 24px rgb(40 26 16 / 10%);
   }
 
-  :root[data-theme="sauge"] .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) + :is(.app-navigation-link, .app-chatbot-menu) {
+  :root[data-theme="verre"] .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) + :is(.app-navigation-link, .app-chatbot-menu) {
     margin-top: 0;
   }
 
-  /* Liens plats ; survol vert pâle ; page ouverte en vert plein avec un liseré clair à gauche. */
-  :root[data-theme="sauge"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button) {
+  /* Liens plats ; survol crème ; page ouverte en marron plein avec un liseré caramel à gauche. */
+  :root[data-theme="verre"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button) {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 12px;
     box-shadow: none;
     color: var(--color-text);
     font-weight: 500;
+    padding-inline: 14px;
     backdrop-filter: none;
     transform: none;
   }
-  :root[data-theme="sauge"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button):hover {
-    background: rgb(220 232 221 / 85%);
+  :root[data-theme="verre"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button):hover {
+    background: rgb(236 221 204 / 85%);
     box-shadow: none;
     transform: none;
   }
-  :root[data-theme="sauge"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current, .app-chatbot-action[aria-current="page"]) {
-    background: #426514;
+  :root[data-theme="verre"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current, .app-chatbot-action[aria-current="page"]) {
+    background: #805333;
     border-color: transparent;
-    box-shadow: inset 3px 0 #b1d482;
+    box-shadow: inset 3px 0 #e3bf94;
     color: #ffffff;
     font-weight: 600;
   }
-  :root[data-theme="sauge"] .app-sidebar .app-chatbot-subnavigation { border-left-color: #b1d482; }
-  :root[data-theme="sauge"] .app-sidebar .app-sidebar-footer { border-color: rgb(48 59 51 / 20%); }
-  :root[data-theme="sauge"] .app-sidebar .app-sidebar-footer .app-sidebar-logout { color: var(--sidebar-logout-color); }
+  :root[data-theme="verre"] .app-sidebar .app-chatbot-subnavigation { border-left-color: #e3bf94; }
+  :root[data-theme="verre"] .app-sidebar .app-sidebar-footer { border-color: rgb(60 45 35 / 20%); }
+  :root[data-theme="verre"] .app-sidebar .app-sidebar-footer .app-sidebar-logout { color: var(--sidebar-logout-color); }
 }
 
 /* Téléphone et paysage compact : la barre de navigation reste opaque et lisible. */
 @media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
-  :root[data-theme="sauge"] .app-navigation { background: #fcfdfa; border-color: var(--color-border); }
-  :root[data-theme="sauge"] body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
-    background: #426514;
+  :root[data-theme="verre"] .app-navigation { background: #fdfaf6; border-color: var(--color-border); }
+  :root[data-theme="verre"] body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
+    background: #805333;
     color: #ffffff;
   }
-  :root[data-theme="sauge"] body.has-app-sidebar .app-sidebar .app-chatbot-subnavigation { border-left-color: #b1d482; }
+  :root[data-theme="verre"] body.has-app-sidebar .app-sidebar .app-chatbot-subnavigation { border-left-color: #e3bf94; }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-theme="sauge"] { --color-surface-glass: #fcfdfa; --color-content-glass: #fcfdfa; }
-  :root[data-theme="sauge"] .app-sidebar::before { background: #edf2eb; }
+  :root[data-theme="verre"] { --color-surface-glass: #fdfaf6; --color-content-glass: #fdfaf6; }
+  :root[data-theme="verre"] .app-sidebar::before { background: #f8f1e8; }
 }
 
-/* Accueil, thème Sauge : icône au trait sur une pastille teintée, comme les cartes du SOC. */
-:root[data-theme="sauge"] .feature-link-icon-illustration {
+/* Accueil, thème Verre · Marron : icône au trait sur une pastille teintée, comme les cartes du SOC. */
+:root[data-theme="verre"] .feature-link-icon-illustration {
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #e0f1eb;
-  color: #276e5c;
+  background: #f1e4d6;
+  color: #805333;
 }
-:root[data-theme="sauge"] .feature-link:nth-child(4n + 2) .feature-link-icon-illustration { background: #e6ecfa; color: #536da5; }
-:root[data-theme="sauge"] .feature-link:nth-child(4n + 3) .feature-link-icon-illustration { background: #fbeddc; color: #9a652e; }
-:root[data-theme="sauge"] .feature-link:nth-child(4n) .feature-link-icon-illustration { background: #f0e5f5; color: #76548b; }
-:root[data-theme="sauge"] .feature-link-icon-illustration .icon-line { width: 24px; height: 24px; }
+:root[data-theme="verre"] .feature-link:nth-child(4n + 2) .feature-link-icon-illustration { background: #e6ecfa; color: #536da5; }
+:root[data-theme="verre"] .feature-link:nth-child(4n + 3) .feature-link-icon-illustration { background: #fbeddc; color: #9a652e; }
+:root[data-theme="verre"] .feature-link:nth-child(4n) .feature-link-icon-illustration { background: #f0e5f5; color: #76548b; }
+:root[data-theme="verre"] .feature-link-icon-illustration .icon-line { width: 24px; height: 24px; }
+
+/* Verre · Marron — lisibilité et cohérence, vérifiées dans le navigateur sur toutes les pages :
+   - verre presque opaque : le flou reste visible sur les bords sans brouiller les lettres ;
+   - les actions principales prennent le marron de l'accent (au lieu des dégradés vert vif des pages) ;
+   - aucun texte posé directement sur la photo ; aucun texte d'information sous 12,5 px. */
+:root[data-theme="verre"] {
+  --color-surface-glass: rgb(253 250 246 / 94%);
+  --color-content-glass: rgb(253 250 246 / 95%);
+  --color-text-muted: #4f3f33;
+}
+:root[data-theme="verre"] :is(.button-add, .button.map-save-position) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: none;
+  color: #ffffff;
+}
+:root[data-theme="verre"] :is(.button-add, .button.map-save-position):hover:not(:disabled, [aria-busy="true"]) {
+  background: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+  box-shadow: none;
+}
+:root[data-theme="verre"] .button-danger.is-confirming { background: #8f2447; }
+:root[data-theme="verre"] input[type="checkbox"],
+:root[data-theme="verre"] input[type="radio"] { accent-color: var(--color-accent); }
+
+/* Sous-menu « atm-chatbot » de la barre latérale : libellés alignés à gauche comme les autres liens. */
+:root[data-theme="verre"] .app-chatbot-action { justify-content: flex-start; text-align: left; }
+
+/* Note sous le chatbot : bande de verre au lieu de la photo. */
+:root[data-theme="verre"] .atm-chatbot-footnote {
+  padding: 8px 14px;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 12px;
+  background: var(--color-surface-glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Plancher de taille : en-têtes de tableaux, actions, badges et petites notes. */
+:root[data-theme="verre"] :is(th, .data-table-actions, .badge, .muted, small, .page-eyebrow, .app-sidebar-brand-role) {
+  font-size: max(0.8rem, 12.5px);
+}
+
+/* Administration : formulaires et en-têtes de fiches dans les crèmes du thème.
+   « body » rend ces sélecteurs plus précis que ceux d'administration.css (chargée après base.css, même poids sinon). */
+:root[data-theme="verre"] body .administration-section :is(.admin-intervention-form, .account-creation-form, .record-form, .action-catalog-panel, .device-model-panel) {
+  background: #f4ebe1;
+}
+:root[data-theme="verre"] body :is(.review-card > .review-card-header, .record-card > .record-card-header) {
+  background: #f7f1ea;
+}
+:root[data-theme="verre"] body .review-card :is(.fact-list, .text-block) { background: #faf5ef; }
+:root[data-theme="verre"] body .decision-form { background: #fbf0d8; }
