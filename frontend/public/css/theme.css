@@ -4068,148 +4068,142 @@ body:has(.error-code-dialog[open]) {
   }
 }
 
-/* ---------- Thème « Verre · Marron » (<html data-theme="verre">) ----------
-   Reprise de l'interface Intelligentsia SOC, synchronisée avec la main app (main-app/.../shared/css/base.css) :
-   marron de l'accent et crème chaud, verre dépoli sur la photo de l'application voilée de crème, boutons plats.
+/* ---------- Thème « Ardoise · Orange » (<html data-theme="ardoise">) ----------
+   Synchronisé avec la main app (main-app/.../shared/css/base.css) : contenu gris-bleu très clair,
+   cartes blanches aux coins arrondis, orange pour l'action principale, aucune photographie.
    Placé en fin de fichier pour passer après les règles du mode clair. */
-:root[data-theme="verre"],
-:root[data-theme="verre"] .atm-chatbot-page {
+:root[data-theme="ardoise"],
+:root[data-theme="ardoise"] .atm-chatbot-page {
   color-scheme: light;
   --font: "DM Sans", "Segoe UI", Arial, sans-serif;
-  --background-veil-rgb: 244 247 242;
-  --bg: #f7f1ea;
-  --frame: rgba(253, 250, 246, 0.72);
-  --frame-border: rgba(255, 255, 255, 0.78);
-  --bg-raised: #fdfaf6;
-  --surface: #fdfaf6;
-  --surface-2: #f4ebe1;
-  --border: #eadfd2;
-  --border-strong: #dccbb8;
-  --soft-fill: rgba(128, 83, 51, 0.06);
-  --soft-fill-hover: rgba(128, 83, 51, 0.12);
-  --glass: rgba(253, 250, 246, 0.85);
-  --panel: rgba(253, 250, 246, 0.88);
-  --card-glow: rgba(48, 30, 18, 0.04);
-  --text: #2b211a;
-  --text-soft: #4d3e33;
-  --text-muted: #5b4a3d;
-  --text-faint: #66554a;
-  --accent-text: #603b25;
-  --teal: #805333;
-  --teal-strong: #805333;
-  --accent-fill: rgba(128, 83, 51, 0.1);
-  --accent-border: rgba(128, 83, 51, 0.3);
-  --gradient: linear-gradient(145deg, #94643f, #805333);
+  --background-veil-rgb: 238 242 247;
+  --bg: #eef2f7;
+  --frame: rgba(255, 255, 255, 0.6);
+  --frame-border: #e3e8ef;
+  --bg-raised: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f6fa;
+  --border: #e3e8ef;
+  --border-strong: #d4dbe5;
+  --soft-fill: rgba(15, 23, 42, 0.04);
+  --soft-fill-hover: rgba(15, 23, 42, 0.07);
+  --glass: #ffffff;
+  --card-glow: rgba(15, 23, 42, 0.03);
+  --text: #1b2333;
+  --text-soft: #334155;
+  --text-muted: #56607a;
+  --text-faint: #5b6476;
+  --accent-text: #a8480f;
+  --teal: #bf5619;
+  --teal-strong: #bf5619;
+  --accent-fill: rgba(191, 86, 25, 0.09);
+  --accent-border: rgba(191, 86, 25, 0.28);
+  --gradient: linear-gradient(145deg, #bf5619, #a8480f);
   --on-accent: #ffffff;
-  --gradient-text: linear-gradient(90deg, #2b211a, #4d3e33);
-  --title-gradient: linear-gradient(90deg, #2b211a, #4d3e33);
-  --glow: 0 5px 16px rgba(128, 83, 51, 0.18);
-  --user-bubble-bg: #fdfaf6;
-  --user-bubble-border: #eadfd2;
-  --user-bubble-text: #2b211a;
-  --amber: #765a22;
-  --amber-fill: #fbf0d8;
-  --amber-border: #eeddb2;
-  --red: #a43157;
-  --red-fill: #f9dfe6;
-  --red-border: #efc4d0;
-  --green: #276e5c;
-  --green-fill: #e0f1eb;
-  --green-border: #c6e4da;
-  --shadow-card: 0 8px 28px rgba(48, 30, 18, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  --shadow-pop: 0 14px 40px rgba(60, 38, 22, 0.2);
-  --backdrop: rgba(50, 32, 20, 0.4);
+  --gradient-text: linear-gradient(90deg, #1b2333, #334155);
+  --title-gradient: linear-gradient(90deg, #1b2333, #334155);
+  --glow: 0 6px 16px rgba(191, 86, 25, 0.24);
+  --user-bubble-bg: #ffffff;
+  --user-bubble-border: #e3e8ef;
+  --user-bubble-text: #1b2333;
+  --amber: #8a5a0b;
+  --amber-fill: #fdf3dc;
+  --amber-border: #f2dfae;
+  --red: #b4233c;
+  --red-fill: #fde8eb;
+  --red-border: #f6c6ce;
+  --green: #1e7a5f;
+  --green-fill: #e2f4ee;
+  --green-border: #bfe5d7;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.06);
+  --shadow-pop: 0 16px 40px rgba(15, 23, 42, 0.18);
+  --backdrop: rgba(15, 23, 42, 0.45);
   --blob-1: transparent;
   --blob-2: transparent;
   --blob-3: transparent;
-  --conversation-user-fill: #805333;
-  --conversation-user-border: #603b25;
+  --conversation-user-fill: #bf5619;
+  --conversation-user-border: #a8480f;
   --conversation-user-text: #ffffff;
-  --conversation-assistant-fill: #f4ebe1;
-  --conversation-assistant-border: #eadfd2;
-  --conversation-assistant-text: #2b211a;
-  --dropdown-background: rgba(253, 250, 246, 0.97);
-  --dropdown-text: #2b211a;
-  --dropdown-border: #e2d4c4;
-  --dropdown-hover: #efe2d4;
-  --app-background: linear-gradient(rgba(250, 244, 237, 0.4), rgba(250, 244, 237, 0.4)), url("../assets/images/technicienne-maintenance-atm-tpe.jpg") center / cover no-repeat fixed;
+  --conversation-assistant-fill: #f4f6fa;
+  --conversation-assistant-border: #e3e8ef;
+  --conversation-assistant-text: #1b2333;
+  --dropdown-background: #ffffff;
+  --dropdown-text: #1b2333;
+  --dropdown-border: #e3e8ef;
+  --dropdown-hover: #f1f4f9;
+  --app-background: #eef2f7;
+  /* --panel sert de calque d'image (« background: var(--panel), var(--surface) » dans .app-dialog) : un dégradé, pas une couleur. */
+  --panel: linear-gradient(#ffffff, #ffffff);
 }
-/* Intégré dans la main app : la photographie est déjà derrière le cadre. */
-:root[data-theme="verre"][data-embedded] .atm-chatbot-page,
-:root[data-theme="verre"][data-embedded] .app-frame { background: transparent; }
-:root[data-theme="verre"] .atm-chatbot-page .app-frame { background: rgba(253, 250, 246, 0.35); border-color: rgba(255, 255, 255, 0.78); }
-:root[data-theme="verre"] .atm-chatbot-page :is(.workspace, .context-panel) {
-  background: rgba(253, 250, 246, 0.85);
-  border-color: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(18px);
+/* Intégré dans la main app : le fond de la main app est déjà derrière le cadre. */
+:root[data-theme="ardoise"][data-embedded] .atm-chatbot-page,
+:root[data-theme="ardoise"][data-embedded] .app-frame { background: transparent; }
+:root[data-theme="ardoise"] .atm-chatbot-page .app-frame { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-theme="ardoise"] .atm-chatbot-page :is(.workspace, .context-panel) {
+  background: #ffffff;
+  border-color: #e3e8ef;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.06);
+  backdrop-filter: none;
 }
-:root[data-theme="verre"] .atm-chatbot-page .workspace-header { background: transparent; border-color: var(--border); }
-:root[data-theme="verre"] .atm-chatbot-page .composer-shell,
-:root[data-theme="verre"] .atm-chatbot-page .message-composer { background: #ffffff; }
-:root[data-theme="verre"] .atm-chatbot-page .chat-card::before,
-:root[data-theme="verre"] .atm-chatbot-page .chat-card::after { display: none; }
-:root[data-theme="verre"] .atm-chatbot-page :is(.send-button, .composer-voice-button, .mic-button) { box-shadow: none; }
-:root[data-theme="verre"] select option { background: #fdfaf6; color: var(--dropdown-text); }
-:root[data-theme="verre"] ::selection { background: rgba(160, 110, 70, 0.3); color: #2b211a; }
+:root[data-theme="ardoise"] .atm-chatbot-page .workspace-header { background: transparent; border-color: var(--border); }
+:root[data-theme="ardoise"] .atm-chatbot-page .composer-shell,
+:root[data-theme="ardoise"] .atm-chatbot-page .message-composer { background: #ffffff; }
+:root[data-theme="ardoise"] .atm-chatbot-page .chat-card::before,
+:root[data-theme="ardoise"] .atm-chatbot-page .chat-card::after { display: none; }
+:root[data-theme="ardoise"] .atm-chatbot-page :is(.send-button, .composer-voice-button, .mic-button) { box-shadow: none; }
+:root[data-theme="ardoise"] select option { background: #ffffff; color: var(--dropdown-text); }
+:root[data-theme="ardoise"] ::selection { background: rgba(191, 86, 25, 0.22); color: #1b2333; }
 
-/* Boutons ronds de la saisie, thème Verre · Marron : icônes au trait (déjà dans le HTML) au lieu des images illustrées.
+/* Boutons ronds de la saisie : icônes au trait (déjà dans le HTML) au lieu des images illustrées.
    Deux identifiants de plus que les règles d'images ci-dessus, pour passer devant elles. */
-:root[data-theme="verre"] #message-form#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button#send-button) {
+:root[data-theme="ardoise"] #message-form#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button#send-button) {
   display: inline-grid;
   place-items: center;
   background-image: none;
   background-color: #ffffff;
-  border: 1px solid #e2d4c4;
+  border: 1px solid #dfe5ee;
   box-shadow: none;
-  color: #805333;
+  color: #56607a;
 }
-:root[data-theme="verre"] #message-form#message-form #send-button#send-button {
-  background-color: #805333;
-  border-color: #805333;
+:root[data-theme="ardoise"] #message-form#message-form #send-button#send-button {
+  background-color: #bf5619;
+  border-color: #bf5619;
   color: #ffffff;
 }
-:root[data-theme="verre"] #message-form#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button#send-button) > [data-icon] {
+:root[data-theme="ardoise"] #message-form#message-form :is(#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button, #send-button#send-button) > [data-icon] {
   display: inline-grid;
   place-items: center;
   color: inherit;
 }
-:root[data-theme="verre"] #message-form#message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button):hover:not(:disabled) {
-  background-color: #f7eee4;
+:root[data-theme="ardoise"] #message-form#message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button):hover:not(:disabled) {
+  background-color: #f4f6fa;
   box-shadow: none;
   transform: none;
 }
-:root[data-theme="verre"] #message-form#message-form #send-button#send-button:hover:not(:disabled) { background-color: #603b25; }
-:root[data-theme="verre"] #message-form :is(.device-trigger, .suggestion-trigger) {
+:root[data-theme="ardoise"] #message-form#message-form #send-button#send-button:hover:not(:disabled) { background-color: #a8480f; }
+:root[data-theme="ardoise"] #message-form :is(.device-trigger, .suggestion-trigger) {
   background: #ffffff;
-  border: 1px solid #e2d4c4;
+  border: 1px solid #dfe5ee;
   box-shadow: none;
 }
 
-/* Verre · Marron — zone de saisie : pictogrammes au trait dans des pastilles (au lieu des illustrations colorées),
-   indications clavier et compteur lisibles. */
-:root[data-theme="verre"] #message-form#message-form :is(#device-picker .device-trigger-icon, .device-option-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) {
+/* Zone de saisie : pictogrammes au trait dans des pastilles teintées (orange, ambre, rouge). */
+:root[data-theme="ardoise"] #message-form#message-form :is(#device-picker .device-trigger-icon, .device-option-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) {
   display: inline-grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 8px;
   background-image: none;
-  background-color: #f1e4d6;
-  color: #805333;
+  background-color: #fdeee4;
+  color: #bf5619;
 }
-:root[data-theme="verre"] #message-form#message-form .usual-problem-menu .suggestion-trigger-icon { background-color: #fbeddc; color: #9a652e; }
-:root[data-theme="verre"] #message-form#message-form .error-code-menu .suggestion-trigger-icon { background-color: #f9dfe6; color: #a43157; }
-:root[data-theme="verre"] #message-form#message-form :is(#device-picker .device-trigger-icon, .device-option-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) > .icon {
+:root[data-theme="ardoise"] #message-form#message-form .usual-problem-menu .suggestion-trigger-icon { background-color: #fdf3dc; color: #8a5a0b; }
+:root[data-theme="ardoise"] #message-form#message-form .error-code-menu .suggestion-trigger-icon { background-color: #fde8eb; color: #b4233c; }
+:root[data-theme="ardoise"] #message-form#message-form :is(#device-picker .device-trigger-icon, .device-option-icon, .usual-problem-menu .suggestion-trigger-icon, .error-code-menu .suggestion-trigger-icon) > .icon {
   visibility: visible;
   width: 16px;
   height: 16px;
   color: inherit;
 }
-:root[data-theme="verre"] :is(.keyboard-hint, .character-count) { font-size: 12px; color: var(--muted, #4f3f33); }
-/* --panel sert de calque d'image (« background: var(--panel), var(--surface) » dans .app-dialog) : une simple couleur
-   y rendait la déclaration invalide, donc les fenêtres (Vos conversations, Paramètres…) étaient transparentes.
-   Même teinte, sous forme de dégradé comme dans les autres thèmes. */
-:root[data-theme="verre"],
-:root[data-theme="verre"] .atm-chatbot-page {
-  --panel: linear-gradient(rgba(253, 250, 246, 0.88), rgba(253, 250, 246, 0.88));
-}
+:root[data-theme="ardoise"] :is(.keyboard-hint, .character-count) { font-size: 12px; color: #56607a; }

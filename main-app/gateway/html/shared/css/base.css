@@ -2404,234 +2404,295 @@ html.is-app-loaded::after {
   }
 }
 
-/* ---------- Thème « Verre · Marron » (<html data-theme="verre">) ----------
-   Mise en page de l'interface Intelligentsia SOC (verre dépoli, boutons plats, icônes au trait de
-   connectedPageShell.js, barre latérale collée au bord gauche) aux couleurs d'atm-chatbot : marron de l'accent
-   (#805333), crème chaud, et la photo de l'application (technicienne devant un GAB) voilée de crème.
-   Le lien de la page ouverte est en marron plein. Diffère de « GAB · Marron & Crème » (relief et illustrations).
+/* ---------- Thème « Ardoise · Orange » (<html data-theme="ardoise">) ----------
+   Inspiré d'un tableau de bord de supervision monétique : barre latérale bleu nuit collée au bord gauche
+   (logo de l'application en haut, rubriques en petites capitales, page ouverte en orange plein,
+   utilisateur et « Réduire » en bas), contenu gris-bleu très clair avec des cartes blanches aux coins arrondis,
+   icônes au trait (connectedPageShell.js), aucune photographie. Les options restent celles de l'application.
    Placé en fin de fichier : il remplace aussi les jetons des boutons en relief définis plus haut.
-   Pour retirer le thème : supprimer ce bloc, sa ligne dans appSettings.js et les listes « verre » des scripts de thème. */
-:root[data-theme="verre"] {
+   Pour retirer le thème : supprimer ce bloc, sa ligne dans appSettings.js et les listes « ardoise » des scripts de thème. */
+:root[data-theme="ardoise"] {
   color-scheme: light;
   --font-family: "DM Sans", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --color-page-background: #f7f1ea;
-  --color-surface: #fdfaf6;
-  --color-surface-glass: rgb(253 250 246 / 85%);
-  --color-content-glass: rgb(253 250 246 / 88%);
-  --color-navigation-glass: rgb(253 250 246 / 85%);
-  --sidebar-background: linear-gradient(rgb(248 241 232 / 88%), rgb(248 241 232 / 88%));
-  --sidebar-logout-color: #a43157;
-  --color-surface-muted: #f4ebe1;
-  --color-surface-hover: rgb(236 221 204 / 85%);
-  --color-text: #2b211a;
-  --color-text-soft: #4d3e33;
-  --color-text-muted: #5b4a3d;
-  --color-border: #eadfd2;
-  --color-border-strong: #dccbb8;
-  --color-accent: #805333;
-  --color-accent-strong: #603b25;
-  --color-accent-fill: rgb(128 83 51 / 10%);
-  --color-accent-border: rgb(128 83 51 / 30%);
+  --color-page-background: #eef2f7;
+  --color-surface: #ffffff;
+  --color-surface-glass: #ffffff;
+  --color-content-glass: #ffffff;
+  --color-navigation-glass: #ffffff;
+  --sidebar-background: linear-gradient(135deg, #ffffff, #ffffff);
+  --sidebar-logout-color: #b4233c;
+  --color-surface-muted: #f4f6fa;
+  --color-surface-hover: #eef2f7;
+  --color-text: #1b2333;
+  --color-text-soft: #334155;
+  --color-text-muted: #56607a;
+  --color-border: #e3e8ef;
+  --color-border-strong: #d4dbe5;
+  --color-accent: #bf5619;
+  --color-accent-strong: #a8480f;
+  --color-accent-fill: rgb(191 86 25 / 9%);
+  --color-accent-border: rgb(191 86 25 / 28%);
   --color-accent-text: #ffffff;
-  --gradient-accent: linear-gradient(145deg, #94643f, #805333);
-  --glow-accent: 0 5px 16px rgb(128 83 51 / 18%);
-  --color-danger: #a43157;
-  --color-danger-fill: #f9dfe6;
-  --color-danger-border: #efc4d0;
-  --color-success: #276e5c;
-  --color-warning: #765a22;
-  --color-warning-fill: #fbf0d8;
-  --color-warning-border: #eeddb2;
-  --color-own-message: #fdfaf6;
-  --color-own-message-border: #eadfd2;
-  --radius-small: 9px;
-  --radius: 14px;
-  --radius-large: 14px;
-  --shadow-card: 0 8px 28px rgb(48 30 18 / 13%), inset 0 1px 0 rgb(255 255 255 / 75%);
-  --shadow-pop: 0 14px 40px rgb(60 38 22 / 20%);
-  /* Barre latérale large : icônes et libellés plus grands, lisibles d'un coup d'œil sur le terrain. */
-  --sidebar-width: 296px;
-  --sidebar-item-height: 48px;
-  --sidebar-item-gap: 4px;
-  --sidebar-label-size: 1.04rem;
-  --sidebar-option-icon-size: 24px;
+  --gradient-accent: linear-gradient(145deg, #bf5619, #a8480f);
+  --glow-accent: 0 6px 16px rgb(191 86 25 / 24%);
+  --color-danger: #b4233c;
+  --color-danger-fill: #fde8eb;
+  --color-danger-border: #f6c6ce;
+  --color-success: #1e7a5f;
+  --color-warning: #8a5a0b;
+  --color-warning-fill: #fdf3dc;
+  --color-warning-border: #f2dfae;
+  --color-own-message: #ffffff;
+  --color-own-message-border: #e3e8ef;
+  --radius-small: 10px;
+  --radius: 16px;
+  --radius-large: 18px;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 4%), 0 6px 20px rgb(15 23 42 / 6%);
+  --shadow-pop: 0 16px 40px rgb(15 23 42 / 18%);
+  --sidebar-width: 280px;
+  --sidebar-item-height: 44px;
+  --sidebar-item-gap: 2px;
+  --sidebar-label-size: 1rem;
+  --sidebar-option-icon-size: 21px;
   --sidebar-icon-gap: 14px;
-  --page-background-image: linear-gradient(rgb(250 244 237 / 40%), rgb(250 244 237 / 40%)), url("/shared/images/technicienne-maintenance-atm-tpe.jpg");
-  --raised-light: rgb(255 255 255 / 85%);
-  --raised-light-hover: #f7eee4;
-  --raised-border: #e2d4c4;
+  --page-background-image: none;
+  --raised-light: #ffffff;
+  --raised-light-hover: #f4f6fa;
+  --raised-border: #dfe5ee;
   --raised-shadow: none;
   --raised-shadow-hover: none;
-  --raised-shadow-pressed: inset 0 1px 2px rgb(60 38 22 / 15%);
-  --raised-focus-ring: 0 0 0 2px #fdfaf6, 0 0 0 4px #805333;
-  --dropdown-background: rgb(253 250 246 / 97%);
-  --dropdown-text: #2b211a;
-  --dropdown-border: #e2d4c4;
-  --dropdown-hover: #efe2d4;
+  --raised-shadow-pressed: inset 0 1px 2px rgb(15 23 42 / 12%);
+  --raised-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #bf5619;
+  --dropdown-background: #ffffff;
+  --dropdown-text: #1b2333;
+  --dropdown-border: #e3e8ef;
+  --dropdown-hover: #f1f4f9;
 }
 
 /* Icônes : au trait dans ce thème, illustrées dans les autres. */
 .icon-line { display: none; }
-:root[data-theme="verre"] .icon-picture { display: none; }
-:root[data-theme="verre"] .icon-line { display: block; }
-:root[data-theme="verre"] .app-sidebar .icon-line {
+:root[data-theme="ardoise"] .icon-picture { display: none; }
+:root[data-theme="ardoise"] .icon-line { display: block; }
+:root[data-theme="ardoise"] .app-sidebar .icon-line {
   width: var(--sidebar-option-icon-size);
   height: var(--sidebar-option-icon-size);
   stroke-width: 1.9;
 }
 
-/* Boutons plats : marron plein pour l'action principale, verre blanc pour les autres. */
-:root[data-theme="verre"] :is(.button, .icon-button) { box-shadow: none; }
-:root[data-theme="verre"] .button:hover:not(:disabled, [aria-busy="true"]) { box-shadow: none; transform: none; filter: brightness(0.94); }
-:root[data-theme="verre"] :is(.button-secondary, .icon-button):hover:not(:disabled) { transform: none; }
-:root[data-theme="verre"] .button-danger { background: #fbe7ec; border-color: #efc4d0; color: #a43157; }
-:root[data-theme="verre"] :is(.card, .page-heading, .home-hero) {
-  border-color: rgb(255 255 255 / 78%);
-  backdrop-filter: blur(18px);
-}
+/* Logo de l'application en haut de la barre latérale : seulement dans ce thème, sur ordinateur. */
+.app-sidebar-app-brand { display: none; }
 
-/* Barre latérale : verre clair sur la même photographie, sur toute la hauteur, comme le SOC. */
-:root[data-theme="verre"] .app-sidebar::before {
-  background-image: var(--sidebar-background), url("/shared/images/technicienne-maintenance-atm-tpe.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  backdrop-filter: blur(3px);
-}
-:root[data-theme="verre"] .app-sidebar-section-title {
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  letter-spacing: 0.09em;
-}
-:root[data-theme="verre"] .app-sidebar-brand-logo {
-  background: linear-gradient(145deg, #b4875f, #94643f);
-  box-shadow: 0 5px 16px rgb(128 83 51 / 18%);
-  color: #ffffff;
-}
-
-@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
-
-  :root[data-theme="verre"] .app-sidebar {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    padding-top: 28px;
-    border: 0;
-    border-right: 2px solid rgb(255 255 255 / 40%);
-    border-radius: 0;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%), 8px 0 24px rgb(40 26 16 / 10%);
-  }
-
-  :root[data-theme="verre"] .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) + :is(.app-navigation-link, .app-chatbot-menu) {
-    margin-top: 0;
-  }
-
-  /* Liens plats ; survol crème ; page ouverte en marron plein avec un liseré caramel à gauche. */
-  :root[data-theme="verre"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button) {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    box-shadow: none;
-    color: var(--color-text);
-    font-weight: 500;
-    padding-inline: 14px;
-    backdrop-filter: none;
-    transform: none;
-  }
-  :root[data-theme="verre"] .app-sidebar :is(.app-navigation-link, .app-chatbot-action, .app-sidebar-footer .app-sidebar-footer-button):hover {
-    background: rgb(236 221 204 / 85%);
-    box-shadow: none;
-    transform: none;
-  }
-  :root[data-theme="verre"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current, .app-chatbot-action[aria-current="page"]) {
-    background: #805333;
-    border-color: transparent;
-    box-shadow: inset 3px 0 #e3bf94;
-    color: #ffffff;
-    font-weight: 600;
-  }
-  :root[data-theme="verre"] .app-sidebar .app-chatbot-subnavigation { border-left-color: #e3bf94; }
-  :root[data-theme="verre"] .app-sidebar .app-sidebar-footer { border-color: rgb(60 45 35 / 20%); }
-  :root[data-theme="verre"] .app-sidebar .app-sidebar-footer .app-sidebar-logout { color: var(--sidebar-logout-color); }
-}
-
-/* Téléphone et paysage compact : la barre de navigation reste opaque et lisible. */
-@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
-  :root[data-theme="verre"] .app-navigation { background: #fdfaf6; border-color: var(--color-border); }
-  :root[data-theme="verre"] body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
-    background: #805333;
-    color: #ffffff;
-  }
-  :root[data-theme="verre"] body.has-app-sidebar .app-sidebar .app-chatbot-subnavigation { border-left-color: #e3bf94; }
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-theme="verre"] { --color-surface-glass: #fdfaf6; --color-content-glass: #fdfaf6; }
-  :root[data-theme="verre"] .app-sidebar::before { background: #f8f1e8; }
-}
-
-/* Accueil, thème Verre · Marron : icône au trait sur une pastille teintée, comme les cartes du SOC. */
-:root[data-theme="verre"] .feature-link-icon-illustration {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: #f1e4d6;
-  color: #805333;
-}
-:root[data-theme="verre"] .feature-link:nth-child(4n + 2) .feature-link-icon-illustration { background: #e6ecfa; color: #536da5; }
-:root[data-theme="verre"] .feature-link:nth-child(4n + 3) .feature-link-icon-illustration { background: #fbeddc; color: #9a652e; }
-:root[data-theme="verre"] .feature-link:nth-child(4n) .feature-link-icon-illustration { background: #f0e5f5; color: #76548b; }
-:root[data-theme="verre"] .feature-link-icon-illustration .icon-line { width: 24px; height: 24px; }
-
-/* Verre · Marron — lisibilité et cohérence, vérifiées dans le navigateur sur toutes les pages :
-   - verre presque opaque : le flou reste visible sur les bords sans brouiller les lettres ;
-   - les actions principales prennent le marron de l'accent (au lieu des dégradés vert vif des pages) ;
-   - aucun texte posé directement sur la photo ; aucun texte d'information sous 12,5 px. */
-:root[data-theme="verre"] {
-  --color-surface-glass: rgb(253 250 246 / 94%);
-  --color-content-glass: rgb(253 250 246 / 95%);
-  --color-text-muted: #4f3f33;
-}
-:root[data-theme="verre"] :is(.button-add, .button.map-save-position) {
+/* Boutons plats : orange plein pour l'action principale, blanc bordé pour les autres. */
+:root[data-theme="ardoise"] :is(.button, .icon-button) { box-shadow: none; }
+:root[data-theme="ardoise"] .button:hover:not(:disabled, [aria-busy="true"]) { box-shadow: none; transform: none; filter: brightness(0.94); }
+:root[data-theme="ardoise"] :is(.button-secondary, .icon-button):hover:not(:disabled) { transform: none; }
+:root[data-theme="ardoise"] .button-danger { background: #fde8eb; border-color: #f6c6ce; color: #b4233c; }
+:root[data-theme="ardoise"] .button-danger.is-confirming { background: #8f1d31; color: #ffffff; }
+:root[data-theme="ardoise"] :is(.button-add, .button.map-save-position) {
   background: var(--color-accent);
   border-color: var(--color-accent);
   box-shadow: none;
   color: #ffffff;
 }
-:root[data-theme="verre"] :is(.button-add, .button.map-save-position):hover:not(:disabled, [aria-busy="true"]) {
+:root[data-theme="ardoise"] :is(.button-add, .button.map-save-position):hover:not(:disabled, [aria-busy="true"]) {
   background: var(--color-accent-strong);
   border-color: var(--color-accent-strong);
   box-shadow: none;
 }
-:root[data-theme="verre"] .button-danger.is-confirming { background: #8f2447; }
-:root[data-theme="verre"] input[type="checkbox"],
-:root[data-theme="verre"] input[type="radio"] { accent-color: var(--color-accent); }
+:root[data-theme="ardoise"] input[type="checkbox"],
+:root[data-theme="ardoise"] input[type="radio"] { accent-color: var(--color-accent); }
 
-/* Sous-menu « atm-chatbot » de la barre latérale : libellés alignés à gauche comme les autres liens. */
-:root[data-theme="verre"] .app-chatbot-action { justify-content: flex-start; text-align: left; }
+/* Cartes blanches, bordure très fine, ombre douce : comme les blocs « État des GABs » et « Hôtes ». */
+:root[data-theme="ardoise"] :is(.card, .page-heading, .home-hero) {
+  background: #ffffff;
+  border-color: #e3e8ef;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: none;
+}
+:root[data-theme="ardoise"] .page-eyebrow { color: var(--color-accent-strong); letter-spacing: 0.08em; }
 
-/* Note sous le chatbot : bande de verre au lieu de la photo. */
-:root[data-theme="verre"] .atm-chatbot-footnote {
-  padding: 8px 14px;
-  border: 1px solid rgb(255 255 255 / 78%);
+@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
+
+  /* Barre latérale bleu nuit, sur toute la hauteur. */
+  :root[data-theme="ardoise"] .app-sidebar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    gap: 14px;
+    padding-top: 22px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: 4px 0 24px rgb(15 23 42 / 16%);
+    color: #d3d9e6;
+  }
+  :root[data-theme="ardoise"] .app-sidebar::before {
+    background: linear-gradient(180deg, #1b2336 0%, #151c2c 55%, #121826 100%);
+    backdrop-filter: none;
+  }
+
+  /* Ordre : logo de l'app, navigation, utilisateur, puis Réduire / Déconnexion. */
+  :root[data-theme="ardoise"] .app-sidebar-app-brand {
+    order: 0;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 8px 10px;
+    color: #ffffff;
+    text-decoration: none;
+  }
+  :root[data-theme="ardoise"] .app-sidebar-app-brand-logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #e07a36, #bf5619);
+    box-shadow: 0 6px 16px rgb(191 86 25 / 35%);
+    color: #ffffff;
+  }
+  :root[data-theme="ardoise"] .app-sidebar-app-brand-logo .icon { width: 26px; height: 26px; }
+  :root[data-theme="ardoise"] .app-sidebar-app-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+  :root[data-theme="ardoise"] .app-sidebar-app-brand-text strong { font-size: 1.08rem; font-weight: 800; white-space: nowrap; }
+  :root[data-theme="ardoise"] .app-sidebar-app-brand-text span {
+    color: #9aa4b8;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  :root[data-theme="ardoise"] .app-navigation { order: 1; }
+  :root[data-theme="ardoise"] .app-sidebar-header {
+    order: 2;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid rgb(255 255 255 / 10%);
+  }
+  :root[data-theme="ardoise"] .app-sidebar-footer {
+    order: 3;
+    margin-top: 0;
+    padding-top: 4px;
+    border: 0;
+  }
+
+  /* Utilisateur connecté (en bas, comme « Kevin TELEHONOU / Administrateur »). */
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-brand { color: #ffffff; }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-brand-text span { color: #9aa4b8; }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-brand .avatar { border-color: rgb(255 255 255 / 25%); box-shadow: none; }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-brand-logo { background: rgb(255 255 255 / 10%); box-shadow: none; color: #ffffff; }
+
+  /* Rubriques en petites capitales grises, sans trait de séparation. */
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-section-title {
+    margin-bottom: 4px;
+    padding-inline: 12px;
+    color: #8b95aa;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+  :root[data-theme="ardoise"] .app-sidebar .app-navigation-section + .app-navigation-section {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 0;
+  }
+  :root[data-theme="ardoise"] .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) + :is(.app-navigation-link, .app-chatbot-menu) {
+    margin-top: 0;
+  }
+
+  /* Liens plats clairs ; survol légèrement éclairé ; page ouverte en orange plein. */
+  :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer .app-sidebar-footer-button),
+  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    box-shadow: none;
+    color: #d3d9e6;
+    font-weight: 500;
+    padding-inline: 12px;
+    backdrop-filter: none;
+    transform: none;
+  }
+  :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer .app-sidebar-footer-button):is(:hover, :focus-visible),
+  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action:is(:hover, :focus-visible) {
+    background: rgb(255 255 255 / 7%);
+    border-color: transparent;
+    box-shadow: none;
+    color: #ffffff;
+    transform: none;
+  }
+  :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current),
+  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action[aria-current="page"] {
+    background: linear-gradient(145deg, #bf5619, #a8480f);
+    border-color: transparent;
+    box-shadow: 0 6px 16px rgb(191 86 25 / 30%);
+    color: #ffffff;
+    font-weight: 700;
+  }
+  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) { border-left-color: rgb(255 255 255 / 14%); }
+  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-action { justify-content: flex-start; text-align: left; }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-footer .app-sidebar-footer-button { min-height: 42px; font-weight: 500; }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-footer .app-sidebar-logout { color: #fca5a5; }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-footer .app-sidebar-logout:is(:hover, :focus-visible) { color: #fecaca; }
+  :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer-button):focus-visible {
+    outline: 2px solid #f0a06a;
+    outline-offset: 1px;
+  }
+
+  /* Rail rétracté : logo seul, centré. */
+  :root[data-theme="ardoise"] [data-sidebar-mode="collapsed"] .app-sidebar-app-brand { justify-content: center; padding-inline: 0; }
+  :root[data-theme="ardoise"] [data-sidebar-mode="collapsed"] .app-sidebar-app-brand-text { display: none; }
+  :root[data-theme="ardoise"] [data-sidebar-mode="collapsed"] .app-sidebar-header { padding-top: 10px; }
+}
+
+/* Téléphone et paysage compact : barre blanche, page ouverte en orange plein. */
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
+  :root[data-theme="ardoise"] .app-navigation { background: #ffffff; border-color: var(--color-border); }
+  :root[data-theme="ardoise"] body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
+    background: #bf5619;
+    color: #ffffff;
+  }
+}
+
+/* Accueil : icône au trait sur une pastille teintée (orange, vert, bleu, violet), comme les indicateurs du modèle. */
+:root[data-theme="ardoise"] .feature-link-icon-illustration {
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
-  background: var(--color-surface-glass);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background: #fdeee4;
+  color: #bf5619;
+}
+:root[data-theme="ardoise"] .feature-link:nth-child(4n + 2) .feature-link-icon-illustration { background: #e2f4ee; color: #1e7a5f; }
+:root[data-theme="ardoise"] .feature-link:nth-child(4n + 3) .feature-link-icon-illustration { background: #e6edfb; color: #3b5ba5; }
+:root[data-theme="ardoise"] .feature-link:nth-child(4n) .feature-link-icon-illustration { background: #f0e8f8; color: #6d4a92; }
+:root[data-theme="ardoise"] .feature-link-icon-illustration .icon-line { width: 24px; height: 24px; }
+
+/* Note sous le chatbot : bande blanche. */
+:root[data-theme="ardoise"] .atm-chatbot-footnote {
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #ffffff;
 }
 
 /* Plancher de taille : en-têtes de tableaux, actions, badges et petites notes. */
-:root[data-theme="verre"] :is(th, .data-table-actions, .badge, .muted, small, .page-eyebrow, .app-sidebar-brand-role) {
+:root[data-theme="ardoise"] :is(th, .data-table-actions, .badge, .muted, small, .page-eyebrow, .app-sidebar-brand-role) {
   font-size: max(0.8rem, 12.5px);
 }
+:root[data-theme="ardoise"] th { color: var(--color-text-muted); }
 
-/* Administration : formulaires et en-têtes de fiches dans les crèmes du thème.
+/* Administration : formulaires et en-têtes de fiches dans les gris-bleu du thème.
    « body » rend ces sélecteurs plus précis que ceux d'administration.css (chargée après base.css, même poids sinon). */
-:root[data-theme="verre"] body .administration-section :is(.admin-intervention-form, .account-creation-form, .record-form, .action-catalog-panel, .device-model-panel) {
-  background: #f4ebe1;
+:root[data-theme="ardoise"] body .administration-section :is(.admin-intervention-form, .account-creation-form, .record-form, .action-catalog-panel, .device-model-panel) {
+  background: #f6f8fb;
 }
-:root[data-theme="verre"] body :is(.review-card > .review-card-header, .record-card > .record-card-header) {
-  background: #f7f1ea;
+:root[data-theme="ardoise"] body :is(.review-card > .review-card-header, .record-card > .record-card-header) {
+  background: #f6f8fb;
 }
-:root[data-theme="verre"] body .review-card :is(.fact-list, .text-block) { background: #faf5ef; }
-:root[data-theme="verre"] body .decision-form { background: #fbf0d8; }
+:root[data-theme="ardoise"] body .review-card :is(.fact-list, .text-block) { background: #f9fafc; }
+:root[data-theme="ardoise"] body .decision-form { background: #fdf3dc; }

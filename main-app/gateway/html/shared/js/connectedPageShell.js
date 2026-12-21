@@ -116,7 +116,7 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
-// Thème « Verre · Marron » : icônes au trait (lucide, icons.js), comme l'interface Intelligentsia SOC,
+// Thème « Ardoise · Orange » : icônes au trait (lucide, icons.js),
 // à la place des icônes illustrées. Les deux sont dans la page ; base.css n'en montre qu'une selon le thème.
 const LINE_ICON_BY_PICTURE = {
   accueil: "home",
@@ -141,7 +141,7 @@ const LINE_ICON_BY_PICTURE = {
 
 /**
  * Icône illustrée de shared/images/icons/ (PNG par défaut, ou nom avec extension), suivie de son
- * équivalent au trait (thème Verre · Marron) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
+ * équivalent au trait (thème Ardoise · Orange) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
  * Retourne un fragment à passer à append().
  */
 function createPictureIcon(name, extraClass = "") {
@@ -237,7 +237,7 @@ function createChatbotMenu() {
 // --- Thème clair / sombre ------------------------------------------------------
 
 export function applyAppTheme(theme) {
-  if (!["dark", "light", "gab", "verre"].includes(theme)) return;
+  if (!["dark", "light", "gab", "ardoise"].includes(theme)) return;
   document.documentElement.dataset.theme = theme;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -329,6 +329,21 @@ window.matchMedia(PHONE_LAYOUT_QUERY).addEventListener("change", (event) => {
 
 // --- Rendu ------------------------------------------------------------------------
 
+// Logo de l'application en haut de la barre latérale : affiché seulement par le thème « Ardoise · Orange » (base.css),
+// qui place alors l'utilisateur connecté en bas, au-dessus de « Réduire le menu ».
+function createAppBrand() {
+  const appBrand = createElementWithText("a", "app-sidebar-app-brand");
+  appBrand.href = "/";
+  appBrand.title = "ATM-Chatbot — Espace techniciens";
+  appBrand.setAttribute("aria-label", "ATM-Chatbot, Espace techniciens : accueil");
+  const logo = createElementWithText("span", "app-sidebar-app-brand-logo");
+  logo.append(createIcon("atmChatbot"));
+  const text = createElementWithText("span", "app-sidebar-app-brand-text");
+  text.append(createElementWithText("strong", "", "ATM-Chatbot"), createElementWithText("span", "", "Espace techniciens"));
+  appBrand.append(logo, text);
+  return appBrand;
+}
+
 /**
  * Dessine le rail. Appelé deux fois : tout de suite (isLoadingUser, sans
  * utilisateur) pour que la page ne saute pas, puis quand /api/auth/me répond.
@@ -401,7 +416,7 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
 
   const sidebarHeader = createElementWithText("div", "app-sidebar-header");
   sidebarHeader.append(brandLink, createMobileMenuButton());
-  headerElement.replaceChildren(sidebarHeader, navigation, footer);
+  headerElement.replaceChildren(createAppBrand(), sidebarHeader, navigation, footer);
   // final : utilisateur connu (appLoader.js attend ce rendu pour retirer l'écran de chargement).
   window.dispatchEvent(new CustomEvent("main-app:shell-rendered", { detail: { final: !isLoadingUser } }));
 

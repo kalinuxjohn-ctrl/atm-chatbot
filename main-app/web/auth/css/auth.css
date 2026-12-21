@@ -182,9 +182,10 @@
   }
 }
 
-/* Thème « Verre · Marron » (repris de l'interface Intelligentsia SOC) : carte de verre clair. */
-:root[data-theme="verre"] .login-page .authentication-card {
-  background: rgb(253 250 246 / 80%);
-  border-color: rgb(255 255 255 / 78%);
-  backdrop-filter: blur(18px);
+/* Thème « Ardoise · Orange » : carte blanche sur fond gris-bleu. */
+:root[data-theme="ardoise"] .login-page .authentication-card {
+  background: #ffffff;
+  border-color: #e3e8ef;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 12px 32px rgb(15 23 42 / 10%);
+  backdrop-filter: none;
 }

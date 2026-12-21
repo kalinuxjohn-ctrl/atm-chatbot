@@ -1,5 +1,5 @@
 /**
- * Sélecteur clair / sombre / GAB / Verre · Marron, dans les paramètres du chat ou l'en-tête
+ * Sélecteur clair / sombre / GAB / Ardoise · Orange, dans les paramètres du chat ou l'en-tête
  * des autres pages autonomes.
  *
  * Le thème est porté par <html data-theme="dark"> (absent = clair, le
@@ -17,16 +17,16 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   gab:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 5h10v6H7zM7 15h4M7 18h4M15 15h2M15 18h2"/></svg>',
-  // Couches (lucide « layers ») : thème Verre · Marron, panneaux de verre superposés.
-  verre:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
+  // Tableau de bord (lucide « layout-dashboard ») : thème Ardoise · Orange, inspiré d'un écran de supervision.
+  ardoise:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
 };
-const LABELS = { light: "Mode clair", dark: "Mode sombre", gab: "GAB · Marron & Crème", verre: "Verre · Marron" };
+const LABELS = { light: "Mode clair", dark: "Mode sombre", gab: "GAB · Marron & Crème", ardoise: "Ardoise · Orange" };
 
 const currentTheme = () => document.documentElement.dataset.theme || "light";
 
 function applyTheme(theme) {
-  if (theme === "dark" || theme === "gab" || theme === "verre") document.documentElement.dataset.theme = theme;
+  if (theme === "dark" || theme === "gab" || theme === "ardoise") document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
   try {
     localStorage.setItem(STORAGE_KEYS.theme, theme);

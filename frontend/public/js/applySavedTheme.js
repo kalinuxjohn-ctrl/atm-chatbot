@@ -6,9 +6,9 @@
  */
 try {
   const storedTheme = localStorage.getItem("atm-chatbot.theme");
-  // « sauge » : ancien nom du thème « Verre · Marron », lu comme « verre » pour garder le choix.
-  const savedTheme = storedTheme === "sauge" ? "verre" : storedTheme;
-  if (savedTheme === "dark" || savedTheme === "gab" || savedTheme === "verre") {
+  // « sauge » et « verre » : anciens thèmes remplacés par « Ardoise · Orange », lus comme « ardoise » pour garder le choix.
+  const savedTheme = ["sauge", "verre"].includes(storedTheme) ? "ardoise" : storedTheme;
+  if (savedTheme === "dark" || savedTheme === "gab" || savedTheme === "ardoise") {
     document.documentElement.dataset.theme = savedTheme;
   }
 } catch (storageError) {
