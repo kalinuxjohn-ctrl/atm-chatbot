@@ -775,3 +775,24 @@
   .signature-hint, .signature-clear { display: none !important; }
   .sheet-footer { margin-top: 8px; }
 }
+
+/* ---------- Thème « Ardoise · Orange » : orange au lieu du vert, page large, feuille blanche ---------- */
+:root[data-theme="ardoise"] .report-layout { max-width: 1240px; padding: 28px 32px 40px; }
+:root[data-theme="ardoise"] .report-choice { border-color: #dfe5ee; }
+:root[data-theme="ardoise"] .report-choice:has(input:checked) {
+  border-color: #bf5619;
+  background: #fff8f2;
+  box-shadow: 0 0 0 3px rgb(191 86 25 / 14%);
+}
+:root[data-theme="ardoise"] .report-choice input { accent-color: #bf5619; }
+:root[data-theme="ardoise"] .report-sheet { background: #ffffff; }
+:root[data-theme="ardoise"] .report-status-pill.is-ok { background: #e2f4ee; color: #1e7a5f; }
+/* Titre de la page posé sur le fond, comme les autres pages du thème. */
+:root[data-theme="ardoise"] .report-home-header {
+  padding: 4px 2px 6px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:root[data-theme="ardoise"] .report-home-header h1 { font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem); font-weight: 800; }

@@ -1221,3 +1221,69 @@
   flex: none;
   color: var(--status-tint);
 }
+
+/* ---------- Thème « Ardoise · Orange » ----------
+   Mêmes surfaces que le reste de l'application (base.css) : sections en cartes blanches sur le fond gris-bleu,
+   en-têtes de fiches et encarts gris-bleu très clair, liserés et décisions en orange (au lieu du beige et du doré),
+   page large comme un tableau de bord. */
+:root[data-theme="ardoise"] .administration-layout { max-width: 1480px; }
+:root[data-theme="ardoise"] .administration-section {
+  background: #ffffff;
+  border-color: #e3e8ef;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 6px 20px rgb(15 23 42 / 6%);
+}
+:root[data-theme="ardoise"] .administration-section-header { border-bottom-color: #e3e8ef; }
+:root[data-theme="ardoise"] .administration-section :is(.review-card, .record-card, .action-catalog-item, .device-model-item, .record-form) {
+  --card-accent: #d4dbe5;
+  border-color: #e3e8ef;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 14px rgb(15 23 42 / 5%);
+}
+:root[data-theme="ardoise"] .review-card:has(.status-pill-pending) { --card-accent: #e0a23b; }
+:root[data-theme="ardoise"] .review-card:has(.status-pill-approved) { --card-accent: #2f9e78; }
+:root[data-theme="ardoise"] .review-card:has(.status-pill-rejected) { --card-accent: #d0495e; }
+:root[data-theme="ardoise"] :is(.review-card > .review-card-header, .record-card > .record-card-header) {
+  background: #f6f8fb;
+  border-bottom-color: #e3e8ef;
+}
+:root[data-theme="ardoise"] .review-card :is(.fact-list, .text-block) { background: #f6f8fb; border-color: #e3e8ef; }
+:root[data-theme="ardoise"] .review-card .text-block { border-left-color: #bf5619; }
+:root[data-theme="ardoise"] .decision-form {
+  background: #fff8f2;
+  border-color: rgb(191 86 25 / 30%);
+  box-shadow: none;
+}
+:root[data-theme="ardoise"] .proposal-card .decision-form { background: #ffffff; border-color: #bf5619; }
+:root[data-theme="ardoise"] .proposal-card .decision-form h4 { color: #a8480f; }
+:root[data-theme="ardoise"] .administration-section :is(.admin-intervention-form, .account-creation-form, .record-form, .action-catalog-panel, .device-model-panel) {
+  background: #f6f8fb;
+}
+:root[data-theme="ardoise"] .admin-intervention-row { background: #eef2f7; }
+:root[data-theme="ardoise"] .administration-section :is(input:not([type="checkbox"], [type="radio"]), textarea) {
+  border-color: #d4dbe5;
+  box-shadow: none;
+}
+:root[data-theme="ardoise"] .administration-section :is(input:not([type="checkbox"], [type="radio"]), textarea):focus {
+  border-color: #bf5619;
+  box-shadow: 0 0 0 3px rgb(191 86 25 / 15%);
+}
+:root[data-theme="ardoise"] .administration-section input[type="checkbox"] { accent-color: #bf5619; }
+:root[data-theme="ardoise"] .status-pill-approved { background: #e2f4ee; border-color: #bfe5d7; color: #1e7a5f; }
+
+/* Onglets En attente / Approuvées / Rejetées : plats, blancs ; l'onglet ouvert en couleur pleine du statut. */
+:root[data-theme="ardoise"] .segmented-control button {
+  background: #ffffff;
+  border-color: #dfe5ee;
+  box-shadow: none;
+  color: #334155;
+  transform: none;
+}
+:root[data-theme="ardoise"] .segmented-control button[data-status="pending"] { --status-tint: #b7791f; }
+:root[data-theme="ardoise"] .segmented-control button[data-status="approved"] { --status-tint: #1e7a5f; }
+:root[data-theme="ardoise"] .segmented-control button[data-status="rejected"] { --status-tint: #b4233c; }
+:root[data-theme="ardoise"] .segmented-control button:hover { background: #f6f8fb; transform: none; }
+:root[data-theme="ardoise"] .segmented-control button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--status-tint) 12%, #ffffff);
+  border-color: color-mix(in srgb, var(--status-tint) 45%, transparent);
+  box-shadow: none;
+  color: color-mix(in srgb, var(--status-tint) 85%, #1b2333);
+}

@@ -236,6 +236,39 @@ function createChatbotMenu() {
 
 // --- Thème clair / sombre ------------------------------------------------------
 
+// Rôle mémorisé pour applySavedTheme.js (même clé) : sans choix enregistré, un administrateur a le thème
+// « Ardoise · Orange » par défaut, un technicien le thème du système. Le rôle sert aussi au CSS
+// (<html data-user-role>, barre latérale plus large pour l'administration).
+const USER_ROLE_STORAGE_KEY = "main-app-user-role";
+
+function readStoredTheme() {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberUserRole(role) {
+  document.documentElement.dataset.userRole = role;
+  try {
+    window.localStorage.setItem(USER_ROLE_STORAGE_KEY, role);
+  } catch (error) {
+    console.warn("Rôle non mémorisé pour le thème par défaut.", error.name);
+  }
+  if (["dark", "light", "gab", "ardoise", "sauge", "verre"].includes(readStoredTheme())) return; // choix explicite
+  const systemPrefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = role === "admin" ? "ardoise" : systemPrefersDark ? "dark" : "light";
+}
+
+function forgetUserRole() {
+  try {
+    window.localStorage.removeItem(USER_ROLE_STORAGE_KEY);
+  } catch {
+    // Stockage refusé : rien à effacer.
+  }
+}
+
 export function applyAppTheme(theme) {
   if (!["dark", "light", "gab", "ardoise"].includes(theme)) return;
   document.documentElement.dataset.theme = theme;
@@ -274,6 +307,7 @@ function createSidebarToggleButton() {
       menu.open = false;
     }
     document.body.dataset.sidebarMode = mode;
+    document.documentElement.classList.toggle("loading-sidebar-collapsed", mode === "collapsed"); // écran de chargement (appLoader.js)
     try {
       window.localStorage.setItem(SIDEBAR_STORAGE_KEY, mode);
     } catch (error) {
@@ -334,12 +368,12 @@ window.matchMedia(PHONE_LAYOUT_QUERY).addEventListener("change", (event) => {
 function createAppBrand() {
   const appBrand = createElementWithText("a", "app-sidebar-app-brand");
   appBrand.href = "/";
-  appBrand.title = "ATM-Chatbot — Espace techniciens";
-  appBrand.setAttribute("aria-label", "ATM-Chatbot, Espace techniciens : accueil");
+  appBrand.title = "ATM-Chatbot — Maintenance GAB et TPE";
+  appBrand.setAttribute("aria-label", "ATM-Chatbot, maintenance GAB et TPE : accueil");
   const logo = createElementWithText("span", "app-sidebar-app-brand-logo");
   logo.append(createIcon("atmChatbot"));
   const text = createElementWithText("span", "app-sidebar-app-brand-text");
-  text.append(createElementWithText("strong", "", "ATM-Chatbot"), createElementWithText("span", "", "Espace techniciens"));
+  text.append(createElementWithText("strong", "", "ATM-Chatbot"), createElementWithText("span", "", "Maintenance GAB · TPE"));
   appBrand.append(logo, text);
   return appBrand;
 }
@@ -402,6 +436,7 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
       if (!confirmed) return;
       try {
         await requestJson("/api/auth/logout", { method: "POST" });
+        forgetUserRole();
         window.location.assign("/auth/login.html");
       } catch (error) {
         console.error("La déconnexion a échoué.", error);
@@ -442,6 +477,7 @@ if (pageShellHeader) {
   renderPageShell(pageShellHeader, null, { isLoadingUser: true });
 }
 currentUserPromise.then((currentUser) => {
+  if (currentUser?.role) rememberUserRole(currentUser.role);
   if (pageShellHeader) {
     renderPageShell(pageShellHeader, currentUser);
   }

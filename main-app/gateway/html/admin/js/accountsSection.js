@@ -121,7 +121,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     const roleCell = createElementWithText("td");
     roleCell.append(createRoleSelector(account, isOwnAccount));
     const stateCell = createElementWithText("td");
-    stateCell.append(createElementWithText("span", account.isActive ? "badge badge-accent" : "badge badge-danger", account.isActive ? "Actif" : "Désactivé"));
+    stateCell.append(createElementWithText("span", account.isActive ? "badge badge-success" : "badge badge-danger", account.isActive ? "Actif" : "Désactivé"));
     const actionsCell = createElementWithText("td", "data-table-actions");
     actionsCell.append(createAccountActions(account, isOwnAccount));
 

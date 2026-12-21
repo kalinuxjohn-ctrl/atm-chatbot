@@ -2264,6 +2264,46 @@ html.is-app-loaded::after {
   opacity: 0;
 }
 
+/* Page avec barre latérale : l'écran couvre seulement la zone de contenu, la barre reste visible et cliquable
+   (on peut changer d'onglet pendant le chargement). --loading-sidebar-offset = bord droit de la barre. */
+@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
+  html.has-loading-sidebar {
+    --loading-sidebar-offset: calc(var(--sidebar-width) + 12px);
+  }
+  html.has-loading-sidebar.loading-sidebar-collapsed {
+    --loading-sidebar-offset: calc(var(--sidebar-compact-width) + 12px);
+  }
+  /* Ardoise · Orange : barre collée au bord gauche. */
+  html[data-theme="ardoise"].has-loading-sidebar { --loading-sidebar-offset: var(--sidebar-width); }
+  html[data-theme="ardoise"].has-loading-sidebar.loading-sidebar-collapsed { --loading-sidebar-offset: var(--sidebar-compact-width); }
+
+  html.is-app-loading.has-loading-sidebar::before {
+    left: var(--loading-sidebar-offset);
+  }
+  html.is-app-loading.has-loading-sidebar::after {
+    left: calc(50% + var(--loading-sidebar-offset) / 2);
+  }
+}
+
+/* Téléphone : la barre du haut reste visible (bouton menu). */
+@media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
+  html.is-app-loading.has-loading-sidebar::before {
+    top: var(--mobile-header-height);
+  }
+}
+
+/* Ardoise · Orange : écran de chargement gris-bleu, barre de progression orange. */
+html[data-theme="ardoise"].is-app-loading::before {
+  background-color: #eef2f7;
+  color: #1b2333;
+}
+html[data-theme="ardoise"].is-app-loading::after {
+  border-color: rgb(191 86 25 / 28%);
+  background:
+    linear-gradient(90deg, #e07a36, #bf5619) 0 0 / calc(var(--app-loader-progress, 0.08) * 100%) 100% no-repeat,
+    rgb(191 86 25 / 10%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.is-app-loading::before,
   html.is-app-loading::after {
@@ -2696,3 +2736,112 @@ html.is-app-loaded::after {
 }
 :root[data-theme="ardoise"] body .review-card :is(.fact-list, .text-block) { background: #f9fafc; }
 :root[data-theme="ardoise"] body .decision-form { background: #fdf3dc; }
+
+/* ---------- Ardoise · Orange : barre latérale selon le rôle ----------
+   <html data-user-role> est posé par applySavedTheme.js (rôle mémorisé) puis par connectedPageShell.js. */
+
+/* Administration : 14 liens et deux rubriques → barre plus large, libellés sur une ligne, moins serrés. */
+:root[data-theme="ardoise"][data-user-role="admin"] {
+  --sidebar-width: 320px;
+  --sidebar-item-height: 42px;
+  --sidebar-item-gap: 3px;
+}
+
+@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
+  :root[data-theme="ardoise"][data-user-role="admin"] .app-sidebar { padding-inline: 16px; }
+  :root[data-theme="ardoise"][data-user-role="admin"] .app-sidebar .app-navigation-link-label { white-space: nowrap; }
+
+  /* Défilement de la navigation (petits écrans) : barre discrète sur le bleu nuit. */
+  :root[data-theme="ardoise"] .app-sidebar .app-navigation {
+    scrollbar-color: rgb(255 255 255 / 18%) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* Technicien (7 liens) : liens plus grands, répartis sur toute la hauteur disponible de la barre. */
+  :root[data-theme="ardoise"]:not([data-user-role="admin"]) {
+    --sidebar-item-height: 56px;
+    --sidebar-label-size: 1.08rem;
+    --sidebar-option-icon-size: 25px;
+    --sidebar-icon-gap: 16px;
+  }
+  :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation {
+    flex: 1 1 auto;
+  }
+  :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation-section {
+    flex: 1 0 auto;
+  }
+  /* Marges automatiques : l'espace libre se partage entre les liens ; la rubrique reste en haut. */
+  :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) {
+    margin-block: auto;
+  }
+  :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation-section > .app-chatbot-menu > .app-navigation-link {
+    min-height: var(--sidebar-item-height);
+  }
+}
+
+/* ---------- Ardoise · Orange : contenu des pages ----------
+   Comme le tableau de bord de supervision du modèle : contenu large, titre de page posé sur le fond
+   (sans carte), indicateurs en gros chiffres colorés, cartes blanches à titre + sous-titre gris. */
+:root[data-theme="ardoise"] .page-content {
+  max-width: 1480px;
+  padding: 28px 32px 40px;
+}
+:root[data-theme="ardoise"] :is(.page-heading, .home-hero) {
+  padding: 4px 2px 6px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+:root[data-theme="ardoise"] :is(.page-heading h1, .home-hero h1) {
+  color: #1b2333;
+  font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="ardoise"] :is(.page-heading p, .home-hero p) { color: #56607a; }
+
+:root[data-theme="ardoise"] .card { padding: 20px 22px; }
+:root[data-theme="ardoise"] .card-header h2,
+:root[data-theme="ardoise"] .card > h2:first-child {
+  color: #1b2333;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+/* Accueil : indicateurs en gros chiffres, chacun sa couleur (orange, vert, bleu). */
+:root[data-theme="ardoise"] .home-summary { gap: 18px; }
+:root[data-theme="ardoise"] .home-summary-item { padding: 20px 22px; gap: 16px; }
+:root[data-theme="ardoise"] .home-summary-icon { width: 48px; height: 48px; border-radius: 12px; }
+:root[data-theme="ardoise"] .home-summary-value { color: #bf5619; font-size: 2rem; }
+:root[data-theme="ardoise"] .home-summary-item:nth-child(3n + 2) .home-summary-icon { background: #e2f4ee; color: #1e7a5f; }
+:root[data-theme="ardoise"] .home-summary-item:nth-child(3n + 2) .home-summary-value { color: #1e7a5f; }
+:root[data-theme="ardoise"] .home-summary-item:nth-child(3n) .home-summary-icon { background: #e6edfb; color: #3b5ba5; }
+:root[data-theme="ardoise"] .home-summary-item:nth-child(3n) .home-summary-value { color: #3b5ba5; }
+:root[data-theme="ardoise"] .feature-grid { gap: 18px; }
+:root[data-theme="ardoise"] :is(.home-summary-item, .feature-link):hover { border-color: rgb(191 86 25 / 35%); }
+
+/* Pastilles d'état : vert d'eau pour « en service / actif », comme le modèle. */
+.badge-success {
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-strong);
+}
+:root[data-theme="ardoise"] .badge { border-radius: 999px; font-weight: 600; }
+:root[data-theme="ardoise"] .badge-success { background: #e2f4ee; border-color: #bfe5d7; color: #1e7a5f; }
+
+/* Tableaux : en-têtes en petites capitales grises, lignes séparées d'un filet, survol gris-bleu. */
+:root[data-theme="ardoise"] .data-table th {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-theme="ardoise"] .data-table tbody tr:hover { background: #f6f8fb; }
+
+/* Champs : anneau orange au focus. :where() garde un poids minimal : les champs propres à une page
+   (feuille de rapport, saisie du chat) gardent leur style. */
+:where(:root[data-theme="ardoise"]) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus {
+  border-color: #bf5619;
+  box-shadow: 0 0 0 3px rgb(191 86 25 / 15%);
+  outline: none;
+}

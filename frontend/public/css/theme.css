@@ -4207,3 +4207,21 @@ body:has(.error-code-dialog[open]) {
   color: inherit;
 }
 :root[data-theme="ardoise"] :is(.keyboard-hint, .character-count) { font-size: 12px; color: #56607a; }
+
+/* Ardoise · Orange : logo animé (réacteur) en orange sur moyeu bleu nuit, comme la barre latérale ;
+   « Chat vocal » en orange plein (action principale). */
+:root[data-theme="ardoise"] .atm-chatbot-page .reactor-scene,
+:root[data-theme="ardoise"] .reactor-scene {
+  --reactor-bright: #ffd7b8;
+  --reactor-color: #e07a36;
+  --reactor-rgb: 224, 122, 54;
+  --reactor-metal: #bf5619;
+  --reactor-hub: #1b2336;
+}
+:root[data-theme="ardoise"] .atm-chatbot-page .pill-button-primary {
+  border-color: #bf5619;
+  background: #bf5619;
+  box-shadow: none;
+  color: #ffffff;
+}
+:root[data-theme="ardoise"] .atm-chatbot-page .pill-button-primary:hover { background: #a8480f; box-shadow: none; }

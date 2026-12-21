@@ -14,6 +14,11 @@
  * (événement main-app:shell-rendered, detail.final). Une page sans barre latérale
  * (connexion, inscription) n'attend que « load ». Au pire, l'écran part après 10 s.
  *
+ * Pages avec barre latérale (toutes sauf /auth/) : l'écran laisse la barre visible (classe
+ * has-loading-sidebar, base.css) pour qu'on puisse changer d'onglet pendant le chargement,
+ * comme sur la page ATM-Chatbot. loading-sidebar-collapsed : barre réduite (même choix que
+ * connectedPageShell.js, clé « main-app-sidebar »).
+ *
  * Pour retirer l'écran : supprimer ce fichier, sa balise <script> dans les pages
  * et le bloc CSS (ou annuler le commit qui les a ajoutés).
  */
@@ -28,6 +33,19 @@
   const showProgress = (value) => root.style.setProperty("--app-loader-progress", value.toFixed(3));
 
   root.classList.add("is-app-loading");
+  if (!window.location.pathname.startsWith("/auth/")) {
+    root.classList.add("has-loading-sidebar");
+    let sidebarMode = null;
+    try {
+      sidebarMode = window.localStorage.getItem("main-app-sidebar");
+    } catch {
+      // Stockage refusé : même choix par défaut que connectedPageShell.js.
+    }
+    if (sidebarMode !== "expanded" && sidebarMode !== "collapsed") {
+      sidebarMode = window.matchMedia("(max-width: 1100px)").matches ? "collapsed" : "expanded";
+    }
+    root.classList.toggle("loading-sidebar-collapsed", sidebarMode === "collapsed");
+  }
   showProgress(progress);
   // Durée réelle inconnue : la barre avance vers 90 % en ralentissant, puis termine d'un coup.
   const progressTimer = setInterval(() => {
@@ -41,7 +59,7 @@
     clearInterval(progressTimer);
     showProgress(1);
     root.classList.add("is-app-loaded");
-    setTimeout(() => root.classList.remove("is-app-loading", "is-app-loaded"), 350);
+    setTimeout(() => root.classList.remove("is-app-loading", "is-app-loaded", "has-loading-sidebar", "loading-sidebar-collapsed"), 350);
   }
 
   function finishWhenReady() {
