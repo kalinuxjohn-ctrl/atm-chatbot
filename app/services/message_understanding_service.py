@@ -30,7 +30,7 @@ import re
 from app.core.tracing import trace
 from app.schemas.message_understanding_schema import UnderstoodMessage
 from app.schemas.photo_schema import PhotoAttachment
-from app.services import claude_service, photo_ocr_service
+from app.services import claude_service, photo_ocr_service, report_draft_service
 
 # Texte FIXE : la moindre variation d'un appel à l'autre empêcherait Claude
 # de relire la conversation depuis son cache. Tout ce qui change (type
@@ -51,7 +51,8 @@ Le dernier message commence par un bloc [Contexte], ajouté par le système et n
   "symptoms": [{"number": 1, "text": "<premier symptôme>"}, {"number": 2, "text": "<deuxième symptôme>"}],
   "result_position": <numéro du résultat de la dernière recherche dont parle le technicien> | null,
   "case_detail_requested": true | false,
-  "reply": "<ta réponse au technicien>" | null
+  "reply": "<ta réponse au technicien>" | null,
+  "report_updates": [{"field": "<case du rapport>", "value": "<nouvelle valeur>"}]
 }
 
 Choix de "intent" :
@@ -80,17 +81,38 @@ Autres règles :
 - "case_detail_requested" : true seulement si le technicien demande plus de détails ou d'explications sur CE résultat précis (« détaille le cas 2 », « explique-moi le premier cas », « comment ils ont réparé dans le cas 1 ? ») ; "result_position" est alors obligatoire. Le système relit alors tout le dossier du cas en base et rédige le détail lui-même : dans "reply", une phrase courte suffit. Sinon false.
 """
 
+# Rapport d'intervention : consigne et liste des cases, FIXES elles aussi (cache).
+# Le brouillon actuel, lui, change : il va dans le dernier message.
+_SYSTEM_PROMPT += f"""
+Rapport d'intervention ("report_updates") :
+Pendant la conversation, tu tiens à jour le brouillon du rapport d'intervention du technicien. Le [Contexte] donne le brouillon actuel sous [Rapport en cours]. Dans "report_updates", mets UNIQUEMENT les cases que le DERNIER message du technicien permet de remplir ou oblige à corriger, avec leur nouvelle valeur. Ne répète jamais une case dont la valeur ne change pas. Si rien ne change (salutation, question, demande de détail...), renvoie [] : c'est le cas le plus fréquent.
+- Ne remplis une case que si le technicien l'a dit ou montré (photo) dans la conversation ; n'invente rien et ne déduis rien des cas de l'historique : un cas trouvé en base n'est pas une action faite par le technicien.
+- Pour vider une case devenue fausse (le technicien se corrige), renvoie-la avec "value": "".
+- Cases à cocher : "oui" pour cocher. Cases à choix : seulement les valeurs indiquées. Dates : AAAA-MM-JJ. Heures : HH:MM.
+- "curative" : réécris le texte entier, court et factuel (panne constatée, puis actions faites dans l'ordre), en reprenant ce qui y est déjà. Coche aussi "op_curative" et "incident" = "oui" quand le technicien répare une panne.
+- "resolution" : "ok" seulement quand le technicien dit que le problème est réglé, "ko" quand il dit que ce n'est pas réglé à la fin de son intervention.
+- Une pièce remplacée va dans la première case "part_N_name" libre.
+- En "off_topic" : [].
+- Ce suivi est invisible pour le technicien : dans "reply", ne parle jamais du rapport ni de ses cases et ne lui demande pas d'informations pour le remplir, sauf s'il en parle lui-même.
+Cases du rapport (nom : signification, format) :
+{report_draft_service.prompt_field_list()}
+"""
+
 _NO_SEARCH_RESULTS = "Aucune recherche dans l'historique des interventions n'a encore été faite dans cette conversation."
 
 
-def _build_turn_message(technician_message: str, device_type: str | None, search_results_text: str | None) -> str:
+def _build_turn_message(
+    technician_message: str, device_type: str | None, search_results_text: str | None,
+    report_draft: dict | None = None,
+) -> str:
     """Dernier message : contexte de CE tour (variable), puis le message du technicien."""
     device = device_type.upper() if device_type else "non choisi"
     search_results = (
         f"Résultats de la dernière recherche :\n{search_results_text}" if search_results_text else _NO_SEARCH_RESULTS
     )
     return (
-        f"[Contexte]\nType d'appareil choisi dans l'interface : {device}.\n{search_results}\n\n"
+        f"[Contexte]\nType d'appareil choisi dans l'interface : {device}.\n{search_results}\n"
+        f"[Rapport en cours] {report_draft_service.format_draft_for_prompt(report_draft)}\n\n"
         f"[Message du technicien]\n{technician_message}"
     )
 
@@ -123,6 +145,7 @@ def understand_message(
     history: list[dict] | None = None,
     search_results_text: str | None = None,
     photo: PhotoAttachment | None = None,
+    report_draft: dict | None = None,
 ) -> UnderstoodMessage:
     """
     `history` : anciens messages de la conversation, [{"role": "user" |
@@ -135,7 +158,9 @@ def understand_message(
     le JSON attendu. La requête se termine en 503 et le technicien voit
     « service de réponse indisponible » (voir app/main.py).
     """
-    messages = _build_messages(history, _build_turn_message(technician_message, device_type, search_results_text))
+    messages = _build_messages(
+        history, _build_turn_message(technician_message, device_type, search_results_text, report_draft),
+    )
     # Photo jointe : Claude la reçoit avec le dernier message et y lit le texte affiché.
     messages = photo_ocr_service.attach_to_messages(messages, photo)
     trace(
@@ -174,6 +199,7 @@ def understand_message(
         has_result_position=understood.result_position is not None,
         case_detail_requested=understood.case_detail_requested,
         has_photo_text=bool(understood.photo_text),
+        report_update_count=len(understood.report_updates),
     )
     return understood
 

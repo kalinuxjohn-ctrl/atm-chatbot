@@ -9,6 +9,8 @@ technicien) :
 - GET  /chat/photo-ocr : la fonctionnalité photo est-elle active ? (bouton photo du chat)
 - GET  /chat/conversations : historique paginé du compte connecté.
 - GET  /chat/conversations/{id} : messages et appareil pour reprendre un échange.
+- GET  /chat/conversations/{id}/report-draft : brouillon du rapport d'intervention
+  tenu à jour pendant l'échange (report_draft_service), pour la page Rapports.
 - GET  /chat/conversations/{id}/solution-proposal-context : problème actif
   à afficher quand aucune solution proposée n'a marché.
 - POST /chat/conversations/{id}/solution-proposals : proposition du
@@ -26,7 +28,9 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.core.tracing import trace
-from app.schemas.conversation_schema import ChatRequest, ChatResponse, ConversationHistory, ConversationList, SavedErrorCodeRequest
+from app.schemas.conversation_schema import (
+    ChatRequest, ChatResponse, ConversationHistory, ConversationList, ReportDraftOut, SavedErrorCodeRequest,
+)
 from app.services import chat_orchestrator_service, photo_ocr_service
 
 from app.core.database import SessionLocal, get_db
@@ -70,6 +74,18 @@ def lire_conversation(
     db: Session = Depends(get_db),
 ) -> dict:
     return conversation_service.get_conversation_history(
+        db, conversation_id, effective_technician_id(request, technician_id),
+    )
+
+
+@router.get("/conversations/{conversation_id}/report-draft", response_model=ReportDraftOut)
+def lire_brouillon_rapport(
+    conversation_id: int,
+    request: Request,
+    technician_id: int = Query(..., gt=0),
+    db: Session = Depends(get_db),
+) -> dict:
+    return conversation_service.get_report_draft(
         db, conversation_id, effective_technician_id(request, technician_id),
     )
 

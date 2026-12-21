@@ -80,3 +80,10 @@ class ConversationHistory(BaseModel):
     conversation_id: int
     device_type: DeviceType
     messages: list[ConversationMessageOut]
+
+class ReportDraftOut(BaseModel):
+    """Brouillon du rapport d'intervention tenu par le LLM (report_draft_service.py)."""
+
+    conversation_id: int
+    device_type: Optional[str] = None
+    fields: dict[str, str | bool]

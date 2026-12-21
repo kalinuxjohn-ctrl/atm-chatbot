@@ -146,3 +146,23 @@ def get_conversation_history(db: Session, conversation_id: int, technician_id: i
             for message in get_messages_after(db, conversation_id)
         ],
     }
+
+def get_report_draft(db: Session, conversation_id: int, technician_id: int) -> dict:
+    """Brouillon du rapport d'une conversation du technicien ({} si rien n'a encore été rempli)."""
+    conversation = (
+        db.query(Conversation)
+        .filter(
+            Conversation.conversation_id == conversation_id,
+            Conversation.technician_id == technician_id,
+        )
+        .first()
+    )
+    if conversation is None:
+        raise ReferenceNotFoundError("Conversation introuvable.")
+    context = conversation.context.context if conversation.context else {}
+    draft = context.get("report_draft") if isinstance(context, dict) else None
+    return {
+        "conversation_id": conversation.conversation_id,
+        "device_type": context.get("device_type") if isinstance(context, dict) else None,
+        "fields": dict(draft) if isinstance(draft, dict) else {},
+    }

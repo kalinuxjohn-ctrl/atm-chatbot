@@ -5,9 +5,13 @@
  * (Imprimer → Enregistrer en PDF, fait par le navigateur : rien n'est calculé ni
  * stocké côté serveur).
  *
- * Ce qui est simulé : la liste des conversations et le pré-remplissage (plus tard :
- * un seul appel Claude qui renvoie les champs), l'enregistrement (plus tard : table
- * rapport_intervention ; ici, le stockage local du navigateur) et la numérotation.
+ * Pré-remplissage réel : pendant la conversation, l'ATM-Chatbot tient à jour un
+ * brouillon du rapport côté backend (app/services/report_draft_service.py). Ici on
+ * liste les conversations du technicien et on lit ce brouillon
+ * (GET /api/chat/conversations/{id}/report-draft), sans nouvel appel à Claude.
+ *
+ * Encore simulé : l'enregistrement (plus tard : table rapport_intervention ; ici,
+ * le stockage local du navigateur) et la numérotation.
  */
 
 import { currentUserPromise } from "/shared/js/connectedPageShell.js";
@@ -45,62 +49,6 @@ const CHECKLISTS = [
   ] },
 ];
 
-// Conversations fictives et ce que l'ATM-Chatbot en tirerait (sans rien inventer :
-// client, site, heures restent vides car jamais dits dans la conversation).
-const DEMO_CONVERSATIONS = [
-  {
-    id: 101,
-    label: "Aujourd’hui 09:12 — « le GAB avale les cartes »",
-    date: "2026-12-07",
-    fields: {
-      device_model: "NCR SelfServ 22",
-      incident: "oui",
-      fault_card_reader: true,
-      category_hardware: true,
-      fault_code: "CR-019",
-      op_curative: true,
-      gab_card_reader_test: true,
-      gab_balance_withdrawal: true,
-      curative: "Carte avalée à chaque insertion. Nettoyage du lecteur de carte et des capteurs, remplacement de la courroie d’entraînement. Test de retrait concluant.",
-      resolution: "ok",
-      part_1_name: "Courroie d’entraînement lecteur de carte",
-      recommendations: "Nettoyer le lecteur de carte à chaque passage préventif.",
-    },
-  },
-  {
-    id: 98,
-    label: "Hier 15:40 — « TPE n’imprime plus le ticket »",
-    date: "2026-12-06",
-    fields: {
-      device_model: "Ingenico Move 5000",
-      incident: "oui",
-      fault_printer: true,
-      category_hardware: true,
-      op_curative: true,
-      tpe_paper: true,
-      tpe_payment: true,
-      curative: "Ticket blanc à l’impression. Rouleau changé (mauvais sens), tête d’impression nettoyée. Le défaut persiste : tête d’impression à remplacer.",
-      resolution: "ko",
-      recommendations: "Commander une tête d’impression et repasser.",
-    },
-  },
-  {
-    id: 95,
-    label: "04/12 10:05 — « billets rejetés au distributeur »",
-    date: "2026-12-04",
-    fields: {
-      incident: "oui",
-      fault_cmd: true,
-      category_hardware: true,
-      op_curative: true,
-      prev_photosensors: true,
-      prev_stacker: true,
-      curative: "Beaucoup de rejets de billets. Dépoussiérage des capteurs du module de distribution et du double extracteur. Rejets revenus à la normale après 20 retraits de test.",
-      resolution: "ok",
-    },
-  },
-];
-
 const home = document.querySelector("[data-report-home]");
 const editor = document.querySelector("[data-report-editor]");
 const sheet = document.querySelector("[data-report-sheet]");
@@ -111,9 +59,63 @@ const statusLine = document.querySelector("[data-report-status]");
 const sourceLine = document.querySelector("[data-report-source]");
 const legend = document.querySelector("[data-report-legend]");
 
+// API du chatbot, relayée par le gateway (il impose l'identité du technicien connecté).
+const CHATBOT_API = "/atm-chatbot/app/api/chat";
+
 let technicianName = "";
+let technicianId = null;
+let conversations = []; // { id, label, date }
 let currentReport = null;
 let statusTimer = 0;
+
+/* ---------- Conversations et brouillons (API du chatbot) ---------- */
+async function fetchJson(path) {
+  const response = await fetch(`${CHATBOT_API}${path}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+function conversationLabel(item) {
+  const when = new Date(item.updated_at);
+  const date = when.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+  const time = when.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return `${date} ${time} — « ${item.title} »`;
+}
+
+function localDate(isoDateTime) {
+  const when = new Date(isoDateTime);
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+}
+
+async function loadConversations() {
+  conversationSelect.replaceChildren(new Option("Chargement des conversations…", ""));
+  conversationSelect.disabled = true;
+  try {
+    if (!technicianId) throw new Error("Aucun technicien associé à ce compte");
+    const page = await fetchJson(`/conversations?technician_id=${technicianId}&limit=50`);
+    conversations = page.items.map((item) => ({
+      id: item.conversation_id,
+      label: conversationLabel(item),
+      date: localDate(item.updated_at),
+    }));
+  } catch {
+    conversations = [];
+    conversationSelect.replaceChildren(new Option("Conversations indisponibles", ""));
+    return;
+  }
+  conversationSelect.replaceChildren(
+    ...(conversations.length
+      ? conversations.map((conversation) => new Option(conversation.label, conversation.id))
+      : [new Option("Aucune conversation avec l’ATM-Chatbot", "")]),
+  );
+  conversationSelect.disabled = conversations.length === 0;
+}
+
+async function loadDraft(conversationId) {
+  const draft = await fetchJson(`/conversations/${conversationId}/report-draft?technician_id=${technicianId}`);
+  return draft.fields ?? {};
+}
 
 /* ---------- Stockage (maquette : navigateur) ---------- */
 function loadReports() {
@@ -313,24 +315,41 @@ function showHome() {
   renderList();
 }
 
-function createReport() {
+async function createReport() {
   const reports = loadReports();
   const fromConversation = sheetStartChoice() === "conversation";
   const conversation = fromConversation
-    ? DEMO_CONVERSATIONS.find((item) => String(item.id) === conversationSelect.value)
+    ? conversations.find((item) => String(item.id) === conversationSelect.value)
     : null;
+  if (fromConversation && !conversation) {
+    showStatus("Choisissez une conversation, ou partez d’un rapport vierge.");
+    return;
+  }
+  let draft = {};
+  if (conversation) {
+    const button = document.querySelector("[data-report-create]");
+    button.disabled = true;
+    try {
+      draft = await loadDraft(conversation.id);
+    } catch {
+      showStatus("Impossible de lire ce que l’ATM-Chatbot a retenu de cette conversation. Réessayez.");
+      return;
+    } finally {
+      button.disabled = false;
+    }
+  }
   const base = {
     technician_name: technicianName,
     city_site: "Yaoundé",
-    intervention_date: conversation?.date ?? new Date().toISOString().slice(0, 10),
+    intervention_date: conversation?.date ?? localDate(new Date().toISOString()),
   };
   openEditor({
     id: null,
     number: nextNumber(reports),
     conversationId: conversation?.id ?? null,
     conversationLabel: conversation?.label ?? null,
-    fields: { ...base, ...(conversation?.fields ?? {}) },
-    prefilled: conversation ? Object.keys(conversation.fields) : [],
+    fields: { ...base, ...draft },
+    prefilled: Object.keys(draft),
     signatures: {},
   });
 }
@@ -414,9 +433,6 @@ function renderList() {
 buildChecklists();
 for (const pad of document.querySelectorAll("[data-signature]")) setUpSignaturePad(pad);
 
-for (const conversation of DEMO_CONVERSATIONS) {
-  conversationSelect.append(new Option(conversation.label, conversation.id));
-}
 for (const radio of document.querySelectorAll('input[name="report-start"]')) {
   radio.addEventListener("change", () => { conversationField.hidden = sheetStartChoice() !== "conversation"; });
 }
@@ -441,7 +457,8 @@ window.addEventListener("resize", () => {
 
 currentUserPromise.then((user) => {
   technicianName = user?.fullName || user?.username || "";
-}).catch(() => {});
+  technicianId = user?.technicianId ?? null;
+}).catch(() => {}).finally(loadConversations);
 
 replaceIconPlaceholders();
 renderList();

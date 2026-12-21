@@ -41,6 +41,7 @@ from app.services import (
     claude_service,
     message_understanding_service,
     photo_ocr_service,
+    report_draft_service,
     retrieval_service,
     technical_reference_resolver_service,
 )
@@ -141,7 +142,11 @@ def handle_chat_message(
             history=history,
             search_results_text=_describe_last_search(db, context),
             photo=photo,
+            report_draft=context.get("report_draft"),
         )
+        # Brouillon du rapport : seules les cases changées reviennent du LLM.
+        if understood.intent != "off_topic":
+            report_draft_service.apply_updates(context, understood.report_updates)
         # Enregistré après la compréhension : avec une photo, le texte lu
         # dessus est gardé avec le message (la photo, elle, ne l'est pas).
         technician_text = photo_ocr_service.add_reading_to_message(technician_text, photo, understood)

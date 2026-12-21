@@ -13,6 +13,11 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
+from app.services.report_draft_service import REPORT_FIELD_NAMES
+
+# Énumération fermée : le LLM ne peut nommer qu'une case qui existe sur la fiche.
+ReportFieldName = Literal[REPORT_FIELD_NAMES]
+
 
 class IdentifiedSymptom(BaseModel):
     """Un symptôme distinct cité par le technicien, numéroté à partir de 1."""
@@ -21,6 +26,15 @@ class IdentifiedSymptom(BaseModel):
 
     number: int
     text: str
+
+
+class ReportFieldUpdate(BaseModel):
+    """Une case du rapport à changer ; "" vide la case (voir report_draft_service.py)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    field: ReportFieldName
+    value: str
 
 
 class UnderstoodMessage(BaseModel):
@@ -54,6 +68,9 @@ class UnderstoodMessage(BaseModel):
     # sur la photo, tel quel, et sa signification. Absents sinon.
     photo_text: Optional[str] = None
     photo_meaning: Optional[str] = None
+    # Cases du rapport d'intervention à changer d'après le DERNIER message :
+    # seulement ce qui change, [] sinon (fusion : report_draft_service.apply_updates).
+    report_updates: list[ReportFieldUpdate] = []
 
     @classmethod
     def response_schema(cls) -> dict:
@@ -81,6 +98,12 @@ class UnderstoodMessage(BaseModel):
         if isinstance(value, str) and not value.strip():
             return None
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("report_updates", mode="before")
+    @classmethod
+    def _missing_updates_to_empty(cls, value):
+        """null vaut « rien à mettre à jour »."""
+        return [] if value is None else value
 
     @field_validator("case_detail_requested", mode="before")
     @classmethod
