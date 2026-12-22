@@ -150,7 +150,8 @@ function createPictureIcon(name, extraClass = "") {
   picture.className = `icon icon-picture icon-picture-${baseName} ${extraClass}`.trim();
   picture.src = `/shared/images/icons/${name.includes(".") ? name : `${name}.png`}`;
   picture.alt = "";
-  picture.decoding = "async";
+  // « sync » : l'icône (déjà en cache) est redessinée sans clignoter quand la barre remplace sa copie (restoreSidebar.js).
+  picture.decoding = "sync";
   picture.setAttribute("aria-hidden", "true");
   const icons = document.createDocumentFragment();
   icons.append(picture, createIcon(LINE_ICON_BY_PICTURE[baseName] ?? "dot", `icon icon-line ${extraClass}`.trim()));
@@ -265,6 +266,7 @@ function forgetUserRole() {
   try {
     window.localStorage.removeItem(USER_ROLE_STORAGE_KEY);
     window.localStorage.removeItem(SHELL_USER_STORAGE_KEY);
+    window.localStorage.removeItem(SIDEBAR_SNAPSHOT_STORAGE_KEY);
   } catch {
     // Stockage refusé : rien à effacer.
   }
@@ -277,6 +279,8 @@ function forgetUserRole() {
  * les droits viennent toujours du serveur, et la barre est redessinée avec sa réponse.
  */
 const SHELL_USER_STORAGE_KEY = "main-app-shell-user";
+// Copie de la barre latérale, remise en place dès le premier affichage de la page suivante (restoreSidebar.js).
+const SIDEBAR_SNAPSHOT_STORAGE_KEY = "main-app-sidebar-snapshot";
 
 function readShellUser() {
   try {
@@ -479,7 +483,10 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
 
   const sidebarHeader = createElementWithText("div", "app-sidebar-header");
   sidebarHeader.append(brandLink, createMobileMenuButton());
+  // Barre déjà affichée (copie remise par restoreSidebar.js, ou premier dessin) : même défilement.
+  const previousScrollTop = headerElement.querySelector(".app-navigation")?.scrollTop ?? 0;
   headerElement.replaceChildren(createAppBrand(), sidebarHeader, navigation, footer);
+  navigation.scrollTop = previousScrollTop;
   // final : utilisateur connu (appLoader.js attend ce rendu pour retirer l'écran de chargement).
   window.dispatchEvent(new CustomEvent("main-app:shell-rendered", { detail: { final: !isLoadingUser } }));
 
@@ -531,7 +538,24 @@ currentUserPromise.then((currentUser) => {
   }
   enableSidebarMotion();
   if (!isEmbeddedPage) startMessageNotifications(currentUser);
+  // Utilisateur connu : la barre est gardée en quittant la page, pour la suivante.
+  if (pageShellHeader && currentUser) {
+    window.addEventListener("pagehide", () => saveSidebarSnapshot(pageShellHeader));
+  }
 });
+
+/** Copie de la barre telle qu'affichée (sans sous-menu flottant ouvert), pour restoreSidebar.js. */
+function saveSidebarSnapshot(headerElement) {
+  try {
+    window.localStorage.setItem(SIDEBAR_SNAPSHOT_STORAGE_KEY, JSON.stringify({
+      html: headerElement.innerHTML,
+      mode: document.body.dataset.sidebarMode,
+      scrollTop: headerElement.querySelector(".app-navigation")?.scrollTop ?? 0,
+    }));
+  } catch {
+    // Stockage plein ou refusé : la barre sera simplement dessinée par le module.
+  }
+}
 if (!isEmbeddedPage && document.body.dataset.ownsCallSocket !== "true") {
   startIncomingCallListener();
 }
