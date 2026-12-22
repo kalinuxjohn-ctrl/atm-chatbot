@@ -19,6 +19,15 @@ export async function isParticipantOfConversation(conversationId, technicianId) 
   return rows.length > 0;
 }
 
+/** Participants d'une conversation : destinataires des événements en direct. */
+export async function findParticipantTechnicianIds(conversationId) {
+  const rows = await queryDatabase(
+    "SELECT technician_id FROM main_app.participants_conversation WHERE conversation_id = $1",
+    [conversationId],
+  );
+  return rows.map((row) => Number(row.technician_id));
+}
+
 export async function findDirectConversationIdByKey(directParticipantsKey) {
   const [conversationRow] = await queryDatabase("SELECT id FROM main_app.conversations WHERE direct_participants_key = $1", [
     directParticipantsKey,

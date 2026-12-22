@@ -1,10 +1,12 @@
 /**
  * Page Messagerie.
  *
- * - Envoi : POST au backend (texte, photo ou message vocal).
- * - Réception : polling, toutes les 3 s pour la conversation ouverte et
- *   toutes les 10 s pour la liste, mis en pause quand l'onglet est caché.
- *   Le curseur est l'id du dernier message affiché (?after=).
+ * - Envoi : POST au backend (texte, photos avec aperçu avant l'envoi,
+ *   message vocal enregistré puis écouté avant l'envoi).
+ * - Réception : canal ouvert (Server-Sent Events, ouvert par
+ *   messageNotifications.js) qui prévient dès qu'un message arrive ; la page
+ *   va alors le chercher (?after= dernier id affiché). Polling de secours :
+ *   toutes les 3 s si le canal est coupé, toutes les 30 s sinon.
  * - Anti-XSS : chaque texte est inséré avec textContent. Un message
  *   « <script>…</script> » s'affiche tel quel, en caractères ; les emojis aussi.
  */
@@ -12,11 +14,14 @@
 import { requestJson } from "/shared/js/apiClient.js";
 import "/shared/js/connectedPageShell.js";
 import { createAvatar, createElementWithText, formatDayLabel, formatTime } from "/shared/js/domHelpers.js";
-import { setReadingConversation } from "/shared/js/messageNotifications.js";
+import { createIcon } from "/shared/js/icons.js";
+import { isMessagingStreamConnected, setReadingConversation } from "/shared/js/messageNotifications.js";
 
 const OPEN_CONVERSATION_POLL_MILLISECONDS = 3_000;
-const CONVERSATION_LIST_POLL_MILLISECONDS = 10_000;
 const MAXIMUM_VOICE_MESSAGE_MILLISECONDS = 2 * 60 * 1000;
+const MAXIMUM_PENDING_IMAGES = 10;
+const MAXIMUM_IMAGE_SIDE_PIXELS = 2560;
+const COMPRESS_IMAGES_ABOVE_BYTES = 1.5 * 1024 * 1024;
 // Format d'enregistrement préféré, selon ce que le navigateur sait produire.
 const VOICE_RECORDING_MEDIA_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
 
@@ -32,13 +37,33 @@ const threadEmptyState = document.querySelector("[data-thread-empty-state]");
 const messageList = document.querySelector("[data-message-list]");
 const threadError = document.querySelector("[data-thread-error]");
 const messageComposer = document.querySelector("[data-message-composer]");
+const composerRow = document.querySelector("[data-composer-row]");
 const imageInput = document.querySelector("[data-image-input]");
+const imagePreviews = document.querySelector("[data-image-previews]");
+const sendButton = document.querySelector("[data-send-button]");
 const recordVoiceButton = document.querySelector("[data-record-voice]");
-const recordingIndicator = document.querySelector("[data-recording-indicator]");
+const voiceBar = document.querySelector("[data-voice-bar]");
+const voiceRecordingState = document.querySelector("[data-voice-recording-state]");
+const voiceTimer = document.querySelector("[data-voice-timer]");
+const voicePreview = document.querySelector("[data-voice-preview]");
+const voiceStopButton = document.querySelector("[data-voice-stop]");
+const voiceDeleteButton = document.querySelector("[data-voice-delete]");
+const voiceSendButton = document.querySelector("[data-voice-send]");
 
 /** Conversation affichée. lastDisplayedDay : jour du dernier message, pour placer les séparateurs « Aujourd'hui », « Hier »… */
-const openConversation = { conversationId: null, lastDisplayedMessageId: 0, lastDisplayedDay: null, isPolling: false };
+const openConversation = {
+  conversationId: null,
+  lastDisplayedMessageId: 0,
+  lastDisplayedDay: null,
+  isPolling: false,
+  fetchRequested: false,
+};
+/** Photos choisies, pas encore envoyées : { id, file, previewUrl }. */
+const pendingImages = [];
+/** Enregistrement en cours, puis enregistrement terminé qui attend l'envoi. */
 let voiceRecording = null;
+let recordedVoice = null;
+let isSending = false;
 let lastLoadedConversations = [];
 let pollingErrorIsShown = false;
 const acknowledgedMessages = new Map();
@@ -196,6 +221,11 @@ async function startConversationWith(contact) {
 
 async function openConversationThread(conversationId, otherUsername) {
   setReadingConversation(null);
+  if (conversationId !== openConversation.conversationId) {
+    // Photos et vocal préparés pour l'ancienne conversation : abandonnés, jamais envoyés à la mauvaise personne.
+    clearPendingImages();
+    discardVoice();
+  }
   openConversation.conversationId = conversationId;
   openConversation.lastDisplayedMessageId = 0;
   openConversation.lastDisplayedDay = null;
@@ -217,7 +247,12 @@ async function openConversationThread(conversationId, otherUsername) {
 
 async function fetchNewMessages() {
   const { conversationId, lastDisplayedMessageId } = openConversation;
-  if (!conversationId || openConversation.isPolling) {
+  if (!conversationId) {
+    return;
+  }
+  if (openConversation.isPolling) {
+    // Message signalé pendant une lecture en cours : on relira juste après.
+    openConversation.fetchRequested = true;
     return;
   }
   openConversation.isPolling = true;
@@ -234,6 +269,10 @@ async function fetchNewMessages() {
     showPollingError(error);
   } finally {
     openConversation.isPolling = false;
+    if (openConversation.fetchRequested) {
+      openConversation.fetchRequested = false;
+      fetchNewMessages();
+    }
   }
 }
 
@@ -321,42 +360,69 @@ function createMessageBubble(message) {
 
 // --- Envoi -------------------------------------------------------------------
 
-async function sendTextMessage() {
-  const textArea = messageComposer.elements.text;
-  const text = textArea.value;
-  if (!text.trim() || !openConversation.conversationId) {
-    return;
+/** Envoie une pièce jointe ; lève une erreur si le serveur la refuse. */
+async function sendAttachment(fileOrBlob, fileName, caption = "") {
+  const formData = new FormData();
+  if (caption.trim()) {
+    formData.append("caption", caption);
   }
-  try {
-    const conversationId = openConversation.conversationId;
-    const { message } = await requestJson(`/api/messaging/conversations/${conversationId}/messages`, {
-      method: "POST",
-      body: { text },
-    });
-    if (conversationId === openConversation.conversationId) {
-      textArea.value = "";
-      fitComposerToText();
-      appendMessages([message]);
-    }
-    reloadConversationList(); // aperçu du dernier message à jour sans attendre le prochain cycle
-  } catch (error) {
-    showThreadError(error.message);
-  }
+  formData.append("file", fileOrBlob, fileName);
+  const conversationId = openConversation.conversationId;
+  const { message } = await requestJson(`/api/messaging/conversations/${conversationId}/attachments`, {
+    method: "POST",
+    body: formData,
+  });
+  if (conversationId === openConversation.conversationId) appendMessages([message]);
+  reloadConversationList();
 }
 
-async function sendAttachment(fileOrBlob, fileName) {
-  const formData = new FormData();
-  formData.append("file", fileOrBlob, fileName);
+async function sendTextMessage(text) {
+  const conversationId = openConversation.conversationId;
+  const { message } = await requestJson(`/api/messaging/conversations/${conversationId}/messages`, {
+    method: "POST",
+    body: { text },
+  });
+  if (conversationId === openConversation.conversationId) appendMessages([message]);
+  reloadConversationList(); // aperçu du dernier message à jour sans attendre
+}
+
+/**
+ * Bouton « Envoyer » (ou Entrée) : les photos en attente d'abord, le texte
+ * devient la légende de la première ; sans photo, un simple message texte.
+ * En cas d'échec, ce qui n'est pas parti reste affiché pour réessayer.
+ */
+async function submitComposer() {
+  const textArea = messageComposer.elements.text;
+  const text = textArea.value;
+  if (isSending || !openConversation.conversationId || (!text.trim() && pendingImages.length === 0)) {
+    return;
+  }
+  isSending = true;
+  messageComposer.classList.add("is-sending");
   try {
-    const conversationId = openConversation.conversationId;
-    const { message } = await requestJson(`/api/messaging/conversations/${conversationId}/attachments`, {
-      method: "POST",
-      body: formData,
-    });
-    if (conversationId === openConversation.conversationId) appendMessages([message]);
-    reloadConversationList();
+    if (pendingImages.length > 0) {
+      let caption = text;
+      while (pendingImages.length > 0) {
+        const [pendingImage] = pendingImages;
+        await sendAttachment(await prepareImageForUpload(pendingImage.file), "photo", caption);
+        removePendingImage(pendingImage.id);
+        if (caption) {
+          caption = "";
+          textArea.value = "";
+        }
+      }
+    } else {
+      await sendTextMessage(text);
+      textArea.value = "";
+    }
+    showThreadError("");
   } catch (error) {
     showThreadError(error.message);
+  } finally {
+    isSending = false;
+    messageComposer.classList.remove("is-sending");
+    fitComposerToText();
+    updateComposerMode();
   }
 }
 
@@ -366,31 +432,145 @@ function fitComposerToText() {
   textArea.style.height = "auto";
   textArea.style.height = `${textArea.scrollHeight}px`;
 }
-messageComposer.elements.text.addEventListener("input", fitComposerToText);
+
+/**
+ * Comme sur WhatsApp : le micro quand il n'y a rien à envoyer, la flèche
+ * d'envoi dès qu'il y a du texte ou une photo ; pendant un message vocal,
+ * la barre d'enregistrement remplace la saisie.
+ */
+function updateComposerMode() {
+  const hasContent = messageComposer.elements.text.value.trim().length > 0 || pendingImages.length > 0;
+  const voiceIsActive = Boolean(voiceRecording || recordedVoice);
+  composerRow.hidden = voiceIsActive;
+  imagePreviews.hidden = voiceIsActive || pendingImages.length === 0;
+  voiceBar.hidden = !voiceIsActive;
+  recordVoiceButton.hidden = hasContent;
+  sendButton.hidden = !hasContent;
+}
+
+messageComposer.elements.text.addEventListener("input", () => {
+  fitComposerToText();
+  updateComposerMode();
+});
 
 messageComposer.addEventListener("submit", (submitEvent) => {
   submitEvent.preventDefault();
-  sendTextMessage();
+  submitComposer();
 });
 // Entrée envoie ; Maj + Entrée va à la ligne.
 messageComposer.elements.text.addEventListener("keydown", (keyboardEvent) => {
   if (keyboardEvent.key === "Enter" && !keyboardEvent.shiftKey && !keyboardEvent.isComposing) {
     keyboardEvent.preventDefault();
-    sendTextMessage();
-  }
-});
-document.querySelector("[data-pick-image]").addEventListener("click", () => imageInput.click());
-imageInput.addEventListener("change", () => {
-  const [pickedImage] = imageInput.files;
-  imageInput.value = "";
-  if (pickedImage) {
-    sendAttachment(pickedImage, "photo");
+    submitComposer();
   }
 });
 
-// --- Message vocal (MediaRecorder) ------------------------------------------
+// --- Photos : aperçu avant l'envoi ----------------------------------------------
+
+let nextPendingImageId = 1;
+
+imageInput.addEventListener("change", () => {
+  const pickedFiles = [...imageInput.files];
+  imageInput.value = ""; // la même photo pourra être rechoisie
+  const freePlaces = MAXIMUM_PENDING_IMAGES - pendingImages.length;
+  if (pickedFiles.length > freePlaces) {
+    showThreadError(`${MAXIMUM_PENDING_IMAGES} photos au maximum par envoi.`);
+  }
+  for (const file of pickedFiles.slice(0, Math.max(0, freePlaces))) {
+    pendingImages.push({ id: nextPendingImageId++, file, previewUrl: URL.createObjectURL(file) });
+  }
+  renderImagePreviews();
+  updateComposerMode();
+  messageComposer.elements.text.focus();
+});
+
+function renderImagePreviews() {
+  imagePreviews.replaceChildren(
+    ...pendingImages.map((pendingImage, index) => {
+      const item = createElementWithText("li", "composer-preview");
+      const image = document.createElement("img");
+      image.src = pendingImage.previewUrl;
+      image.alt = `Photo ${index + 1} à envoyer`;
+      // Format que le navigateur ne sait pas afficher (ex. HEIC) : une vignette neutre, l'envoi reste possible.
+      image.addEventListener("error", () => item.classList.add("composer-preview-unreadable"), { once: true });
+      const removeButton = createElementWithText("button", "composer-preview-remove");
+      removeButton.type = "button";
+      removeButton.setAttribute("aria-label", `Retirer la photo ${index + 1}`);
+      removeButton.title = "Retirer";
+      removeButton.append(createIcon("close"));
+      removeButton.addEventListener("click", () => {
+        removePendingImage(pendingImage.id);
+        updateComposerMode();
+      });
+      item.append(image, removeButton);
+      return item;
+    }),
+  );
+}
+
+function removePendingImage(pendingImageId) {
+  const index = pendingImages.findIndex((pendingImage) => pendingImage.id === pendingImageId);
+  if (index >= 0) {
+    URL.revokeObjectURL(pendingImages[index].previewUrl);
+    pendingImages.splice(index, 1);
+    renderImagePreviews();
+  }
+}
+
+function clearPendingImages() {
+  for (const pendingImage of pendingImages) URL.revokeObjectURL(pendingImage.previewUrl);
+  pendingImages.length = 0;
+  renderImagePreviews();
+}
+
+/**
+ * Photo de téléphone (souvent 4 à 12 Mo) : réduite à 2560 px et recompressée
+ * en JPEG avant l'envoi, donc rapide et sous la taille maximale. Le serveur
+ * la ré-encode de toute façon. Si le navigateur ne sait pas la lire (HEIC…),
+ * le fichier part tel quel et le serveur décide.
+ */
+async function prepareImageForUpload(file) {
+  if (file.type === "image/gif" || typeof createImageBitmap !== "function") {
+    return file;
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return file;
+  }
+  const scale = Math.min(1, MAXIMUM_IMAGE_SIDE_PIXELS / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size <= COMPRESS_IMAGES_ABOVE_BYTES) {
+    bitmap.close();
+    return file;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#ffffff"; // une image transparente ne devient pas noire en JPEG
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const compressedImage = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  return compressedImage && compressedImage.size < file.size ? compressedImage : file;
+}
+
+// --- Message vocal : enregistrer, arrêter, écouter, puis envoyer -----------------
+
+function formatDuration(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+}
 
 async function startVoiceRecording() {
+  if (voiceRecording || recordedVoice) {
+    return;
+  }
+  if (!window.isSecureContext) {
+    showThreadError("Le micro n'est disponible que si l'application est ouverte par une adresse sécurisée (https).");
+    return;
+  }
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
     showThreadError("L'enregistrement vocal n'est pas disponible sur ce navigateur.");
     return;
@@ -402,49 +582,122 @@ async function startVoiceRecording() {
     showThreadError("Micro inaccessible : autorisez le micro pour ce site.");
     return;
   }
+  showThreadError("");
   const mimeType = VOICE_RECORDING_MEDIA_TYPES.find((candidate) => MediaRecorder.isTypeSupported(candidate));
   const mediaRecorder = new MediaRecorder(microphoneStream, mimeType ? { mimeType } : {});
-  const recordedChunks = [];
-  mediaRecorder.addEventListener("dataavailable", (dataEvent) => recordedChunks.push(dataEvent.data));
+  const recording = { mediaRecorder, chunks: [], startedAt: Date.now(), discarded: false, timerInterval: null, stopTimer: null };
+  mediaRecorder.addEventListener("dataavailable", (dataEvent) => {
+    if (dataEvent.data.size > 0) recording.chunks.push(dataEvent.data);
+  });
   mediaRecorder.addEventListener("stop", () => {
     microphoneStream.getTracks().forEach((track) => track.stop());
-    const recordedVoice = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
-    if (recordedVoice.size > 0) {
-      sendAttachment(recordedVoice, "message-vocal");
+    clearInterval(recording.timerInterval);
+    clearTimeout(recording.stopTimer);
+    voiceRecording = null;
+    const voiceBlob = new Blob(recording.chunks, { type: mediaRecorder.mimeType || mimeType || "audio/webm" });
+    if (!recording.discarded && voiceBlob.size > 0) {
+      recordedVoice = { blob: voiceBlob, previewUrl: URL.createObjectURL(voiceBlob) };
+      voicePreview.src = recordedVoice.previewUrl;
     }
+    renderVoiceBar();
   });
   mediaRecorder.start();
-  voiceRecording = { mediaRecorder, stopTimer: setTimeout(stopVoiceRecording, MAXIMUM_VOICE_MESSAGE_MILLISECONDS) };
-  recordVoiceButton.setAttribute("aria-pressed", "true");
-  recordingIndicator.hidden = false;
+  recording.timerInterval = setInterval(() => {
+    voiceTimer.textContent = formatDuration(Date.now() - recording.startedAt);
+  }, 250);
+  recording.stopTimer = setTimeout(stopVoiceRecording, MAXIMUM_VOICE_MESSAGE_MILLISECONDS);
+  voiceRecording = recording;
+  voiceTimer.textContent = "0:00";
+  renderVoiceBar();
 }
 
+/** Arrête le micro ; l'enregistrement s'affiche ensuite pour être écouté avant l'envoi. */
 function stopVoiceRecording() {
-  if (!voiceRecording) {
+  if (voiceRecording?.mediaRecorder.state === "recording") {
+    voiceRecording.mediaRecorder.stop();
+  }
+}
+
+/** Poubelle : abandonne l'enregistrement en cours ou celui qui attend d'être envoyé. */
+function discardVoice() {
+  if (voiceRecording) {
+    voiceRecording.discarded = true;
+    stopVoiceRecording();
     return;
   }
-  clearTimeout(voiceRecording.stopTimer);
-  voiceRecording.mediaRecorder.stop();
-  voiceRecording = null;
-  recordVoiceButton.setAttribute("aria-pressed", "false");
-  recordingIndicator.hidden = true;
+  if (recordedVoice) {
+    voicePreview.removeAttribute("src");
+    voicePreview.load();
+    URL.revokeObjectURL(recordedVoice.previewUrl);
+    recordedVoice = null;
+  }
+  renderVoiceBar();
 }
 
-recordVoiceButton.addEventListener("click", () => (voiceRecording ? stopVoiceRecording() : startVoiceRecording()));
+async function sendRecordedVoice() {
+  if (!recordedVoice || isSending) {
+    return;
+  }
+  isSending = true;
+  voiceSendButton.disabled = true;
+  try {
+    await sendAttachment(recordedVoice.blob, "message-vocal");
+    discardVoice();
+  } catch (error) {
+    showThreadError(error.message);
+  } finally {
+    isSending = false;
+    voiceSendButton.disabled = false;
+  }
+}
 
-// --- Polling, en pause quand l'onglet est caché ---------------------------------
+function renderVoiceBar() {
+  const isRecording = Boolean(voiceRecording);
+  voiceRecordingState.hidden = !isRecording;
+  voiceStopButton.hidden = !isRecording;
+  voicePreview.hidden = isRecording || !recordedVoice;
+  voiceSendButton.hidden = isRecording || !recordedVoice;
+  updateComposerMode();
+}
+
+recordVoiceButton.addEventListener("click", startVoiceRecording);
+voiceStopButton.addEventListener("click", stopVoiceRecording);
+voiceDeleteButton.addEventListener("click", discardVoice);
+voiceSendButton.addEventListener("click", sendRecordedVoice);
+
+// --- Réception : canal ouvert, et polling de secours ------------------------------
+
+let conversationListReloadTimer = null;
+/** Plusieurs événements rapprochés : une seule relecture de la liste. */
+function scheduleConversationListReload() {
+  clearTimeout(conversationListReloadTimer);
+  conversationListReloadTimer = setTimeout(reloadConversationList, 300);
+}
 
 function startPolling() {
+  // Le canal ouvert prévient aussitôt ; le polling ne sert que s'il est coupé
+  // (toutes les 3 s), et sinon de filet de sécurité (toutes les 30 s).
+  let pollTick = 0;
   setInterval(() => {
-    if (!document.hidden) {
+    if (document.hidden) {
+      return;
+    }
+    pollTick += 1;
+    const streamIsConnected = isMessagingStreamConnected();
+    if (!streamIsConnected || pollTick % 10 === 0) {
       fetchNewMessages();
     }
-  }, OPEN_CONVERSATION_POLL_MILLISECONDS);
-  setInterval(() => {
-    if (!document.hidden) {
+    if (streamIsConnected ? pollTick % 20 === 0 : pollTick % 4 === 0) {
       reloadConversationList();
     }
-  }, CONVERSATION_LIST_POLL_MILLISECONDS);
+  }, OPEN_CONVERSATION_POLL_MILLISECONDS);
+  window.addEventListener("main-app:messaging-event", (messagingEvent) => {
+    const { type, conversationId } = messagingEvent.detail ?? {};
+    if (type === "ready" || (type === "message" && conversationId === openConversation.conversationId)) {
+      fetchNewMessages();
+    }
+    scheduleConversationListReload();
+  });
   // Retour sur l'onglet : rattrapage immédiat, sans attendre le prochain cycle.
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
@@ -467,4 +720,5 @@ if (Number.isInteger(conversationIdFromUrl) && conversationIdFromUrl > 0) {
   await openConversationThread(conversationIdFromUrl, listedConversation?.otherParticipant?.username ?? "Conversation");
   await reloadConversationList();
 }
+updateComposerMode();
 startPolling();

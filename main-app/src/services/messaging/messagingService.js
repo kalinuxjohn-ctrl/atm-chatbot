@@ -36,6 +36,7 @@ import {
 import { MESSAGES_PER_PAGE } from "../../schemas/messaging/messagingSchemas.js";
 import { deleteAttachmentFile, resolveStoredFilePath, writeAttachmentFile } from "./attachmentStorageService.js";
 import { prepareAttachmentForStorage } from "./attachmentValidationService.js";
+import { publishConversationEvent } from "./messagingEventHub.js";
 
 export async function ensureUserParticipatesInConversation(user, conversationId) {
   if (!(await isParticipantOfConversation(conversationId, user.technicianId))) {
@@ -97,6 +98,7 @@ export async function sendTextMessage(user, conversationId, text) {
   });
   // Ni le texte ni sa longueur exacte dans les traces : seulement des identifiants.
   trace("MESSAGING", "Message envoyé", { conversationId, messageId, kind: "text" });
+  publishConversationEvent(conversationId, "message", { messageId });
   return findMessageById(messageId, user.technicianId);
 }
 
@@ -129,6 +131,7 @@ export async function sendAttachmentMessage(user, conversationId, { fileBytes, c
     throw error;
   }
   trace("MESSAGING", "Pièce jointe envoyée", { conversationId, messageId, kind: messageKind, mediaType, byteSize: bytesToStore.length });
+  publishConversationEvent(conversationId, "message", { messageId });
   return findMessageById(messageId, user.technicianId);
 }
 
@@ -137,6 +140,8 @@ export async function markConversationAsRead(user, conversationId, lastReadMessa
   if (!(await updateLastReadMessageId(conversationId, user.technicianId, lastReadMessageId))) {
     throw new ReferenceNotFoundError("Message introuvable dans cette conversation.");
   }
+  // Les autres onglets de la même personne retirent aussitôt leur badge « non lu ».
+  publishConversationEvent(conversationId, "read", {});
 }
 
 /** Fichier d'une pièce jointe, seulement pour un participant de sa conversation. */

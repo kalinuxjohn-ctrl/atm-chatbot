@@ -12,6 +12,8 @@ let browserEnabledInMemory = false;
 let alertElement = null;
 let alertConversationId = null;
 const browserNotifications = new Map();
+let eventStream = null;
+let refreshRequested = false;
 
 function readStorage(key) {
   try { return window.localStorage.getItem(key); } catch { return null; }
@@ -133,7 +135,12 @@ async function consumeState(conversations) {
 }
 
 export async function refreshMessageNotifications() {
-  if (!storageKey || polling) return;
+  if (!storageKey) return;
+  if (polling) {
+    // Un événement arrivé pendant la requête en cours : on refera un tour juste après.
+    refreshRequested = true;
+    return;
+  }
   polling = true;
   try {
     const { conversations } = await requestJson("/api/messaging/notifications");
@@ -158,15 +165,50 @@ export async function refreshMessageNotifications() {
     // Une coupure réseau ne remet pas les compteurs ou les curseurs à zéro.
   } finally {
     polling = false;
+    if (refreshRequested) {
+      refreshRequested = false;
+      refreshMessageNotifications();
+    }
   }
+}
+
+/** Le canal ouvert fonctionne : le polling n'est plus qu'un filet de sécurité. */
+export function isMessagingStreamConnected() {
+  return eventStream?.readyState === 1;
+}
+
+/**
+ * Canal ouvert (Server-Sent Events) : le serveur prévient dès qu'un message
+ * arrive ou est lu. L'événement ne contient que des identifiants ; la page
+ * va chercher le reste par les routes habituelles. Le navigateur rouvre seul
+ * la connexion si elle tombe.
+ */
+function openMessagingStream() {
+  if (typeof EventSource === "undefined") return;
+  eventStream = new EventSource("/api/messaging/events");
+  const forward = (eventName) => (event) => {
+    let detail = {};
+    try { detail = JSON.parse(event.data); } catch { /* Événement illisible : simple rafraîchissement. */ }
+    refreshMessageNotifications();
+    window.dispatchEvent(new CustomEvent("main-app:messaging-event", { detail: { type: eventName, ...detail } }));
+  };
+  eventStream.addEventListener("message", forward("message"));
+  eventStream.addEventListener("read", forward("read"));
+  // Connexion (re)établie : rattrapage de ce qui a pu arriver pendant la coupure.
+  eventStream.addEventListener("ready", forward("ready"));
 }
 
 export function startMessageNotifications(user) {
   if (!user || storageKey) return;
   storageKey = `main-app-notifications:${user.technicianId}`;
   refreshMessageNotifications();
-  // L'application doit rester ouverte ; les onglets cachés peuvent être ralentis par le navigateur.
-  setInterval(refreshMessageNotifications, POLL_INTERVAL);
+  openMessagingStream();
+  // Secours si le canal est coupé : vérification toutes les 10 s ; sinon une fois par minute.
+  let pollTick = 0;
+  setInterval(() => {
+    pollTick += 1;
+    if (!isMessagingStreamConnected() || pollTick % 6 === 0) refreshMessageNotifications();
+  }, POLL_INTERVAL);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refreshMessageNotifications();
   });

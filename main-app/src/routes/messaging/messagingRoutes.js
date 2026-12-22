@@ -18,6 +18,7 @@ import {
   postAttachmentMessage,
   postTextMessage,
   searchContacts,
+  streamEvents,
 } from "../../controllers/messaging/messagingController.js";
 
 export function createMessagingRouter() {
@@ -26,6 +27,8 @@ export function createMessagingRouter() {
 
   messagingRouter.get("/contacts", asyncHandler(searchContacts));
   messagingRouter.get("/notifications", asyncHandler(notificationState));
+  // Canal ouvert (Server-Sent Events) : reste ouvert, n'envoie que des identifiants.
+  messagingRouter.get("/events", streamEvents);
   messagingRouter.get("/conversations", asyncHandler(listConversations));
   messagingRouter.post("/conversations", asyncHandler(openConversation));
   messagingRouter.get("/conversations/:conversationId/messages", asyncHandler(listMessages));

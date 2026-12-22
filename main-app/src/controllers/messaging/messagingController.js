@@ -29,6 +29,7 @@ import {
   sendAttachmentMessage,
   sendTextMessage,
 } from "../../services/messaging/messagingService.js";
+import { openEventStream } from "../../services/messaging/messagingEventHub.js";
 
 let attachmentUploadParser = null;
 
@@ -145,4 +146,9 @@ export async function downloadAttachment(request, response) {
     "Cache-Control": "private, max-age=3600",
   });
   response.sendFile(filePath, { dotfiles: "deny" });
+}
+
+/** Canal ouvert : prévient la page dès qu'un message arrive dans une de ses conversations. */
+export function streamEvents(request, response) {
+  openEventStream(request.user, request, response);
 }

@@ -47,13 +47,33 @@
         </div>
         <ol class="message-list" data-message-list></ol>
         <p class="form-error thread-error" data-thread-error role="alert" hidden></p>
-        <p class="recording-indicator" data-recording-indicator hidden><span class="recording-dot"></span>Enregistrement… appuyez à nouveau sur le micro pour envoyer.</p>
         <form class="message-composer" data-message-composer hidden>
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-image-input hidden>
-          <button class="icon-button composer-icon-button" type="button" data-pick-image title="Envoyer une photo" aria-label="Envoyer une photo"><span data-icon="image"></span></button>
-          <button class="icon-button composer-icon-button" type="button" data-record-voice title="Message vocal" aria-label="Enregistrer un message vocal" aria-pressed="false"><span data-icon="microphone"></span></button>
-          <textarea name="text" rows="1" maxlength="2000" placeholder="Votre message…" aria-label="Message"></textarea>
-          <button class="composer-send-button" type="submit" aria-label="Envoyer" title="Envoyer (Entrée)"><span data-icon="send"></span></button>
+          <!-- Photos choisies, affichées avant l'envoi (on peut en retirer). -->
+          <ul class="composer-previews" data-image-previews aria-label="Photos à envoyer" hidden></ul>
+
+          <div class="composer-row" data-composer-row>
+            <!-- Un label autour du champ fichier : ouvre la galerie ou l'appareil photo, téléphone compris. -->
+            <label class="icon-button composer-icon-button composer-attach-button" title="Joindre des photos">
+              <span data-icon="paperclip"></span>
+              <input class="visually-hidden" type="file" accept="image/*" multiple data-image-input aria-label="Joindre des photos">
+            </label>
+            <textarea name="text" rows="1" maxlength="2000" placeholder="Votre message…" aria-label="Message"></textarea>
+            <button class="composer-send-button composer-mic-button" type="button" data-record-voice title="Enregistrer un message vocal" aria-label="Enregistrer un message vocal"><span data-icon="microphone"></span></button>
+            <button class="composer-send-button" type="submit" data-send-button aria-label="Envoyer" title="Envoyer (Entrée)"><span data-icon="send"></span></button>
+          </div>
+
+          <!-- Message vocal : enregistrement, puis écoute avant l'envoi. -->
+          <div class="voice-bar" data-voice-bar hidden>
+            <button class="icon-button composer-icon-button voice-delete-button" type="button" data-voice-delete title="Supprimer l'enregistrement" aria-label="Supprimer l'enregistrement"><span data-icon="trash"></span></button>
+            <span class="voice-recording-state" data-voice-recording-state>
+              <span class="recording-dot"></span>
+              <span class="voice-timer" data-voice-timer aria-live="off">0:00</span>
+              <span class="voice-recording-label">Enregistrement…</span>
+            </span>
+            <audio class="voice-preview" data-voice-preview controls preload="metadata" hidden></audio>
+            <button class="composer-send-button voice-stop-button" type="button" data-voice-stop title="Arrêter l'enregistrement" aria-label="Arrêter l'enregistrement"><span data-icon="stop"></span></button>
+            <button class="composer-send-button" type="button" data-voice-send title="Envoyer le message vocal" aria-label="Envoyer le message vocal" hidden><span data-icon="send"></span></button>
+          </div>
         </form>
       </section>
     </main>
