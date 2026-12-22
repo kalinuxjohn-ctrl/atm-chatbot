@@ -20,7 +20,7 @@
   if (!header?.matches("[data-page-shell]") || document.documentElement.classList.contains("is-embedded-page")) {
     return;
   }
-  let snapshot = null;
+  let snapshot;
   try {
     snapshot = JSON.parse(window.localStorage.getItem(SNAPSHOT_STORAGE_KEY) || "null");
   } catch {
@@ -29,7 +29,10 @@
   if (!snapshot || typeof snapshot.html !== "string" || !snapshot.html) return;
 
   header.className = "app-sidebar";
-  header.innerHTML = snapshot.html;
+  // DOMParser plutôt qu'innerHTML : la copie est relue comme un document à part
+  // (aucun script n'y est exécuté), puis ses éléments sont déplacés dans la barre.
+  const parsedSidebar = new DOMParser().parseFromString(snapshot.html, "text/html");
+  header.replaceChildren(...parsedSidebar.body.childNodes);
   document.body.classList.add("has-app-sidebar");
   if (snapshot.mode === "expanded" || snapshot.mode === "collapsed") {
     document.body.dataset.sidebarMode = snapshot.mode;

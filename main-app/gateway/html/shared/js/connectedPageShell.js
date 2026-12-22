@@ -550,7 +550,7 @@ currentUserPromise.then((currentUser) => {
 function saveSidebarSnapshot(headerElement) {
   try {
     window.localStorage.setItem(SIDEBAR_SNAPSHOT_STORAGE_KEY, JSON.stringify({
-      html: headerElement.innerHTML,
+      html: serializeChildren(headerElement),
       mode: document.body.dataset.sidebarMode,
       scrollTop: headerElement.querySelector(".app-navigation")?.scrollTop ?? 0,
     }));
@@ -560,4 +560,10 @@ function saveSidebarSnapshot(headerElement) {
 }
 if (!isEmbeddedPage && document.body.dataset.ownsCallSocket !== "true") {
   startIncomingCallListener();
+}
+
+/** HTML des enfants d'un élément (lecture seule, pour la copie de la barre), sans innerHTML. */
+function serializeChildren(element) {
+  const serializer = new XMLSerializer();
+  return [...element.childNodes].map((node) => serializer.serializeToString(node)).join("");
 }

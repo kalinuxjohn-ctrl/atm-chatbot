@@ -15,7 +15,7 @@
  */
 
 import { currentUserPromise } from "/shared/js/connectedPageShell.js";
-import { replaceIconPlaceholders } from "/shared/js/icons.js";
+import { createIcon, replaceIconPlaceholders } from "/shared/js/icons.js";
 
 const STORAGE_KEY = "rapports-maquette-v1";
 
@@ -183,7 +183,9 @@ function buildChecklists() {
     const table = document.createElement("table");
     table.className = "sheet-table";
     const head = table.createTHead().insertRow();
-    head.innerHTML = "<th>O/N</th>";
+    const yesNoHeader = document.createElement("th");
+    yesNoHeader.textContent = "O/N";
+    head.append(yesNoHeader);
     const title = document.createElement("th");
     title.textContent = checklist.title;
     head.append(title);
@@ -461,7 +463,7 @@ function renderList() {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "button button-secondary button-small";
-    open.innerHTML = '<span data-icon="edit"></span> Ouvrir';
+    open.append(createIcon("edit"), " Ouvrir");
     open.addEventListener("click", () => openEditor(report));
     item.append(number, main, open);
     list.append(item);

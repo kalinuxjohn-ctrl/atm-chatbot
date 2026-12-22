@@ -244,7 +244,9 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     const symptomRows = [...symptomList.children];
     const actions = [...actionList.children].map((row, index) => {
       const target = row.querySelector("[data-action-target]").value;
-      const { catalog_text: _catalogText, ...original } = baseContent?.actions[index] ?? {};
+      // Texte du catalogue : affiché seulement, jamais renvoyé.
+      const original = { ...(baseContent?.actions[index] ?? {}) };
+      delete original.catalog_text;
       return {
         ...original,
         text: row.querySelector("[data-action-text]").value.trim(),
