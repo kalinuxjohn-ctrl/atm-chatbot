@@ -162,9 +162,23 @@ _HARDWARE_FAULTS = (
 )
 
 
-def with_derived_fields(draft: dict) -> dict:
-    """Brouillon complété des cases qui découlent d'autres cases (jamais décochées ici)."""
+_REPLACED_PART_NAME_FIELDS = ("part_1_name", "part_2_name", "part_3_name")
+
+
+def _has_replaced_part_containing(draft: dict, word: str) -> bool:
+    return any(word in str(draft.get(name) or "").casefold() for name in _REPLACED_PART_NAME_FIELDS)
+
+
+def with_derived_fields(draft: dict, device_type: str | None = None) -> dict:
+    """
+    Brouillon complété des cases qui découlent d'autres cases (jamais décochées ici).
+    Filet de sécurité quand Claude oublie une case évidente : sur un TPE, une batterie remplacée
+    coche « État de la batterie » et « Défaut alimentation » (un TPE est alimenté par sa batterie).
+    """
     derived = dict(draft)
+    if device_type == "tpe" and _has_replaced_part_containing(derived, "batterie"):
+        derived["tpe_battery"] = True
+        derived["fault_power"] = True
     if any(derived.get(name) is True for name in _HARDWARE_FAULTS):
         derived["category_hardware"] = True
     if derived.get("fault_system") is True:
@@ -204,7 +218,7 @@ def apply_updates(context: dict, updates: list) -> int:
         elif draft.get(name) != value:
             draft[name] = value
             changed += 1
-    draft = with_derived_fields(draft)
+    draft = with_derived_fields(draft, context.get("device_type"))
     if draft:
         context["report_draft"] = draft
     else:

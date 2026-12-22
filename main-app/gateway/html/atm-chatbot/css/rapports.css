@@ -363,9 +363,12 @@
   column-gap: 24px;
 }
 
+/* Date, durée et heures : à l'écran, autant de colonnes que la largeur le permet (3, 2 ou 1) pour que chaque
+   libellé garde un champ lisible (« Durée du déplacement » écrasait sinon son champ et la date était coupée).
+   L'impression garde les 3 colonnes du papier (voir @media print). */
 .sheet-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 6px 18px;
 }
 

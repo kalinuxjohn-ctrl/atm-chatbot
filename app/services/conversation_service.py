@@ -173,5 +173,8 @@ def get_report_draft(db: Session, conversation_id: int, technician_id: int) -> d
         "conversation_id": conversation.conversation_id,
         "started_at": started_at,
         "device_type": context.get("device_type") if isinstance(context, dict) else None,
-        "fields": report_draft_service.with_derived_fields(draft) if isinstance(draft, dict) else {},
+        "fields": (
+            report_draft_service.with_derived_fields(draft, context.get("device_type"))
+            if isinstance(draft, dict) else {}
+        ),
     }
