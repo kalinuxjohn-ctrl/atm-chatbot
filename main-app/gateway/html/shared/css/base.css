@@ -2867,34 +2867,37 @@ html.is-embedded-page [data-page-shell] { display: none !important; }
 html.is-embedded-page body { padding: 0 !important; }
 
 /* ======================================================================
-   BARRE LATÉRALE MARRON (thème Ardoise) — essai réversible.
+   BARRE LATÉRALE MARRON CLAIR (thème Ardoise) — essai réversible.
    Pour revenir à la barre bleu nuit : supprimer tout ce bloc, jusqu'à
    « FIN BARRE LATÉRALE MARRON » (ou annuler son commit avec git revert).
    ====================================================================== */
 :root[data-theme="ardoise"] {
-  --sidebar-brown-top: #4a2c1d;
-  --sidebar-brown-middle: #3c2317;
-  --sidebar-brown-bottom: #2f1b11;
-  --sidebar-brown-text: #efe2d3;
-  --sidebar-brown-muted: #c2a68c;
-  --sidebar-brown-selected: #f1dcc0;
-  --sidebar-brown-selected-end: #e3c29a;
-  --sidebar-brown-selected-text: #3c2317;
+  --sidebar-brown-top: #e2c9a8;
+  --sidebar-brown-middle: #d4b48d;
+  --sidebar-brown-bottom: #c4a07a;
+  --sidebar-brown-text: #3b2415;
+  --sidebar-brown-muted: #6e4a30;
+  --sidebar-brown-selected: #6b4329;
+  --sidebar-brown-selected-end: #553320;
+  --sidebar-brown-selected-text: #fff7ee;
+  --sidebar-brown-mobile-active: #7a4f31;
 }
 @media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
   :root[data-theme="ardoise"] .app-sidebar {
-    box-shadow: 4px 0 24px rgb(47 27 17 / 28%);
+    box-shadow: 4px 0 24px rgb(90 60 35 / 22%);
     color: var(--sidebar-brown-text);
   }
   :root[data-theme="ardoise"] .app-sidebar::before {
     background: linear-gradient(180deg, var(--sidebar-brown-top) 0%, var(--sidebar-brown-middle) 55%, var(--sidebar-brown-bottom) 100%);
   }
-  /* Logo : carré caramel. */
+  /* Logo : carré marron foncé. */
   :root[data-theme="ardoise"] .app-sidebar-app-brand-logo {
-    background: linear-gradient(145deg, #d09a5c, #a8692e);
-    box-shadow: 0 6px 16px rgb(20 10 4 / 35%);
+    background: linear-gradient(145deg, #8a5a36, #6b4329);
+    box-shadow: 0 6px 16px rgb(60 35 18 / 28%);
   }
   :root[data-theme="ardoise"] :is(.app-sidebar-app-brand-text span, .app-sidebar .app-sidebar-brand-text span) { color: var(--sidebar-brown-muted); }
+  /* Fond clair : titres (nom de l'app, utilisateur connecté) en marron foncé. */
+  :root[data-theme="ardoise"] :is(.app-sidebar-app-brand-text strong, .app-sidebar .app-sidebar-brand-text strong) { color: var(--sidebar-brown-text); }
   :root[data-theme="ardoise"] .app-sidebar .app-sidebar-section-title { color: var(--sidebar-brown-muted); }
   :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer .app-sidebar-footer-button),
   :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action {
@@ -2902,22 +2905,22 @@ html.is-embedded-page body { padding: 0 !important; }
   }
   :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer .app-sidebar-footer-button):is(:hover, :focus-visible),
   :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action:is(:hover, :focus-visible) {
-    background: rgb(255 240 220 / 9%);
+    background: rgb(70 40 20 / 10%);
   }
-  /* Page ouverte : pastille crème, texte marron (le sélecteur). */
+  /* Page ouverte : pastille marron foncé, texte crème (le sélecteur). */
   :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link[aria-current="page"], .app-navigation-link.is-current),
   :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action[aria-current="page"] {
     background: linear-gradient(145deg, var(--sidebar-brown-selected), var(--sidebar-brown-selected-end));
-    box-shadow: 0 6px 16px rgb(20 10 4 / 30%);
+    box-shadow: 0 6px 16px rgb(60 35 18 / 30%);
     color: var(--sidebar-brown-selected-text);
   }
-  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-header { border-top-color: rgb(255 240 220 / 14%); }
-  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) { border-left-color: rgb(255 240 220 / 18%); }
-  :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer-button):focus-visible { outline-color: var(--sidebar-brown-selected-end); }
+  :root[data-theme="ardoise"] .app-sidebar .app-sidebar-header { border-top-color: rgb(70 40 20 / 16%); }
+  :root[data-theme="ardoise"] .app-sidebar .app-chatbot-subnavigation:not(:popover-open) { border-left-color: rgb(70 40 20 / 20%); }
+  :root[data-theme="ardoise"] .app-sidebar :is(.app-navigation-link, .app-sidebar-footer-button):focus-visible { outline-color: var(--sidebar-brown-selected); }
 }
 @media (max-height: 600px) and (orientation: landscape), (max-width: 720px) and (orientation: portrait) {
   :root[data-theme="ardoise"] body.has-app-sidebar .app-sidebar .app-navigation-link[aria-current="page"] {
-    background: var(--sidebar-brown-middle);
+    background: var(--sidebar-brown-mobile-active);
     color: #ffffff;
   }
 }
