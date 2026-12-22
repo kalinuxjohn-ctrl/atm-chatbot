@@ -53,6 +53,7 @@ registrationForm.addEventListener("submit", async (submitEvent) => {
         username: fields.username.value.trim(),
         password: fields.password.value,
         ...(fields.fullName.value.trim() ? { fullName: fields.fullName.value.trim() } : {}),
+        ...(fields.phone.value.trim() ? { phone: fields.phone.value.trim() } : {}),
       },
     });
     window.location.assign("/");

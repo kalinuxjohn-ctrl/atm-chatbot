@@ -11,7 +11,7 @@ import { queryDatabase } from "../../core/database.js";
 
 const ACCOUNT_COLUMNS = `
   accounts.technician_id, accounts.username, accounts.role, accounts.is_active,
-  accounts.last_login_at, accounts.created_at, technicians.full_name`;
+  accounts.last_login_at, accounts.created_at, technicians.full_name, technicians.phone`;
 
 function toAccount(accountRow) {
   return {
@@ -94,12 +94,12 @@ export async function findTechnicianWithAccountState(technicianId, databaseClien
 /**
  * Ligne MINIMALE dans la table d'identité du chatbot : full_name est la seule
  * colonne obligatoire (migration 0001) ; active prend sa valeur par défaut (TRUE).
- * Les autres colonnes (employee_code, email, phone, region) restent vides.
+ * phone est rempli s'il a été saisi ; les autres colonnes (employee_code, email, region) restent vides.
  */
-export async function insertMinimalTechnician(fullName, databaseClient) {
+export async function insertMinimalTechnician(fullName, databaseClient, phone = undefined) {
   const [technicianRow] = await queryDatabase(
-    "INSERT INTO public.technicien (full_name) VALUES ($1) RETURNING technician_id",
-    [fullName],
+    "INSERT INTO public.technicien (full_name, phone) VALUES ($1, $2) RETURNING technician_id",
+    [fullName, phone ?? null],
     databaseClient,
   );
   return technicianRow.technician_id;

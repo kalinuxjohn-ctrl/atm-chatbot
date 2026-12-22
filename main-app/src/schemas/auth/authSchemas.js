@@ -24,6 +24,16 @@ const typedPasswordSchema = z.string({ error: "obligatoire" }).min(1, "obligatoi
 
 const fullNameSchema = z.string().trim().min(1).max(200);
 
+// Numéro de téléphone du technicien (facultatif ; vide = non renseigné). Il remplit la case
+// « N°TEL » des rapports d'intervention.
+const phoneSchema = z
+  .string()
+  .trim()
+  .max(25, "25 caractères maximum")
+  .refine((phone) => phone === "" || /^\+?[0-9 ().-]{6,25}$/.test(phone), "Numéro invalide : chiffres, espaces, + ( ) . -")
+  .transform((phone) => phone || undefined)
+  .optional();
+
 export const loginRequestSchema = z.object({
   username: z.string({ error: "obligatoire" }).trim().min(1, "obligatoire").max(30, "30 caractères maximum"),
   password: typedPasswordSchema,
@@ -33,6 +43,7 @@ export const registrationRequestSchema = z.object({
   username: usernameSchema,
   password: newPasswordSchema,
   fullName: fullNameSchema.optional(),
+  phone: phoneSchema,
 });
 
 export const passwordChangeRequestSchema = z.object({
@@ -52,6 +63,7 @@ export const accountCreationRequestSchema = z
     role: z.enum(ACCOUNT_ROLES).default("technician"),
     existingTechnicianId: z.number().int().positive().optional(),
     fullName: fullNameSchema.optional(),
+    phone: phoneSchema,
   })
   .refine((request) => request.existingTechnicianId !== undefined || request.fullName !== undefined, {
     message: "Indiquez un technicien existant (existingTechnicianId) ou un nom complet (fullName).",

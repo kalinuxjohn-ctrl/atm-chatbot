@@ -82,7 +82,7 @@ export function readRegistrationAvailability(request, response) {
 
 export async function readCurrentUser(request, response) {
   const profile = await findProfileOfUser(request.user);
-  response.json({ user: { ...request.user, fullName: profile?.fullName ?? null } });
+  response.json({ user: { ...request.user, fullName: profile?.fullName ?? null, phone: profile?.phone ?? null } });
 }
 
 /** Réponse au contrôle auth_request du gateway : la session (et le rôle admin) ont déjà été vérifiés par les middlewares. */

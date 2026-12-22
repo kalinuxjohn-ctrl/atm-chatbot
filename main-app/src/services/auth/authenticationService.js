@@ -73,11 +73,11 @@ export async function logOut(sessionToken) {
 }
 
 /** Inscription libre : désactivée par défaut (MAIN_APP_ALLOW_REGISTRATION=false). */
-export async function registerOwnAccount({ username, password, fullName, ipAddress, userAgent }, configuration) {
+export async function registerOwnAccount({ username, password, fullName, phone, ipAddress, userAgent }, configuration) {
   if (!configuration.MAIN_APP_ALLOW_REGISTRATION) {
     throw new AccessDeniedError("L'inscription libre est désactivée : demandez un compte à un administrateur.");
   }
-  const technicianId = await createAccount({ username, password, role: "technician", fullName: fullName ?? username });
+  const technicianId = await createAccount({ username, password, role: "technician", fullName: fullName ?? username, phone });
   const { sessionToken, expiresAt } = await createSessionForTechnician({
     technicianId,
     sessionDurationHours: configuration.MAIN_APP_SESSION_DURATION_HOURS,

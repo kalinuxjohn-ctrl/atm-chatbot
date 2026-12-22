@@ -165,6 +165,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
       role: fields.role.value,
       ...(existingTechnicianIdText ? { existingTechnicianId: Number(existingTechnicianIdText) } : {}),
       ...(fields.fullName.value.trim() ? { fullName: fields.fullName.value.trim() } : {}),
+      ...(fields.phone.value.trim() ? { phone: fields.phone.value.trim() } : {}),
     };
     try {
       const { account } = await requestJson("/api/auth/accounts", { method: "POST", body: accountRequest });

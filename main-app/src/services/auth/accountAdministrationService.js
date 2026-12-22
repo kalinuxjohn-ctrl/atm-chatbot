@@ -31,7 +31,7 @@ const POSTGRES_UNIQUE_VIOLATION = "23505";
  * transaction : pas de technicien orphelin si le nom d'utilisateur est déjà pris.
  * Renvoie le technician_id du compte créé.
  */
-export async function createAccount({ username, password, role, existingTechnicianId = undefined, fullName = undefined }) {
+export async function createAccount({ username, password, role, existingTechnicianId = undefined, fullName = undefined, phone = undefined }) {
   // Hachage AVANT la transaction : argon2 prend ~50 ms, inutile de garder une connexion ouverte pendant ce temps.
   const passwordHash = await hashPassword(password);
   try {
@@ -49,7 +49,7 @@ export async function createAccount({ username, password, role, existingTechnici
           throw new StateConflictError("Ce technicien a déjà un compte.");
         }
       } else {
-        accountTechnicianId = await insertMinimalTechnician(fullName ?? username, databaseClient);
+        accountTechnicianId = await insertMinimalTechnician(fullName ?? username, databaseClient, phone);
       }
       await insertAccount({ technicianId: accountTechnicianId, username, passwordHash, role }, databaseClient);
       return accountTechnicianId;
