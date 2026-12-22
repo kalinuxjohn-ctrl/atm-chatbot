@@ -330,7 +330,7 @@ sheet.addEventListener("input", (event) => {
 function openEditor(report) {
   currentReport = report;
   sheet.querySelector("[data-report-number]").textContent = report.number;
-  sheet.querySelector("[data-technician-signatory]").textContent = report.fields.technician_name || technicianName;
+  sheet.querySelector("[data-technician-signatory]").textContent = report.fields.technician_name || toUpperCaseName(technicianName);
   fillSheet(report.fields, report.prefilled ?? []);
   sourceLine.textContent = report.conversationLabel
     ? `Pré-rempli depuis la conversation : ${report.conversationLabel}`
@@ -374,7 +374,11 @@ async function createReport() {
     }
   }
   const base = {
-    technician_name: technicianName,
+    // Nom du technicien en majuscules, comme sur une fiche papier.
+    technician_name: toUpperCaseName(technicianName),
+    // Rapport tiré d'une conversation : « RAS » (rien à signaler) tant que l'ATM-Chatbot n'a aucune
+    // recommandation à écrire (sa propre valeur, dans draft, passe devant).
+    ...(conversation ? { recommendations: "RAS" } : {}),
     city_site: "Yaoundé",
     ...(technicianPhone ? { phone: technicianPhone } : {}),
     intervention_date: conversation?.date ?? localDate(new Date().toISOString()),
@@ -477,6 +481,32 @@ document.querySelector("[data-report-create]").addEventListener("click", createR
 document.querySelector("[data-report-back]").addEventListener("click", showHome);
 document.querySelector("[data-report-save]").addEventListener("click", saveReport);
 document.querySelector("[data-report-print]").addEventListener("click", () => window.print());
+
+/* ---------- Nom du fichier PDF ---------- */
+function toUpperCaseName(name) {
+  return (name || "").toLocaleUpperCase("fr-FR");
+}
+
+/** Morceau de nom de fichier : sans accents ni caractères spéciaux, espaces remplacés par « - ». */
+function toFileNamePart(text) {
+  return (text || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+/** intervention_<date>_<lieu>_<client> : le navigateur propose le titre de la page comme nom du PDF. */
+function buildReportFileName(fields) {
+  const place = fields.point_of_sale || fields.city_site;
+  const parts = ["intervention", fields.intervention_date, place, fields.client].map(toFileNamePart).filter(Boolean);
+  return parts.join("_");
+}
+
+const pageTitle = document.title;
+window.addEventListener("beforeprint", () => {
+  if (!editor.hidden) document.title = buildReportFileName(readSheet());
+});
+window.addEventListener("afterprint", () => { document.title = pageTitle; });
 
 // Date/heure vides : le navigateur affiche « jj/mm/aaaa » ; on le cache sur le papier.
 window.addEventListener("beforeprint", markEmptyDates);

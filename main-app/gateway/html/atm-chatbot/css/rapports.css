@@ -691,6 +691,9 @@
 }
 
 @media print {
+  /* Les exemples des champs vides (« ex. 45 min », « Nom du client ») ne s'impriment pas. */
+  .report-sheet ::placeholder { color: transparent; }
+
   html, body {
     background: #ffffff !important;
   }
