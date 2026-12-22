@@ -264,8 +264,36 @@ function rememberUserRole(role) {
 function forgetUserRole() {
   try {
     window.localStorage.removeItem(USER_ROLE_STORAGE_KEY);
+    window.localStorage.removeItem(SHELL_USER_STORAGE_KEY);
   } catch {
     // Stockage refusé : rien à effacer.
+  }
+}
+
+/*
+ * Nom et rôle du dernier utilisateur, pour dessiner la barre latérale telle qu'elle sera
+ * dès le premier affichage : sans cela, elle apparaissait vide (« Bienvenue », sans la
+ * rubrique Administration) puis sautait à l'arrivée de /api/auth/me. Affichage seulement :
+ * les droits viennent toujours du serveur, et la barre est redessinée avec sa réponse.
+ */
+const SHELL_USER_STORAGE_KEY = "main-app-shell-user";
+
+function readShellUser() {
+  try {
+    const user = JSON.parse(window.localStorage.getItem(SHELL_USER_STORAGE_KEY));
+    return user && typeof user.role === "string" ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberShellUser(user) {
+  try {
+    window.localStorage.setItem(SHELL_USER_STORAGE_KEY, JSON.stringify({
+      username: user.username, fullName: user.fullName, role: user.role,
+    }));
+  } catch {
+    // Stockage refusé : la barre sera simplement redessinée à l'arrivée de l'utilisateur.
   }
 }
 
@@ -466,23 +494,44 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
 export const currentUserPromise = loadCurrentUser();
 
 replaceIconPlaceholders();
-const pageShellHeader = document.querySelector("[data-page-shell]");
+// Page intégrée dans une autre (ex. rapport affiché dans le chat) : ni barre latérale, ni notifications,
+// ni écoute des appels (la page qui l'affiche s'en charge déjà).
+const isEmbeddedPage = document.documentElement.classList.contains("is-embedded-page");
+const pageShellHeader = isEmbeddedPage ? null : document.querySelector("[data-page-shell]");
 window.addEventListener("hashchange", () => {
   for (const link of pageShellHeader?.querySelectorAll(".app-navigation a:not([aria-haspopup])") ?? []) {
     if (isCurrentPage(link.getAttribute("href"))) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
 });
+const cachedShellUser = readShellUser();
 if (pageShellHeader) {
-  renderPageShell(pageShellHeader, null, { isLoadingUser: true });
+  renderPageShell(pageShellHeader, cachedShellUser, { isLoadingUser: true });
 }
+// Animations de la barre coupées le temps du premier affichage (posées par applySavedTheme.js).
+const enableSidebarMotion = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+  document.documentElement.classList.remove("sidebar-no-motion");
+}));
 currentUserPromise.then((currentUser) => {
-  if (currentUser?.role) rememberUserRole(currentUser.role);
-  if (pageShellHeader) {
-    renderPageShell(pageShellHeader, currentUser);
+  if (currentUser?.role) {
+    rememberUserRole(currentUser.role);
+    rememberShellUser(currentUser);
   }
-  startMessageNotifications(currentUser);
+  const unchanged = currentUser && cachedShellUser
+    && ["username", "fullName", "role"].every((key) => (currentUser[key] ?? null) === (cachedShellUser[key] ?? null));
+  if (pageShellHeader) {
+    if (unchanged) {
+      // Même barre que celle déjà affichée : pas de second dessin, seulement le signal à l'écran de chargement.
+      window.dispatchEvent(new CustomEvent("main-app:shell-rendered", { detail: { final: true } }));
+    } else {
+      renderPageShell(pageShellHeader, currentUser);
+    }
+  } else {
+    window.dispatchEvent(new CustomEvent("main-app:shell-rendered", { detail: { final: true } }));
+  }
+  enableSidebarMotion();
+  if (!isEmbeddedPage) startMessageNotifications(currentUser);
 });
-if (document.body.dataset.ownsCallSocket !== "true") {
+if (!isEmbeddedPage && document.body.dataset.ownsCallSocket !== "true") {
   startIncomingCallListener();
 }

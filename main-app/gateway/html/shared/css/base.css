@@ -2757,22 +2757,16 @@ html[data-theme="ardoise"].is-app-loading::after {
     scrollbar-width: thin;
   }
 
-  /* Technicien (7 liens) : liens plus grands, répartis sur toute la hauteur disponible de la barre. */
+  /* Technicien (7 liens) : liens plus grands que pour l'administrateur, avec un écart fixe
+     modéré entre eux (répartis sur toute la hauteur, l'écart était trop grand). */
   :root[data-theme="ardoise"]:not([data-user-role="admin"]) {
-    --sidebar-item-height: 56px;
-    --sidebar-label-size: 1.08rem;
-    --sidebar-option-icon-size: 25px;
-    --sidebar-icon-gap: 16px;
+    --sidebar-item-height: 52px;
+    --sidebar-label-size: 1.05rem;
+    --sidebar-option-icon-size: 24px;
+    --sidebar-icon-gap: 15px;
   }
-  :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation {
-    flex: 1 1 auto;
-  }
-  :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation-section {
-    flex: 1 0 auto;
-  }
-  /* Marges automatiques : l'espace libre se partage entre les liens ; la rubrique reste en haut. */
   :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation-section > :is(.app-navigation-link, .app-chatbot-menu) {
-    margin-block: auto;
+    margin-block: 4px;
   }
   :root[data-theme="ardoise"]:not([data-user-role="admin"]) .app-sidebar .app-navigation-section > .app-chatbot-menu > .app-navigation-link {
     min-height: var(--sidebar-item-height);
@@ -2845,3 +2839,15 @@ html[data-theme="ardoise"].is-app-loading::after {
   box-shadow: 0 0 0 3px rgb(191 86 25 / 15%);
   outline: none;
 }
+
+/* Premier affichage d'une page : barre latérale et décalage du contenu posés d'un coup, sans glissement
+   (classe posée par applySavedTheme.js, retirée par connectedPageShell.js une fois la barre dessinée). */
+html.sidebar-no-motion :is(body, .app-sidebar, .app-sidebar *) {
+  transition: none !important;
+}
+
+/* Page intégrée dans une autre (?embedded=1 dans une iframe, ex. rapport ouvert par /rapport dans le chat) :
+   ni barre latérale, ni décalage du contenu, écran de chargement sur toute la largeur. */
+html.is-embedded-page { --loading-sidebar-offset: 0px !important; --mobile-header-height: 0px !important; }
+html.is-embedded-page [data-page-shell] { display: none !important; }
+html.is-embedded-page body { padding: 0 !important; }

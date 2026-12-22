@@ -28,4 +28,13 @@
   const systemPrefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
   const theme = ["dark", "light", "gab", "ardoise"].includes(savedTheme) ? savedTheme : userRole === "admin" ? "ardoise" : systemPrefersDark ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
+  // Pas d'animation de la barre latérale pendant le premier affichage (retirée par connectedPageShell.js) :
+  // sinon le contenu glissait de gauche à droite à chaque rafraîchissement.
+  const rootClasses = document.documentElement.classList;
+  rootClasses?.add("sidebar-no-motion");
+  // Page affichée DANS une autre (ex. rapport ouvert par /rapport dans le chat) : sans barre latérale.
+  const isEmbedded = /[?&]embedded=1(&|$)/.test(window.location?.search ?? "");
+  if (rootClasses && isEmbedded && window.parent !== window) {
+    rootClasses.add("is-embedded-page");
+  }
 })();
