@@ -143,7 +143,9 @@ export async function downloadAttachment(request, response) {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
     "Content-Disposition": "inline",
-    "Cache-Control": "private, max-age=3600",
+    // Une pièce jointe ne change jamais (identifiant unique) : le navigateur la garde
+    // et ne la retélécharge plus en rouvrant la conversation. « private » : jamais en cache partagé.
+    "Cache-Control": "private, max-age=31536000, immutable",
   });
   response.sendFile(filePath, { dotfiles: "deny" });
 }

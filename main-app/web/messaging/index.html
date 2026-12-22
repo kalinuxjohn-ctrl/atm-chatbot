@@ -77,5 +77,20 @@
         </form>
       </section>
     </main>
+
+    <!-- Visionneuse de photos (comme WhatsApp) : plein écran, photo précédente / suivante, téléchargement. -->
+    <dialog class="image-viewer" data-image-viewer aria-label="Photo">
+      <div class="image-viewer-toolbar">
+        <span class="image-viewer-info" data-image-viewer-info></span>
+        <a class="image-viewer-button" data-image-viewer-download download title="Télécharger" aria-label="Télécharger la photo"><span data-icon="download"></span></a>
+        <button class="image-viewer-button" type="button" data-image-viewer-close title="Fermer (Échap)" aria-label="Fermer"><span data-icon="close"></span></button>
+      </div>
+      <div class="image-viewer-stage" data-image-viewer-stage>
+        <button class="image-viewer-button image-viewer-nav image-viewer-previous" type="button" data-image-viewer-previous aria-label="Photo précédente"><span data-icon="chevronLeft"></span></button>
+        <img class="image-viewer-image" data-image-viewer-image alt="">
+        <button class="image-viewer-button image-viewer-nav image-viewer-next" type="button" data-image-viewer-next aria-label="Photo suivante"><span data-icon="chevronRight"></span></button>
+      </div>
+      <p class="image-viewer-caption" data-image-viewer-caption hidden></p>
+    </dialog>
   </body>
 </html>

@@ -20,8 +20,12 @@ import { isMessagingStreamConnected, setReadingConversation } from "/shared/js/m
 const OPEN_CONVERSATION_POLL_MILLISECONDS = 3_000;
 const MAXIMUM_VOICE_MESSAGE_MILLISECONDS = 2 * 60 * 1000;
 const MAXIMUM_PENDING_IMAGES = 10;
-const MAXIMUM_IMAGE_SIDE_PIXELS = 2560;
-const COMPRESS_IMAGES_ABOVE_BYTES = 1.5 * 1024 * 1024;
+// Comme WhatsApp : photos réduites à 1600 px, JPEG qualité 0,8 (souvent 150 à 400 Ko au lieu de 3 à 12 Mo).
+const MAXIMUM_IMAGE_SIDE_PIXELS = 1600;
+const IMAGE_JPEG_QUALITY = 0.8;
+const COMPRESS_IMAGES_ABOVE_BYTES = 300 * 1024;
+// Voix en Opus à 32 kbit/s : environ 240 Ko par minute, net pour la parole.
+const VOICE_BITS_PER_SECOND = 32_000;
 // Format d'enregistrement préféré, selon ce que le navigateur sait produire.
 const VOICE_RECORDING_MEDIA_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
 
@@ -63,7 +67,6 @@ const pendingImages = [];
 /** Enregistrement en cours, puis enregistrement terminé qui attend l'envoi. */
 let voiceRecording = null;
 let recordedVoice = null;
-let isSending = false;
 let lastLoadedConversations = [];
 let pollingErrorIsShown = false;
 const acknowledgedMessages = new Map();
@@ -282,13 +285,15 @@ function appendMessages(messages) {
     return;
   }
   const wasScrolledToBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 60;
+  // Les messages confirmés passent AVANT ceux qui sont encore en cours d'envoi (toujours en bas).
+  const firstOutgoingBubble = messageList.querySelector(".is-pending, .is-failed");
   for (const message of newMessages) {
     const messageDay = new Date(message.createdAt).toDateString();
     if (messageDay !== openConversation.lastDisplayedDay) {
-      messageList.append(createElementWithText("li", "message-day-separator", formatDayLabel(message.createdAt)));
+      messageList.insertBefore(createElementWithText("li", "message-day-separator", formatDayLabel(message.createdAt)), firstOutgoingBubble);
       openConversation.lastDisplayedDay = messageDay;
     }
-    messageList.append(createMessageBubble(message));
+    messageList.insertBefore(createMessageBubble(message), firstOutgoingBubble);
   }
   openConversation.lastDisplayedMessageId = newMessages.at(-1).id;
   if (wasScrolledToBottom || newMessages.some((message) => message.isOwnMessage)) {
@@ -338,6 +343,19 @@ function createMessageBubble(message) {
     image.src = message.attachment.url; // URL construite par le serveur, même origine
     image.alt = message.text || `Photo de ${message.sender.username}`;
     image.loading = "lazy";
+    image.decoding = "async";
+    // Pour la visionneuse : qui l'a envoyée, quand, et sa légende.
+    image.dataset.viewerInfo = `${message.isOwnMessage ? "Vous" : message.sender.username} · ${formatDayLabel(message.createdAt)} à ${formatTime(message.createdAt)}`;
+    image.dataset.viewerCaption = message.text ?? "";
+    image.tabIndex = 0;
+    image.setAttribute("role", "button");
+    image.addEventListener("click", () => openImageViewer(image));
+    image.addEventListener("keydown", (keyboardEvent) => {
+      if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") {
+        keyboardEvent.preventDefault();
+        openImageViewer(image);
+      }
+    });
     bubble.append(image);
   }
   if (message.attachment?.mediaType.startsWith("audio/")) {
@@ -358,72 +376,138 @@ function createMessageBubble(message) {
   return bubble;
 }
 
-// --- Envoi -------------------------------------------------------------------
+// --- Envoi : file d'attente, affichage immédiat ----------------------------------
+//
+// Comme WhatsApp : le message apparaît TOUT DE SUITE dans le fil, avec
+// « Envoi… » ; il part en arrière-plan (dans l'ordre), puis est remplacé par
+// le message confirmé par le serveur. En cas d'échec, la bulle reste avec
+// « Non envoyé · Réessayer ».
 
-/** Envoie une pièce jointe ; lève une erreur si le serveur la refuse. */
-async function sendAttachment(fileOrBlob, fileName, caption = "") {
-  const formData = new FormData();
-  if (caption.trim()) {
-    formData.append("caption", caption);
+/** Envois pas encore confirmés : { conversationId, kind: "text"|"image"|"audio", text, file, previewUrl, bubble, status }. */
+const outbox = [];
+let outboxIsRunning = false;
+
+function createOutgoingBubble(job) {
+  const bubble = createElementWithText("li", "message-bubble message-bubble-own is-pending");
+  if (job.kind === "image") {
+    const image = document.createElement("img");
+    image.className = "message-image";
+    image.src = job.previewUrl;
+    image.alt = job.text || "Photo en cours d'envoi";
+    bubble.append(image);
   }
-  formData.append("file", fileOrBlob, fileName);
-  const conversationId = openConversation.conversationId;
-  const { message } = await requestJson(`/api/messaging/conversations/${conversationId}/attachments`, {
-    method: "POST",
-    body: formData,
-  });
-  if (conversationId === openConversation.conversationId) appendMessages([message]);
-  reloadConversationList();
+  if (job.kind === "audio") {
+    const audioPlayer = document.createElement("audio");
+    audioPlayer.className = "message-audio";
+    audioPlayer.controls = true;
+    audioPlayer.src = job.previewUrl;
+    bubble.append(audioPlayer);
+  }
+  if (job.text) {
+    bubble.append(createElementWithText("p", "message-text", job.text));
+  }
+  job.status = createElementWithText("span", "message-meta message-status");
+  job.status.append(createIcon("clock"), createElementWithText("span", "", "Envoi…"));
+  bubble.append(job.status);
+  return bubble;
 }
 
-async function sendTextMessage(text) {
-  const conversationId = openConversation.conversationId;
-  const { message } = await requestJson(`/api/messaging/conversations/${conversationId}/messages`, {
-    method: "POST",
-    body: { text },
+function queueOutgoingMessage(job) {
+  job.bubble = createOutgoingBubble(job);
+  messageList.append(job.bubble);
+  messageList.scrollTop = messageList.scrollHeight;
+  outbox.push(job);
+  runOutbox();
+}
+
+async function deliverOutgoingMessage(job) {
+  let message;
+  if (job.kind === "text") {
+    ({ message } = await requestJson(`/api/messaging/conversations/${job.conversationId}/messages`, {
+      method: "POST",
+      body: { text: job.text },
+    }));
+  } else {
+    const formData = new FormData();
+    if (job.text?.trim()) {
+      formData.append("caption", job.text);
+    }
+    const fileToSend = job.kind === "image" ? await prepareImageForUpload(job.file) : job.file;
+    formData.append("file", fileToSend, job.kind === "image" ? "photo" : "message-vocal");
+    ({ message } = await requestJson(`/api/messaging/conversations/${job.conversationId}/attachments`, {
+      method: "POST",
+      body: formData,
+    }));
+  }
+  job.bubble.remove();
+  if (job.previewUrl) {
+    URL.revokeObjectURL(job.previewUrl);
+  }
+  if (job.conversationId === openConversation.conversationId) {
+    appendMessages([message]);
+  }
+  scheduleConversationListReload(); // aperçu du dernier message à jour
+}
+
+async function runOutbox() {
+  if (outboxIsRunning) {
+    return;
+  }
+  outboxIsRunning = true;
+  while (outbox.length > 0) {
+    const job = outbox.shift();
+    try {
+      await deliverOutgoingMessage(job);
+    } catch (error) {
+      markOutgoingMessageFailed(job, error);
+    }
+  }
+  outboxIsRunning = false;
+}
+
+function markOutgoingMessageFailed(job, error) {
+  showThreadError(error.message);
+  job.bubble.classList.replace("is-pending", "is-failed");
+  const retryButton = createElementWithText("button", "message-retry-button");
+  retryButton.type = "button";
+  retryButton.append(createIcon("refresh"), createElementWithText("span", "", "Non envoyé · Réessayer"));
+  retryButton.addEventListener("click", () => {
+    job.bubble.classList.replace("is-failed", "is-pending");
+    job.status.replaceChildren(createIcon("clock"), createElementWithText("span", "", "Envoi…"));
+    showThreadError("");
+    outbox.push(job);
+    runOutbox();
   });
-  if (conversationId === openConversation.conversationId) appendMessages([message]);
-  reloadConversationList(); // aperçu du dernier message à jour sans attendre
+  job.status.replaceChildren(retryButton);
 }
 
 /**
- * Bouton « Envoyer » (ou Entrée) : les photos en attente d'abord, le texte
- * devient la légende de la première ; sans photo, un simple message texte.
- * En cas d'échec, ce qui n'est pas parti reste affiché pour réessayer.
+ * Bouton « Envoyer » (ou Entrée) : chaque photo en attente devient un message
+ * (le texte sert de légende à la première) ; sans photo, un message texte.
+ * La zone de saisie se vide aussitôt : on peut écrire la suite pendant l'envoi.
  */
-async function submitComposer() {
+function submitComposer() {
   const textArea = messageComposer.elements.text;
   const text = textArea.value;
-  if (isSending || !openConversation.conversationId || (!text.trim() && pendingImages.length === 0)) {
+  const conversationId = openConversation.conversationId;
+  if (!conversationId || (!text.trim() && pendingImages.length === 0)) {
     return;
   }
-  isSending = true;
-  messageComposer.classList.add("is-sending");
-  try {
-    if (pendingImages.length > 0) {
-      let caption = text;
-      while (pendingImages.length > 0) {
-        const [pendingImage] = pendingImages;
-        await sendAttachment(await prepareImageForUpload(pendingImage.file), "photo", caption);
-        removePendingImage(pendingImage.id);
-        if (caption) {
-          caption = "";
-          textArea.value = "";
-        }
-      }
-    } else {
-      await sendTextMessage(text);
-      textArea.value = "";
-    }
-    showThreadError("");
-  } catch (error) {
-    showThreadError(error.message);
-  } finally {
-    isSending = false;
-    messageComposer.classList.remove("is-sending");
-    fitComposerToText();
-    updateComposerMode();
+  if (pendingImages.length > 0) {
+    // Les vignettes passent dans la file : leur adresse d'aperçu sera libérée après l'envoi.
+    const imagesToSend = pendingImages.splice(0);
+    renderImagePreviews();
+    imagesToSend.forEach((pendingImage, index) =>
+      queueOutgoingMessage({ conversationId, kind: "image", file: pendingImage.file, previewUrl: pendingImage.previewUrl, text: index === 0 ? text : "" }),
+    );
+  } else {
+    queueOutgoingMessage({ conversationId, kind: "text", text });
   }
+  textArea.value = "";
+  showThreadError("");
+  fitComposerToText();
+  updateComposerMode();
+  textArea.focus();
 }
 
 /** La zone de saisie grandit avec le texte (jusqu'au max-height du CSS), puis défile. */
@@ -434,9 +518,9 @@ function fitComposerToText() {
 }
 
 /**
- * Comme sur WhatsApp : le micro quand il n'y a rien à envoyer, la flèche
- * d'envoi dès qu'il y a du texte ou une photo ; pendant un message vocal,
- * la barre d'enregistrement remplace la saisie.
+ * Les trois boutons (pièce jointe, micro, envoyer) restent toujours visibles ;
+ * Envoyer est grisé tant qu'il n'y a rien à envoyer. Pendant un message
+ * vocal, la barre d'enregistrement remplace la saisie.
  */
 function updateComposerMode() {
   const hasContent = messageComposer.elements.text.value.trim().length > 0 || pendingImages.length > 0;
@@ -444,8 +528,7 @@ function updateComposerMode() {
   composerRow.hidden = voiceIsActive;
   imagePreviews.hidden = voiceIsActive || pendingImages.length === 0;
   voiceBar.hidden = !voiceIsActive;
-  recordVoiceButton.hidden = hasContent;
-  sendButton.hidden = !hasContent;
+  sendButton.classList.toggle("is-empty", !hasContent);
 }
 
 messageComposer.elements.text.addEventListener("input", () => {
@@ -524,7 +607,7 @@ function clearPendingImages() {
 }
 
 /**
- * Photo de téléphone (souvent 4 à 12 Mo) : réduite à 2560 px et recompressée
+ * Photo de téléphone (souvent 4 à 12 Mo) : réduite à 1600 px et recompressée
  * en JPEG avant l'envoi, donc rapide et sous la taille maximale. Le serveur
  * la ré-encode de toute façon. Si le navigateur ne sait pas la lire (HEIC…),
  * le fichier part tel quel et le serveur décide.
@@ -552,7 +635,7 @@ async function prepareImageForUpload(file) {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  const compressedImage = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  const compressedImage = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", IMAGE_JPEG_QUALITY));
   return compressedImage && compressedImage.size < file.size ? compressedImage : file;
 }
 
@@ -584,7 +667,7 @@ async function startVoiceRecording() {
   }
   showThreadError("");
   const mimeType = VOICE_RECORDING_MEDIA_TYPES.find((candidate) => MediaRecorder.isTypeSupported(candidate));
-  const mediaRecorder = new MediaRecorder(microphoneStream, mimeType ? { mimeType } : {});
+  const mediaRecorder = new MediaRecorder(microphoneStream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: VOICE_BITS_PER_SECOND });
   const recording = { mediaRecorder, chunks: [], startedAt: Date.now(), discarded: false, timerInterval: null, stopTimer: null };
   mediaRecorder.addEventListener("dataavailable", (dataEvent) => {
     if (dataEvent.data.size > 0) recording.chunks.push(dataEvent.data);
@@ -634,21 +717,22 @@ function discardVoice() {
   renderVoiceBar();
 }
 
-async function sendRecordedVoice() {
-  if (!recordedVoice || isSending) {
+function sendRecordedVoice() {
+  if (!recordedVoice || !openConversation.conversationId) {
     return;
   }
-  isSending = true;
-  voiceSendButton.disabled = true;
-  try {
-    await sendAttachment(recordedVoice.blob, "message-vocal");
-    discardVoice();
-  } catch (error) {
-    showThreadError(error.message);
-  } finally {
-    isSending = false;
-    voiceSendButton.disabled = false;
-  }
+  // Le vocal passe dans la file d'envoi : il s'affiche aussitôt, son aperçu est libéré après l'envoi.
+  queueOutgoingMessage({
+    conversationId: openConversation.conversationId,
+    kind: "audio",
+    file: recordedVoice.blob,
+    previewUrl: recordedVoice.previewUrl,
+    text: "",
+  });
+  voicePreview.removeAttribute("src");
+  voicePreview.load();
+  recordedVoice = null;
+  renderVoiceBar();
 }
 
 function renderVoiceBar() {
@@ -664,6 +748,80 @@ recordVoiceButton.addEventListener("click", startVoiceRecording);
 voiceStopButton.addEventListener("click", stopVoiceRecording);
 voiceDeleteButton.addEventListener("click", discardVoice);
 voiceSendButton.addEventListener("click", sendRecordedVoice);
+
+// --- Visionneuse de photos (comme WhatsApp) ----------------------------------------
+
+const imageViewer = document.querySelector("[data-image-viewer]");
+const imageViewerImage = document.querySelector("[data-image-viewer-image]");
+const imageViewerInfo = document.querySelector("[data-image-viewer-info]");
+const imageViewerCaption = document.querySelector("[data-image-viewer-caption]");
+const imageViewerDownload = document.querySelector("[data-image-viewer-download]");
+const imageViewerPrevious = document.querySelector("[data-image-viewer-previous]");
+const imageViewerNext = document.querySelector("[data-image-viewer-next]");
+let viewerImages = [];
+let viewerIndex = 0;
+
+/** Ouvre la photo en plein écran ; les flèches passent aux autres photos de la conversation. */
+function openImageViewer(clickedImage) {
+  viewerImages = [...messageList.querySelectorAll(".message-bubble:not(.is-pending, .is-failed) .message-image")];
+  viewerIndex = Math.max(0, viewerImages.indexOf(clickedImage));
+  showViewerImage();
+  if (!imageViewer.open) {
+    imageViewer.showModal();
+  }
+}
+
+function showViewerImage() {
+  const sourceImage = viewerImages[viewerIndex];
+  if (!sourceImage) {
+    return;
+  }
+  imageViewerImage.src = sourceImage.src; // déjà en cache : affichage instantané
+  imageViewerImage.alt = sourceImage.alt;
+  imageViewerInfo.textContent = sourceImage.dataset.viewerInfo ?? "";
+  imageViewerCaption.textContent = sourceImage.dataset.viewerCaption ?? "";
+  imageViewerCaption.hidden = !sourceImage.dataset.viewerCaption;
+  imageViewerDownload.href = sourceImage.src;
+  imageViewerPrevious.hidden = viewerIndex === 0;
+  imageViewerNext.hidden = viewerIndex >= viewerImages.length - 1;
+}
+
+function moveViewer(step) {
+  const nextIndex = viewerIndex + step;
+  if (nextIndex >= 0 && nextIndex < viewerImages.length) {
+    viewerIndex = nextIndex;
+    showViewerImage();
+  }
+}
+
+imageViewerPrevious.addEventListener("click", () => moveViewer(-1));
+imageViewerNext.addEventListener("click", () => moveViewer(1));
+document.querySelector("[data-image-viewer-close]").addEventListener("click", () => imageViewer.close());
+imageViewer.addEventListener("keydown", (keyboardEvent) => {
+  if (keyboardEvent.key === "ArrowLeft") moveViewer(-1);
+  if (keyboardEvent.key === "ArrowRight") moveViewer(1);
+});
+// Toucher le fond (hors photo et boutons) ferme, comme sur téléphone.
+imageViewer.addEventListener("click", (clickEvent) => {
+  if (clickEvent.target === imageViewer || clickEvent.target.matches("[data-image-viewer-stage]")) {
+    imageViewer.close();
+  }
+});
+// Glisser vers la gauche ou la droite sur téléphone : photo suivante ou précédente.
+let viewerTouchStartX = null;
+imageViewer.addEventListener("touchstart", (touchEvent) => {
+  viewerTouchStartX = touchEvent.touches.length === 1 ? touchEvent.touches[0].clientX : null;
+}, { passive: true });
+imageViewer.addEventListener("touchend", (touchEvent) => {
+  if (viewerTouchStartX === null) return;
+  const horizontalDistance = touchEvent.changedTouches[0].clientX - viewerTouchStartX;
+  viewerTouchStartX = null;
+  if (Math.abs(horizontalDistance) > 50) moveViewer(horizontalDistance < 0 ? 1 : -1);
+});
+imageViewer.addEventListener("close", () => {
+  imageViewerImage.removeAttribute("src");
+  acknowledgeVisibleMessages();
+});
 
 // --- Réception : canal ouvert, et polling de secours ------------------------------
 

@@ -491,3 +491,184 @@
     max-width: 85%;
   }
 }
+
+/* --- Trois boutons toujours visibles : pièce jointe, micro, envoyer --- */
+.composer-mic-button {
+  background: var(--color-accent-fill);
+  border: 1px solid var(--color-accent-border);
+  box-shadow: none;
+  color: var(--color-accent-strong);
+}
+
+.composer-send-button.is-empty {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+/* --- Message en cours d'envoi, ou en échec --- */
+.message-bubble.is-pending .message-image,
+.message-bubble.is-pending .message-text {
+  opacity: 0.75;
+}
+
+.message-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+}
+
+.message-status .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.message-bubble.is-failed {
+  border-color: var(--color-danger-border);
+}
+
+.message-retry-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: var(--color-danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.message-retry-button .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* --- Photos du fil : cliquables --- */
+.message-image {
+  cursor: zoom-in;
+}
+
+.message-image:focus-visible {
+  outline: 2px solid var(--color-accent-border);
+  outline-offset: 2px;
+}
+
+/* --- Visionneuse plein écran (comme WhatsApp) --- */
+.image-viewer {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background: rgb(10 12 16 / 96%);
+  border: 0;
+  color: #ffffff;
+}
+
+.image-viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.image-viewer::backdrop {
+  background: rgb(10 12 16 / 80%);
+}
+
+.image-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+
+.image-viewer-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / 85%);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-viewer-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: rgb(255 255 255 / 10%);
+  border: 0;
+  border-radius: 50%;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.image-viewer-button:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 20%);
+}
+
+.image-viewer-button .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.image-viewer-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 64px 16px;
+}
+
+.image-viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  user-select: none;
+}
+
+.image-viewer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.image-viewer-nav[hidden] {
+  display: none;
+}
+
+.image-viewer-previous {
+  left: 12px;
+}
+
+.image-viewer-next {
+  right: 12px;
+}
+
+.image-viewer-caption {
+  margin: 0;
+  padding: 0 20px 20px;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .image-viewer-stage {
+    padding: 0 0 12px;
+  }
+
+  /* Téléphone : on glisse du doigt ; les flèches restent, discrètes, par-dessus la photo. */
+  .image-viewer-nav {
+    background: rgb(0 0 0 / 35%);
+  }
+}

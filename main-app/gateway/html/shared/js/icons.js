@@ -51,6 +51,8 @@ const ICON_SHAPES = {
   microphoneOff: [["path", {"d": "M12 19v3"}], ["path", {"d": "M15 9.34V5a3 3 0 0 0-5.68-1.33"}], ["path", {"d": "M16.95 16.95A7 7 0 0 1 5 12v-2"}], ["path", {"d": "M18.89 13.23A7 7 0 0 0 19 12v-2"}], ["path", {"d": "m2 2 20 20"}], ["path", {"d": "M9 9v3a3 3 0 0 0 5.12 2.12"}]], // lucide: mic-off
   send: [["path", {"d": "M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"}], ["path", {"d": "M6 12h16"}]], // lucide: send-horizontal
   plus: [["path", {"d": "M5 12h14"}], ["path", {"d": "M12 5v14"}]], // lucide: plus
+  download: [["path", {"d": "M12 15V3"}], ["path", {"d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}], ["path", {"d": "m7 10 5 5 5-5"}]], // lucide: download
+  chevronLeft: [["path", {"d": "m15 18-6-6 6-6"}]], // lucide: chevron-left
   stop: [["rect", {"width": "12", "height": "12", "x": "6", "y": "6", "rx": "2", "fill": "currentColor"}]], // lucide: square (plein)
   paperclip: [["path", {"d": "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]], // lucide: paperclip
   close: [["path", {"d": "M18 6 6 18"}], ["path", {"d": "m6 6 12 12"}]], // lucide: x

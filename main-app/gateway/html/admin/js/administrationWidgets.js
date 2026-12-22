@@ -134,8 +134,8 @@ export function createDecisionForm({ reviewerName, extraFields = [], onDecision 
   errorMessage.setAttribute("role", "alert");
   errorMessage.hidden = true;
 
-  const rejectButton = createIconTextButton("close", "Rejeter", { className: "button button-secondary" });
-  const approveButton = createIconTextButton("check", "Approuver");
+  const rejectButton = createIconTextButton("close", "Rejeter", { className: "button button-danger" });
+  const approveButton = createIconTextButton("check", "Approuver", { className: "button button-add" });
   const actions = createElementWithText("div", "form-actions");
   actions.append(rejectButton, approveButton);
 
