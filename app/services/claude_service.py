@@ -161,6 +161,14 @@ class ClaudeProvider(LLMProvider):
             # le corps de l'erreur est journalisé par _check_http_status.
             payload["thinking"] = {"type": "between_tools"}
             payload["output_config"] = {"effort": "low"}
+        if response_schema is not None and is_sonnet_55:
+            # Compréhension (JSON) : réflexion adaptative, mais en résumé diffusé. Avec la réflexion
+            # masquée (par défaut), le flux reste muet pendant qu'elle se déroule et dépassait le
+            # délai de silence (stream_stall_timeout) depuis que la consigne couvre le rapport et
+            # les propositions. Le résumé n'est jamais montré au technicien (seul text_delta est lu).
+            # Effort « medium » : extraction et courte réponse, inutile de réfléchir au niveau « high ».
+            payload["thinking"] = {"type": "adaptive", "display": "summarized"}
+            payload["output_config"] = {"effort": "medium"}
         if response_schema is not None:
             payload.setdefault("output_config", {})["format"] = {"type": "json_schema", "schema": response_schema}
         if streaming:
