@@ -100,7 +100,7 @@ async function loadCurrentUser() {
 }
 
 function describeRole(role) {
-  return { technician: "Technicien", moderator: "Modérateur", admin: "Administrateur" }[role] ?? role;
+  return { technician: "Technicien", admin: "Administrateur" }[role] ?? role;
 }
 
 function isCurrentPage(path) {

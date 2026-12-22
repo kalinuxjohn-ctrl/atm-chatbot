@@ -5,7 +5,8 @@
 
 import { z } from "zod";
 
-export const ACCOUNT_ROLES = ["technician", "moderator", "admin"];
+// Le rôle « moderator » (gérer tous les points de la carte) a été retiré : migration 0030.
+export const ACCOUNT_ROLES = ["technician", "admin"];
 
 export const usernameSchema = z
   .string({ error: "obligatoire" })
@@ -79,3 +80,20 @@ export const roleChangeRequestSchema = z.object({ role: z.enum(ACCOUNT_ROLES) })
 export const activeStateChangeRequestSchema = z.object({ isActive: z.boolean() });
 
 export const passwordResetRequestSchema = z.object({ newPassword: newPasswordSchema });
+
+/**
+ * Modification d'un compte par un administrateur : nom d'utilisateur, nom
+ * complet et téléphone. Un téléphone vide EFFACE le numéro enregistré.
+ */
+export const accountProfileUpdateRequestSchema = z.object({
+  username: usernameSchema,
+  fullName: z.string({ error: "obligatoire" }).trim().min(1, "obligatoire").max(200, "200 caractères maximum"),
+  phone: z
+    .string()
+    .trim()
+    .max(25, "25 caractères maximum")
+    .refine((phone) => phone === "" || /^\+?[0-9 ().-]{6,25}$/.test(phone), "Numéro invalide : chiffres, espaces, + ( ) . -")
+    .transform((phone) => phone || null)
+    .nullable()
+    .default(null),
+});

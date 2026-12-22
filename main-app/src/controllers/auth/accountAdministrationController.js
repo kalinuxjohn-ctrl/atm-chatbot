@@ -5,6 +5,7 @@
 import { parseWithSchema } from "../../core/validation.js";
 import {
   accountCreationRequestSchema,
+  accountProfileUpdateRequestSchema,
   activeStateChangeRequestSchema,
   passwordResetRequestSchema,
   roleChangeRequestSchema,
@@ -14,9 +15,11 @@ import {
   changeAccountActiveState,
   changeAccountRole,
   createAccount,
+  deleteAccount,
   findAccount,
   listAccounts,
   resetAccountPassword,
+  updateAccountProfile,
 } from "../../services/auth/accountAdministrationService.js";
 
 export async function listAllAccounts(request, response) {
@@ -45,5 +48,17 @@ export async function resetPasswordOfAccount(request, response) {
   const { technicianId } = parseWithSchema(technicianIdParametersSchema, request.params);
   const { newPassword } = parseWithSchema(passwordResetRequestSchema, request.body);
   await resetAccountPassword(request.user, technicianId, newPassword);
+  response.status(204).end();
+}
+
+export async function updateProfileOfAccount(request, response) {
+  const { technicianId } = parseWithSchema(technicianIdParametersSchema, request.params);
+  const profile = parseWithSchema(accountProfileUpdateRequestSchema, request.body);
+  response.json({ account: await updateAccountProfile(request.user, technicianId, profile) });
+}
+
+export async function deleteAccountOfTechnician(request, response) {
+  const { technicianId } = parseWithSchema(technicianIdParametersSchema, request.params);
+  await deleteAccount(request.user, technicianId);
   response.status(204).end();
 }

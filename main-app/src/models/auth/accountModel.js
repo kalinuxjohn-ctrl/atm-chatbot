@@ -3,7 +3,8 @@
  * partagée public.technicien.
  *
  * Sur public.technicien (table du chatbot) : SELECT, et INSERT d'une ligne
- * minimale à la création d'un compte. JAMAIS d'UPDATE ni de DELETE : le
+ * minimale à la création d'un compte, et UPDATE du nom complet et du
+ * téléphone seulement (migration 0030). JAMAIS de DELETE : le
  * rôle SQL main_app_user n'en a d'ailleurs pas le droit (migration 0014).
  */
 
@@ -20,6 +21,7 @@ function toAccount(accountRow) {
     role: accountRow.role,
     isActive: accountRow.is_active,
     fullName: accountRow.full_name,
+    phone: accountRow.phone ?? null,
     lastLoginAt: accountRow.last_login_at,
     createdAt: accountRow.created_at,
   };
@@ -157,4 +159,45 @@ export async function updateAccountPasswordHash(technicianId, passwordHash, data
     [technicianId, passwordHash],
     databaseClient,
   );
+}
+
+/** Nom d'utilisateur déjà pris par UN AUTRE compte (on peut garder le sien). */
+export async function usernameIsTakenByAnotherAccount(username, technicianId, databaseClient = null) {
+  const rows = await queryDatabase(
+    "SELECT 1 FROM main_app.comptes WHERE username = $1 AND technician_id <> $2",
+    [username, technicianId],
+    databaseClient,
+  );
+  return rows.length > 0;
+}
+
+export async function updateAccountUsername(technicianId, username, databaseClient = null) {
+  await queryDatabase(
+    "UPDATE main_app.comptes SET username = $2, updated_at = now() WHERE technician_id = $1",
+    [technicianId, username],
+    databaseClient,
+  );
+}
+
+/** Nom complet et téléphone du technicien (seules colonnes modifiables, migration 0030). null efface le téléphone. */
+export async function updateTechnicianNameAndPhone(technicianId, fullName, phone, databaseClient = null) {
+  await queryDatabase(
+    "UPDATE public.technicien SET full_name = $2, phone = $3 WHERE technician_id = $1",
+    [technicianId, fullName, phone],
+    databaseClient,
+  );
+}
+
+/**
+ * Supprime le COMPTE (l'accès à l'application) ; ses sessions partent avec
+ * (ON DELETE CASCADE). Le technicien et son historique (interventions,
+ * conversations, messages) restent : un nouveau compte pourra lui être rattaché.
+ */
+export async function deleteAccountRow(technicianId, databaseClient = null) {
+  const rows = await queryDatabase(
+    "DELETE FROM main_app.comptes WHERE technician_id = $1 RETURNING technician_id",
+    [technicianId],
+    databaseClient,
+  );
+  return rows.length > 0;
 }

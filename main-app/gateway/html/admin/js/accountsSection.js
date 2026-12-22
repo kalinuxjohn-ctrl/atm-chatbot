@@ -8,8 +8,9 @@ import { requestJson } from "/shared/js/apiClient.js";
 import { createAvatar, createButton, createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { addPasswordVisibilityToggle } from "/shared/js/passwordVisibility.js";
+import { createTwoStepDeleteButton } from "./administrationWidgets.js";
 
-const ROLE_LABELS = { technician: "Technicien", moderator: "Modérateur", admin: "Administrateur" };
+const ROLE_LABELS = { technician: "Technicien", admin: "Administrateur" };
 
 function showMessage(messageElement, message) {
   messageElement.textContent = message;
@@ -84,10 +85,78 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     passwordInput.focus();
   }
 
-  function createAccountActions(account, isOwnAccount) {
+  /**
+   * Formulaire de modification sous la ligne du compte : nom d'utilisateur,
+   * nom complet, téléphone (un téléphone vide efface le numéro).
+   */
+  function showProfileEditForm(tableRow, account) {
+    if (tableRow.nextElementSibling?.classList.contains("account-edit-row")) {
+      tableRow.nextElementSibling.remove(); // déjà ouvert : on le referme avant de le rouvrir à jour
+    }
+    const editRow = createElementWithText("tr", "account-edit-row");
+    const editCell = createElementWithText("td");
+    editCell.colSpan = 5;
+    const editForm = createElementWithText("form", "account-edit-form");
+    editForm.noValidate = true;
+    const fieldDefinitions = [
+      { name: "username", label: "Nom d'utilisateur", value: account.username, attributes: { maxLength: 30, autocapitalize: "none", spellcheck: false } },
+      { name: "fullName", label: "Nom complet", value: account.fullName ?? "", attributes: { maxLength: 200 } },
+      { name: "phone", label: "Téléphone (facultatif)", value: account.phone ?? "", attributes: { type: "tel", maxLength: 25, placeholder: "ex. +237 6 90 00 00 00" } },
+    ];
+    const fieldsGrid = createElementWithText("div", "form-grid");
+    for (const { name, label, value, attributes } of fieldDefinitions) {
+      const field = createElementWithText("label", "form-field", label);
+      const input = document.createElement("input");
+      input.name = name;
+      input.value = value;
+      input.autocomplete = "off";
+      Object.assign(input, attributes);
+      field.append(input);
+      fieldsGrid.append(field);
+    }
+    const formError = createElementWithText("p", "form-error");
+    formError.setAttribute("role", "alert");
+    formError.hidden = true;
+    const actions = createElementWithText("div", "form-actions");
+    actions.append(
+      createButton("Annuler", { className: "button button-secondary button-small", onClick: () => editRow.remove() }),
+      createButton("Enregistrer", { className: "button button-add button-small", type: "submit" }),
+    );
+    editForm.append(createElementWithText("strong", "account-edit-title", `Modifier « ${account.username} »`), fieldsGrid, formError, actions);
+    editForm.addEventListener("submit", async (submitEvent) => {
+      submitEvent.preventDefault();
+      showMessage(formError, "");
+      const fields = editForm.elements;
+      try {
+        const { account: updatedAccount } = await requestJson(`/api/auth/accounts/${account.technicianId}`, {
+          method: "PUT",
+          body: { username: fields.username.value.trim(), fullName: fields.fullName.value.trim(), phone: fields.phone.value.trim() },
+        });
+        showMessage(accountsSuccess, `Compte « ${updatedAccount.username} » modifié.`);
+        await loadAccounts();
+      } catch (error) {
+        showMessage(formError, error.message);
+      }
+    });
+    editCell.append(editForm);
+    editRow.append(editCell);
+    tableRow.after(editRow);
+    editForm.elements.username.focus();
+  }
+
+  function createEditButton(tableRow, account) {
+    const editButton = createElementWithText("button", "button button-secondary button-small");
+    editButton.type = "button";
+    editButton.append(createIcon("edit"), createElementWithText("span", "", "Modifier"));
+    editButton.addEventListener("click", () => showProfileEditForm(tableRow, account));
+    return editButton;
+  }
+
+  function createAccountActions(account, isOwnAccount, tableRow) {
     const actionsContainer = createElementWithText("div", "row-actions");
     if (isOwnAccount) {
-      actionsContainer.append(createElementWithText("span", "badge badge-accent", "Votre compte"));
+      // Son propre compte : on peut corriger son nom ou son téléphone, rien d'autre.
+      actionsContainer.append(createElementWithText("span", "badge badge-accent", "Votre compte"), createEditButton(tableRow, account));
       return actionsContainer;
     }
     // Désactiver coupe l'accès (rouge) ; réactiver le rend (vert).
@@ -104,7 +173,14 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     passwordButton.type = "button";
     passwordButton.append(createIcon("key"), createElementWithText("span", "", "Mot de passe"));
     passwordButton.addEventListener("click", () => showPasswordResetForm(actionsContainer, account));
-    actionsContainer.append(activationButton, passwordButton);
+    // Suppression en deux clics (« Confirmer ? ») : l'accès disparaît, l'historique du technicien reste.
+    const deleteButton = createTwoStepDeleteButton(() =>
+      runThenReload(
+        () => requestJson(`/api/auth/accounts/${account.technicianId}`, { method: "DELETE" }),
+        `Compte « ${account.username} » supprimé. Son historique (interventions, messages) est conservé.`,
+      ),
+    );
+    actionsContainer.append(createEditButton(tableRow, account), passwordButton, activationButton, deleteButton);
     return actionsContainer;
   }
 
@@ -115,7 +191,10 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     const userCell = createElementWithText("td");
     const userIdentity = createElementWithText("div", "user-identity");
     const userNames = createElementWithText("div", "user-identity-names");
-    userNames.append(createElementWithText("strong", "", account.username), createElementWithText("span", "muted", account.fullName ?? ""));
+    userNames.append(
+      createElementWithText("strong", "", account.username),
+      createElementWithText("span", "muted", [account.fullName, account.phone].filter(Boolean).join(" · ")),
+    );
     userIdentity.append(createAvatar(account.username, { sizeClassName: "avatar-small" }), userNames);
     userCell.append(userIdentity);
 
@@ -124,7 +203,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     const stateCell = createElementWithText("td");
     stateCell.append(createElementWithText("span", account.isActive ? "badge badge-success" : "badge badge-danger", account.isActive ? "Actif" : "Désactivé"));
     const actionsCell = createElementWithText("td", "data-table-actions");
-    actionsCell.append(createAccountActions(account, isOwnAccount));
+    actionsCell.append(createAccountActions(account, isOwnAccount, tableRow));
 
     tableRow.append(userCell, createElementWithText("td", "muted", `n° ${account.technicianId}`), roleCell, stateCell, actionsCell);
     return tableRow;

@@ -3,7 +3,7 @@
  *
  * - Tout utilisateur connecté voit tous les points.
  * - Un technicien modifie et supprime SES points.
- * - moderator et admin gèrent tous les points.
+ * - admin gère tous les points.
  * Chaque point renvoyé indique `canModify` : la page n'a pas à recalculer
  * les droits (et le serveur les revérifie de toute façon à chaque écriture).
  */
@@ -19,7 +19,7 @@ import {
   updateMapPoint,
 } from "../../models/map/mapPointModel.js";
 
-const ROLES_MANAGING_ALL_POINTS = new Set(["moderator", "admin"]);
+const ROLES_MANAGING_ALL_POINTS = new Set(["admin"]);
 
 function userCanModifyPoint(user, mapPoint) {
   return ROLES_MANAGING_ALL_POINTS.has(user.role) || mapPoint.createdByTechnicianId === user.technicianId;

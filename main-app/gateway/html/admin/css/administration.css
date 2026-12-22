@@ -1527,3 +1527,23 @@
     animation-duration: 3s;
   }
 }
+
+/* Modification d'un compte : formulaire sous la ligne du compte. */
+.account-edit-row > td {
+  padding: 12px 14px 16px;
+  background: var(--color-surface-muted);
+}
+
+.account-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-edit-title {
+  font-size: 0.95rem;
+}
+
+.account-edit-form .form-actions {
+  margin: 0;
+}

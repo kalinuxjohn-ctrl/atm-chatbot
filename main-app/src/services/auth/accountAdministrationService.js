@@ -1,6 +1,7 @@
 /**
  * Gestion des comptes : création (par un admin, par inscription libre, par
- * le job create-admin), rôles, activation, réinitialisation du mot de passe.
+ * le job create-admin), rôles, activation, réinitialisation du mot de passe,
+ * modification (nom d'utilisateur, nom complet, téléphone) et suppression.
  *
  * Il n'y a pas d'email : un mot de passe oublié est réinitialisé par un
  * administrateur, qui le transmet au technicien par un autre canal.
@@ -12,6 +13,7 @@ import { deleteSessionsOfTechnician } from "../../core/sessionStore.js";
 import { trace } from "../../core/tracing.js";
 import {
   countActiveAdministrators,
+  deleteAccountRow,
   findAccountByTechnicianId,
   findAllAccounts,
   findTechnicianWithAccountState,
@@ -20,7 +22,10 @@ import {
   updateAccountActiveState,
   updateAccountPasswordHash,
   updateAccountRole,
+  updateAccountUsername,
+  updateTechnicianNameAndPhone,
   usernameIsTaken,
+  usernameIsTakenByAnotherAccount,
 } from "../../models/auth/accountModel.js";
 import { hashPassword } from "./passwordHashingService.js";
 
@@ -132,4 +137,46 @@ export async function resetAccountPassword(actingUser, technicianId, newPassword
     await deleteSessionsOfTechnician(technicianId, {}, databaseClient);
   });
   trace("AUTH", "Mot de passe réinitialisé", { technicianId, resetBy: actingUser?.technicianId ?? "job" });
+}
+
+/**
+ * Modification par un administrateur : nom d'utilisateur, nom complet et
+ * téléphone (repris dans les rapports). Possible aussi sur son propre compte :
+ * ces champs ne touchent à aucun droit.
+ */
+export async function updateAccountProfile(actingUser, technicianId, { username, fullName, phone }) {
+  await findAccountOrFail(technicianId);
+  try {
+    await runInTransaction(async (databaseClient) => {
+      if (await usernameIsTakenByAnotherAccount(username, technicianId, databaseClient)) {
+        throw new StateConflictError("Ce nom d'utilisateur est déjà pris.");
+      }
+      await updateAccountUsername(technicianId, username, databaseClient);
+      await updateTechnicianNameAndPhone(technicianId, fullName, phone, databaseClient);
+    });
+  } catch (error) {
+    if (error.code === POSTGRES_UNIQUE_VIOLATION) {
+      throw new StateConflictError("Ce nom d'utilisateur est déjà pris.");
+    }
+    throw error;
+  }
+  // Ni nom ni téléphone dans les traces : seulement des identifiants.
+  trace("AUTH", "Compte modifié", { technicianId, changedBy: actingUser.technicianId });
+  return findAccountOrFail(technicianId);
+}
+
+/**
+ * Suppression du compte : la personne ne peut plus se connecter et ses
+ * sessions sont fermées. Son identité de technicien et son historique restent.
+ * Ni son propre compte, ni le dernier administrateur actif.
+ */
+export async function deleteAccount(actingUser, technicianId) {
+  refuseActionOnOwnAccount(actingUser, technicianId);
+  const account = await findAccountOrFail(technicianId);
+  await refuseRemovingLastAdministrator(account);
+  await runInTransaction(async (databaseClient) => {
+    await deleteSessionsOfTechnician(technicianId, {}, databaseClient);
+    await deleteAccountRow(technicianId, databaseClient);
+  });
+  trace("AUTH", "Compte supprimé", { technicianId, deletedBy: actingUser.technicianId });
 }
