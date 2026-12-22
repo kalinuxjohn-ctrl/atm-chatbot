@@ -66,6 +66,16 @@ ou la commande de création interactive ci-dessous sur une installation neuve.
 
 L'ancien service `web` s'appelle désormais `chatbot-backend`. Son alias réseau
 `chatbot-api` est conservé pour les relais du frontend et du gateway.
+### Accès à Claude : API ou abonnement (Claude Code)
+
+Claude peut être appelé par l'API Anthropic (clé `CLAUDE_API_KEY`, payante à l'usage) ou par l'abonnement
+Claude via Claude Code (jeton `CLAUDE_CODE_OAUTH_TOKEN`, sans clé API). Un administrateur choisit dans
+**Administration > Accès à Claude** (interrupteur, et bouton « Tester la connexion ») ; le choix s'applique en
+quelques secondes. Jeton d'abonnement : `claude setup-token` sur un poste où Claude Code est connecté au compte,
+puis le coller dans `.env` et recréer `chatbot-backend`. Détails : `docs/sources-markdown/05-intelligence-artificielle.md`
+(section 2.1 bis). En développement sous Windows, le jeton de sa propre session peut être recopié automatiquement
+à chaque expiration : `dev_tools/claude_token_sync/README.md`.
+
 Après une mise à jour de `CLAUDE_API_KEY` dans `.env` :
 
 ```bash

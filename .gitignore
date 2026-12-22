@@ -35,3 +35,9 @@ main-app/gateway/scripts/
 tests/
 main-app/tests/
 .pytest_cache/
+
+# Jeton Claude Code recopié par dev_tools/claude_token_sync (développement seulement).
+.claude_token_sync/
+
+# Paquets Python téléchargés pour construire l'image hors ligne (voir docker_wheels/README.md).
+docker_wheels/*.whl

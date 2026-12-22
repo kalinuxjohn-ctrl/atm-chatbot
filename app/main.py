@@ -36,6 +36,7 @@ from app.api.routes.admin_catalog import usual_problem_router as admin_usual_pro
 from app.api.routes.usual_problem import router as usual_problem_router
 from app.api.routes.intervention_add import router as intervention_add_router
 from app.api.routes.admin_intervention_add import router as admin_intervention_add_router
+from app.api.routes.admin_claude_access import router as admin_claude_access_router
 from app.core.errors import (
     AccessDeniedError,
     ExternalServiceUnavailableError,
@@ -81,6 +82,7 @@ app.include_router(admin_action_catalog_router)
 app.include_router(admin_device_model_router)
 app.include_router(intervention_add_router)
 app.include_router(admin_intervention_add_router)
+app.include_router(admin_claude_access_router)
 
 
 # Les services lèvent des exceptions métier (app/core/errors.py) ; elles

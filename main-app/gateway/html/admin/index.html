@@ -249,6 +249,40 @@
             </section>
           </section>
 
+          <section class="administration-section" id="acces-claude" data-section="acces-claude" aria-labelledby="acces-claude-title" hidden>
+            <header class="administration-section-header">
+              <div>
+                <h2 id="acces-claude-title">Accès à Claude</h2>
+                <p>Choisissez comment l’ATM-Chatbot interroge Claude : par l’API Anthropic (clé payante, facturée à l’usage) ou par l’abonnement Claude (Claude Code, sans clé API). Le changement s’applique en quelques secondes à toutes les conversations.</p>
+              </div>
+            </header>
+            <section class="card claude-access-panel" aria-label="Mode d’accès à Claude">
+              <div class="claude-access-switch-row">
+                <span class="claude-access-option" data-claude-access-option="api">API Anthropic</span>
+                <button type="button" class="claude-access-switch" role="switch" aria-checked="false" aria-label="Utiliser l’abonnement Claude (Claude Code) au lieu de l’API" data-claude-access-switch disabled>
+                  <span class="claude-access-switch-thumb" aria-hidden="true"></span>
+                </button>
+                <span class="claude-access-option" data-claude-access-option="claude_code">Abonnement Claude (Claude Code)</span>
+              </div>
+              <dl class="claude-access-details">
+                <div class="claude-access-detail" data-claude-access-detail="api">
+                  <dt>API Anthropic</dt>
+                  <dd data-claude-access-configuration="api">…</dd>
+                </div>
+                <div class="claude-access-detail" data-claude-access-detail="claude_code">
+                  <dt>Abonnement Claude</dt>
+                  <dd data-claude-access-configuration="claude_code">…</dd>
+                </div>
+              </dl>
+              <p class="muted claude-access-history" data-claude-access-history></p>
+              <p class="form-error" data-claude-access-error role="alert" hidden></p>
+              <div class="form-actions claude-access-actions">
+                <button class="button" type="button" data-claude-access-test>Tester la connexion</button>
+              </div>
+              <p class="section-status" data-claude-access-status role="status"></p>
+            </section>
+          </section>
+
           <section class="administration-section" id="codes-erreur" data-section="codes-erreur" aria-labelledby="codes-erreur-title" hidden>
             <header class="administration-section-header">
               <div>

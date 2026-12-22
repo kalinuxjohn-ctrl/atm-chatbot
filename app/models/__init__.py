@@ -14,6 +14,7 @@ from app.models.conversation import Conversation, ConversationMessage, Conversat
 from app.models.solution_proposal import SolutionProposal
 from app.models.intervention_add import InterventionAdd
 from app.models.usual_problem import UsualProblem
+from app.models.claude_access_setting import ClaudeAccessSetting
 
 __all__ = [
     "Technician",
@@ -37,4 +38,5 @@ __all__ = [
     "SolutionProposal",
     "InterventionAdd",
     "UsualProblem",
+    "ClaudeAccessSetting",
 ]

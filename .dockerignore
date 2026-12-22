@@ -10,6 +10,8 @@
 !Dockerfile
 !Dockerfile.init
 !Dockerfile.base
+!docker_wheels/
+!docker_wheels/*.whl
 **/__pycache__
 **/*.pyc
 **/.pytest_cache

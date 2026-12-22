@@ -19,6 +19,7 @@ import { connectActionCatalogSection } from "./actionCatalogSection.js";
 import { createInterventionAddsSection } from "./interventionAddsSection.js";
 import { createErrorCodesSection, createUsualProblemsSection } from "./savedRepliesSection.js";
 import { connectDeviceModelsSection } from "./deviceModelsSection.js";
+import { connectClaudeAccessSection } from "./claudeAccessSection.js";
 import { createSolutionProposalsSection } from "./solutionProposalsSection.js";
 import { markRequiredFields } from "./administrationWidgets.js";
 
@@ -63,6 +64,7 @@ if (currentUser && currentUser.role !== "admin") {
     interventions,
     actions,
     "modeles-equipement": deviceModels,
+    "acces-claude": connectClaudeAccessSection(document.querySelector('[data-section="acces-claude"]')),
     "codes-erreur": createErrorCodesSection({ showRecordCount: (count) => showSectionCounter("codes-erreur", count) }),
     "pannes-frequentes": createUsualProblemsSection({ showRecordCount: (count) => showSectionCounter("pannes-frequentes", count) }),
   };

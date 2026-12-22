@@ -106,6 +106,13 @@ export const actionCatalogApi = {
   create: (action) => requestAtmChatbotAdmin("/action_catalog", { method: "POST", body: action }),
 };
 
+/** Mode d'accès à Claude : « api » (clé payante) ou « claude_code » (abonnement). */
+export const claudeAccessApi = {
+  read: () => requestAtmChatbotAdmin("/claude-access"),
+  change: (accessMode) => requestAtmChatbotAdmin("/claude-access", { method: "PUT", body: { access_mode: accessMode } }),
+  test: () => requestAtmChatbotAdmin("/claude-access/test", { method: "POST" }),
+};
+
 export const deviceModelCatalogApi = {
   list: () => requestAtmChatbotAdmin("/device_models"),
   create: (model) => requestAtmChatbotAdmin("/device_models", { method: "POST", body: model }),

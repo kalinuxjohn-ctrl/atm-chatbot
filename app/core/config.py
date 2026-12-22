@@ -35,6 +35,22 @@ class Settings(BaseSettings):
     claude_fast_chat: bool = True
     claude_streaming: bool = True
 
+    # --- Accès à Claude : API (clé payante) ou abonnement Claude Code (claude_code_provider.py) ---
+    # Mode utilisé tant qu'aucun administrateur ne l'a choisi dans Administration > Accès à Claude.
+    # Ensuite, c'est le choix enregistré en base (table reglage_acces_claude) qui s'applique.
+    claude_access_mode: Literal["api", "claude_code"] = "api"
+    # Jeton longue durée de l'abonnement Claude, créé par « claude setup-token ». Aucune clé API.
+    claude_code_oauth_token: str = ""
+    # Modèle utilisé par Claude Code ; vide = le même que l'API (CLAUDE_MODEL).
+    claude_code_model: str = Field(default="", pattern=r"^$|^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    # Durée maximale d'une réponse par Claude Code (démarrage de la commande compris).
+    claude_code_timeout_seconds: int = 120
+    # Proxy HTTPS de Claude Code seulement (poste Windows + WSL, réseau qui se bloque). Vide = connexion directe.
+    claude_code_https_proxy: str = ""
+    # DÉVELOPPEMENT SEULEMENT : dossier où un script Windows recopie le jeton de la session Claude Code du
+    # développeur à chaque expiration (dev_tools/claude_token_sync). Vide en production.
+    claude_code_dev_token_sync_directory: str = ""
+
     # --- Conversation avec le LLM (message_understanding_service) ---
     # Seuil de condensation des échanges anciens (aussi déclenchée à 12000
     # caractères anciens). Six derniers échanges intacts ; originaux conservés.

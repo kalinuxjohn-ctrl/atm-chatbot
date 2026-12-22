@@ -143,6 +143,15 @@ services:
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
       CLAUDE_FAST_CHAT: ${CLAUDE_FAST_CHAT:-true}
       CLAUDE_STREAMING: ${CLAUDE_STREAMING:-true}
+      # Accès à Claude par l'abonnement (Claude Code), choisi dans Administration > Accès à Claude.
+      # CLAUDE_ACCESS_MODE ne sert que tant qu'aucun administrateur n'a fait de choix.
+      CLAUDE_ACCESS_MODE: ${CLAUDE_ACCESS_MODE:-api}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      CLAUDE_CODE_MODEL: ${CLAUDE_CODE_MODEL:-}
+      CLAUDE_CODE_TIMEOUT_SECONDS: ${CLAUDE_CODE_TIMEOUT_SECONDS:-120}
+      # Poste Windows + WSL seulement (TEMPORAIRE) : faire sortir Claude Code par Windows, où le réseau ne se
+      # bloque pas (proxy de sortie, port 8094). Vide = connexion directe : c'est le cas en production.
+      CLAUDE_CODE_HTTPS_PROXY: ${CLAUDE_CODE_HTTPS_PROXY:-}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY}

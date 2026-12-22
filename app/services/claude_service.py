@@ -1,6 +1,8 @@
 """
-Adaptateur pour le LLM. Un seul fournisseur aujourd'hui : Claude (API Anthropic,
-payante).
+Adaptateur pour le LLM : Claude, par deux accès au choix de l'administrateur
+(Administration > Accès à Claude, claude_access_mode_service.py) :
+- « api »         : API Anthropic payante (ClaudeProvider ci-dessous, clé CLAUDE_API_KEY) ;
+- « claude_code » : abonnement Claude via Claude Code (claude_code_provider.py, jeton CLAUDE_CODE_OAUTH_TOKEN).
 
 Structuré en interface (LLMProvider) + implémentation, pas en fonctions
 qui appellent l'API directement -- changer de fournisseur = ajouter une classe
@@ -493,8 +495,8 @@ class ClaudeProvider(LLMProvider):
         )
 
 
-_PROVIDERS = {
-    "claude": lambda: ClaudeProvider(
+def _build_claude_api_provider() -> ClaudeProvider:
+    return ClaudeProvider(
         api_key=settings.claude_api_key,
         model=settings.claude_model,
         fast_chat=settings.claude_fast_chat,
@@ -506,7 +508,35 @@ _PROVIDERS = {
         timeout=getattr(settings, "claude_timeout", 120),
         stream_deadline=getattr(settings, "claude_stream_deadline", 45),
         stream_stall_timeout=getattr(settings, "claude_stream_stall_timeout", 20),
-    ),
+    )
+
+
+def _build_claude_code_provider() -> LLMProvider:
+    # Imports locaux : le mode « api » ne charge ni le SDK ni le jeton de l'abonnement.
+    from app.services.claude_access_mode_service import claude_code_model
+    from app.services.claude_code_provider import ClaudeCodeProvider
+    from app.services.claude_code_token_source import build_claude_code_token_source
+
+    return ClaudeCodeProvider(
+        token_source=build_claude_code_token_source(),
+        model=claude_code_model(),
+        timeout_seconds=settings.claude_code_timeout_seconds,
+        fast_chat=settings.claude_fast_chat,
+        https_proxy=settings.claude_code_https_proxy.strip(),
+    )
+
+
+def _build_claude_provider_for_current_access_mode() -> LLMProvider:
+    """API ou Claude Code selon le mode choisi par l'administrateur. Jamais de repli de l'un vers l'autre."""
+    from app.services.claude_access_mode_service import read_current_access_mode
+
+    if read_current_access_mode() == "claude_code":
+        return _build_claude_code_provider()
+    return _build_claude_api_provider()
+
+
+_PROVIDERS = {
+    "claude": _build_claude_provider_for_current_access_mode,
 }
 
 

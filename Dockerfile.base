@@ -13,6 +13,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
+COPY docker_wheels ./docker_wheels
 
+# Si docker_wheels/ contient les paquets (téléchargés depuis Windows par scripts/download_docker_wheels.ps1),
+# installation SANS Internet : sous WSL, le réseau de Docker coupe les téléchargements vers PyPI.
+# Sinon (production sous Linux), téléchargement depuis PyPI comme avant. Le dossier est retiré de l'image.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --default-timeout=1000 --retries 10 -r requirements.txt
+    if ls docker_wheels/*.whl > /dev/null 2>&1; then \
+        pip install --no-index --find-links docker_wheels -r requirements.txt; \
+    else \
+        pip install --default-timeout=1000 --retries 10 -r requirements.txt; \
+    fi \
+    && rm -rf docker_wheels

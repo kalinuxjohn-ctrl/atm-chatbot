@@ -6,3 +6,6 @@ pydantic-settings
 python-dotenv
 # requests est utilisé pour les appels aux API externes.
 requests
+# Accès à Claude par l'abonnement (Claude Code), au choix de l'administrateur : embarque la commande `claude`.
+# Version figée : une version trop ancienne refuse les modèles récents (claude_code_version_too_old).
+claude-agent-sdk==0.2.200

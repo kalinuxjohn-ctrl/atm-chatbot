@@ -15,16 +15,35 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 
 
+DEVELOPMENT_CLAUDE_TOKEN_SYNC_OVERLAY = "compose.dev-claude-token-sync.yaml"
+
+
 def compose_command(production=False):
     # Production : docker-compose.prod.yml remplace l'overlay local, qui force le mode développement.
     overlay = "docker-compose.prod.yml" if production else "docker-compose.local.yml"
-    return [
+    command = [
         "docker", "compose", "--project-name", "atm-chatbot",
         "--env-file", str(ROOT / ".env"),
         "-f", str(ROOT / "compose.backend.yaml"),
         "-f", str(ROOT / "docker-compose.main-app.yml"),
         "-f", str(ROOT / overlay),
     ]
+    # DÉVELOPPEMENT (amovible) : recopie du jeton Claude Code, si activée par la ligne COMPOSE_FILE du .env
+    # (dev_tools/claude_token_sync/README.md). Les « -f » ci-dessus feraient sinon ignorer cette ligne.
+    if not production and _is_claude_token_sync_enabled():
+        command += ["-f", str(ROOT / DEVELOPMENT_CLAUDE_TOKEN_SYNC_OVERLAY)]
+    return command
+
+
+def _is_claude_token_sync_enabled():
+    try:
+        environment_text = (ROOT / ".env").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return any(
+        line.startswith("COMPOSE_FILE=") and DEVELOPMENT_CLAUDE_TOKEN_SYNC_OVERLAY in line
+        for line in environment_text.splitlines()
+    )
 
 
 COMPOSE = compose_command()
