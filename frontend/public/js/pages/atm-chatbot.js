@@ -19,6 +19,8 @@ import { hydrateIcons } from "../components/icons.js";
 import { createSettingsPanel } from "../components/settingsPanel.js";
 import { createSuggestionMenus } from "../components/suggestions.js";
 import { createSolutionProposalDialog } from "../components/solutionProposalDialog.js";
+import { createSlashCommands, parseSlashCommand } from "../components/slashCommands.js";
+import { submitProposal } from "../services/api/solutionProposalApi.js";
 import { createVoiceMode } from "../components/voiceMode.js";
 import { getFriendlyErrorMessage } from "../core/httpClient.js";
 import { createConversationService } from "../services/conversationService.js";
@@ -85,6 +87,25 @@ async function initAtmChatbot({ technicianId, displayName }) {
     getAvatarKind: () => getPreferences().avatar,
     onListen: (text) => void readAloud(text),
     onProposeSolution: () => openSolutionProposal(),
+    // « Aucune solution ne marche » raconté dans le chat : la proposition préparée par
+    // l'ATM-Chatbot part seulement quand le technicien clique « Envoyer pour validation ».
+    onSubmitProposalDraft: async (draft) => {
+      if (requestInProgress || !Number.isInteger(conversation.conversationId)) return false;
+      try {
+        const { reply } = await submitProposal({
+          conversationId: conversation.conversationId,
+          technicianId: conversation.technicianId,
+          ...draft,
+        });
+        conversation.dismissContributionOffers();
+        conversation.addAssistantMessage(reply);
+        return true;
+      } catch (error) {
+        console.error("Envoi de la proposition impossible :", error);
+        return false;
+      }
+    },
+    onEditProposalDraft: (draft) => openSolutionProposal(draft),
   });
 
   // « Proposer une solution » : le problème est relu par le backend, la page
@@ -97,13 +118,14 @@ async function initAtmChatbot({ technicianId, displayName }) {
     },
   });
 
-  function openSolutionProposal() {
+  function openSolutionProposal(prefill = null) {
     if (requestInProgress) return;
     dictation.cancel();
     stopReading();
     void solutionProposalDialog.open({
       conversationId: conversation.conversationId,
       technicianId: conversation.technicianId,
+      prefill,
     });
   }
 
@@ -387,11 +409,46 @@ async function initAtmChatbot({ technicianId, displayName }) {
     elements.input.focus();
   });
 
+  /* ---------- Commandes « / » (exécutées dans la page, jamais envoyées au LLM) ---------- */
+  const SLASH_COMMANDS = [
+    { name: "rapport", aliases: ["raport"], icon: "intervention", description: "Rapport d’intervention de cette conversation" },
+  ];
+
+  function runSlashCommand(name) {
+    const typed = `/${name}`;
+    elements.input.value = "";
+    resizeInput();
+    updateComposerState();
+    if (name !== "rapport") return;
+    // Les rapports sont une page de l'Espace techniciens : sans lui (chatbot seul), pas de rapport.
+    if (!document.documentElement.hasAttribute("data-embedded")) {
+      chatView.appendLocalReply(typed, "La commande **/rapport** est disponible depuis l’Espace techniciens (menu ATM-Chatbot).");
+      return;
+    }
+    if (!conversation.conversationId) {
+      chatView.appendLocalReply(typed, "Décris-moi d’abord ton intervention (panne, ce que tu as fait, le résultat), puis tape **/rapport** : je préparerai le rapport à partir de notre échange.");
+      return;
+    }
+    chatView.appendReport({ conversationId: conversation.conversationId, text: typed });
+  }
+
+  createSlashCommands({
+    input: elements.input,
+    container: elements.form,
+    commands: SLASH_COMMANDS,
+    onRun: runSlashCommand,
+  });
+
   elements.form.addEventListener("submit", (event) => {
     event.preventDefault();
     const text = elements.input.value.trim();
     const photo = photoAttachment.photo;
     if ((!text && !photo) || requestInProgress) return;
+    const slashCommand = photo ? null : parseSlashCommand(text, SLASH_COMMANDS);
+    if (slashCommand) {
+      runSlashCommand(slashCommand);
+      return;
+    }
     dictation.cancel();
     playSendBurst(elements.form);
     // Le message s'envolera depuis la zone de saisie jusqu'à sa place dans le fil.

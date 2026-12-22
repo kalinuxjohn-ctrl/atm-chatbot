@@ -83,6 +83,9 @@ export function createChatView({
   createWelcomeExtras = () => null,
   onProposeSolution = () => {},
   onAddIntervention = null,
+  // « Aucune solution ne marche » raconté dans le chat : envoi / correction de la proposition.
+  onSubmitProposalDraft = null,
+  onEditProposalDraft = null,
   compactWelcome = false,
 }) {
   let welcomeExtrasSlot = null;
@@ -210,7 +213,7 @@ export function createChatView({
         const hint = createElement(
           "p",
           "proposal-offer-hint",
-          "Vous avez trouvé ce qui marche ? Partagez-le : après validation, il aidera les prochains techniciens.",
+          "Vous avez trouvé ce qui marche ? Racontez-le-moi simplement ici, ou remplissez le formulaire : après validation, il aidera les prochains techniciens.",
         );
         const proposeButton = createElement("button", "proposal-offer-button is-primary");
         proposeButton.type = "button";
@@ -230,7 +233,53 @@ export function createChatView({
     activeProposalOffer = null;
   }
 
-  function appendAssistant({ text, channel, time, canProposeSolution = false, canAddIntervention = false, interventionProblem = null }, { animate = true, existingShell = null } = {}) {
+  const OUTCOME_LABELS = { resolved: "Problème réglé", partial: "Réglé en partie" };
+
+  /**
+   * Proposition racontée dans le chat, prête à partir chez un administrateur :
+   * le technicien la relit, puis l'envoie ou la corrige dans le formulaire.
+   */
+  function createProposalDraftCard(draft) {
+    const card = createElement("section", "proposal-offer proposal-draft-card");
+    card.setAttribute("aria-label", "Votre solution à proposer");
+    card.append(createElement("strong", "", "Votre solution à proposer"));
+    const details = createElement("dl", "proposal-draft-details");
+    [
+      ["Ce que vous avez fait", draft.proposedAction],
+      ["Ce qui s’est passé", draft.resultDescription],
+      ["Résultat", OUTCOME_LABELS[draft.outcomeStatus] ?? OUTCOME_LABELS.resolved],
+    ].forEach(([label, value]) => details.append(createElement("dt", "", label), createElement("dd", "", value)));
+    card.append(details, createElement("p", "proposal-offer-hint", "Un administrateur la vérifiera avant son ajout aux solutions de l’ATM-Chatbot."));
+
+    const actions = createElement("div", "proposal-draft-actions");
+    const sendButton = createElement("button", "proposal-offer-button is-primary");
+    sendButton.type = "button";
+    sendButton.append(createIcon("send"), createElement("span", "", "Envoyer pour validation"));
+    const editButton = createElement("button", "proposal-offer-button");
+    editButton.type = "button";
+    editButton.append(createIcon("intervention"), createElement("span", "", "Modifier"));
+    const status = createElement("p", "proposal-draft-status");
+    status.setAttribute("role", "status");
+    sendButton.addEventListener("click", async () => {
+      sendButton.disabled = true;
+      editButton.disabled = true;
+      status.textContent = "Envoi en cours…";
+      if (await onSubmitProposalDraft?.(draft)) {
+        card.remove();
+        if (activeProposalOffer === card) activeProposalOffer = null;
+        return;
+      }
+      status.textContent = "L’envoi n’a pas abouti. Réessayez ou utilisez « Modifier ».";
+      sendButton.disabled = false;
+      editButton.disabled = false;
+    });
+    editButton.addEventListener("click", () => onEditProposalDraft?.(draft));
+    actions.append(sendButton, editButton);
+    card.append(actions, status);
+    return card;
+  }
+
+  function appendAssistant({ text, channel, time, canProposeSolution = false, canAddIntervention = false, interventionProblem = null, proposalDraft = null }, { animate = true, existingShell = null } = {}) {
     const followsBottom = conversationElement.scrollHeight - conversationElement.clientHeight - conversationElement.scrollTop <= 80;
     const { message, body } = existingShell || createAssistantShell(time);
     if (existingShell) {
@@ -258,6 +307,10 @@ export function createChatView({
       button.append(createIcon("intervention"), createElement("span", "", "Proposer une intervention"));
       button.addEventListener("click", () => onAddIntervention(interventionProblem));
       activeProposalOffer.append(title, hint, button);
+      body.append(activeProposalOffer);
+    } else if (proposalDraft && onSubmitProposalDraft) {
+      dismissProposalOffer();
+      activeProposalOffer = createProposalDraftCard(proposalDraft);
       body.append(activeProposalOffer);
     } else if (canProposeSolution) {
       dismissProposalOffer();
@@ -393,6 +446,57 @@ export function createChatView({
     appendMessage(message, options = {}) {
       if (message.role === "user") appendUser(message, { animate: options.animate === false ? false : options.userAnimation || "up" });
       else appendAssistant(message, options);
+    },
+
+    /**
+     * Commande /rapport : la fiche de la page Rapports (même site), pré-remplie avec ce que
+     * l'ATM-Chatbot a retenu de la conversation, modifiable, enregistrable et imprimable ici.
+     * Le rapport n'est PAS rédigé par le LLM : la page lit le brouillon tenu par le backend.
+     */
+    appendReport({ conversationId, text }) {
+      appendUser({ text, time: formatTime() }, { animate: "up" });
+      const { message, body } = createAssistantShell(formatTime());
+      message.classList.add("report-message");
+      body.append(createTextBubble(
+        "Voici le rapport d’intervention de cette conversation, pré-rempli avec ce que tu m’as dit. "
+        + "Vérifie-le, complète-le puis enregistre-le ou imprime-le.",
+      ));
+      const address = `/atm-chatbot/rapports/?conversation=${encodeURIComponent(conversationId)}`;
+      const frame = createElement("iframe", "report-frame");
+      frame.src = `${address}&embedded=1`;
+      frame.title = "Rapport d’intervention";
+      frame.loading = "eager";
+      const onHeight = (event) => {
+        if (!frame.isConnected) {
+          window.removeEventListener("message", onHeight);
+          return;
+        }
+        if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
+        if (event.data?.type !== "atm-chatbot:report-height") return;
+        const height = Number(event.data.height);
+        if (Number.isFinite(height) && height > 0) frame.style.height = `${Math.min(Math.max(height, 240), 4000)}px`;
+      };
+      window.addEventListener("message", onHeight);
+      const openLink = createElement("a", "report-open-link");
+      openLink.href = address;
+      openLink.target = "_top";
+      openLink.append(createIcon("expand"), createElement("span", "", "Ouvrir dans Rapports"));
+      body.append(frame, openLink);
+      whenUserMessageLanded(() => {
+        conversationElement.append(message);
+        scrollToBottom();
+      });
+    },
+
+    /** Réponse locale de la page (ex. commande indisponible), sans appel au backend. */
+    appendLocalReply(userText, replyText) {
+      appendUser({ text: userText, time: formatTime() }, { animate: "up" });
+      const { message, body } = createAssistantShell(formatTime());
+      body.append(createTextBubble(replyText, true));
+      whenUserMessageLanded(() => {
+        conversationElement.append(message);
+        scrollToBottom();
+      });
     },
 
     /** Indicateur "l’ATM-Chatbot réfléchit" ; renvoie la fonction qui le retire. */

@@ -64,6 +64,11 @@ const CHATBOT_API = "/atm-chatbot/app/api/chat";
 
 let technicianName = "";
 let technicianId = null;
+let technicianPhone = ""; // saisi à la création du compte : case « N°TEL »
+// ?conversation=12 : ouvrir directement le rapport de cette conversation (commande /rapport du chat).
+const requestedConversationId = /^\d+$/.test(new URLSearchParams(window.location.search).get("conversation") ?? "")
+  ? new URLSearchParams(window.location.search).get("conversation")
+  : null;
 let conversations = []; // { id, label, date }
 let currentReport = null;
 let statusTimer = 0;
@@ -112,9 +117,30 @@ async function loadConversations() {
   conversationSelect.disabled = conversations.length === 0;
 }
 
+function localTime(date) {
+  return date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
+/**
+ * Brouillon tenu par l'ATM-Chatbot, complété de ce que la page sait sans lui :
+ * date du jour, heure de début = premier message du technicien, heure de fin = maintenant
+ * (moment où le rapport est demandé), date et heure de constat = premier message.
+ * Ce que le technicien a dit dans la conversation prime.
+ */
 async function loadDraft(conversationId) {
   const draft = await fetchJson(`/conversations/${conversationId}/report-draft?technician_id=${technicianId}`);
-  return draft.fields ?? {};
+  const now = new Date();
+  const started = draft.started_at ? new Date(draft.started_at) : null;
+  const known = {
+    intervention_date: localDate(now.toISOString()),
+    end_time: localTime(now),
+    ...(started ? {
+      start_time: localTime(started),
+      constat_date: localDate(started.toISOString()),
+      constat_time: localTime(started),
+    } : {}),
+  };
+  return { ...known, ...(draft.fields ?? {}) };
 }
 
 /* ---------- Stockage (maquette : navigateur) ---------- */
@@ -282,12 +308,21 @@ function fillSheet(fields, prefilledNames = []) {
     }
   }
   legend.hidden = prefilledNames.length === 0;
+  markEmptyDates();
+}
+
+// Date/heure vide : « jj/mm/aaaa » reste en écriture normale (les vraies valeurs sont en gras).
+function markEmptyDates() {
+  for (const input of sheet.querySelectorAll('input[type="date"], input[type="time"]')) {
+    input.classList.toggle("is-empty", !input.value);
+  }
 }
 
 // Une case corrigée par le technicien n'est plus « pré-remplie ».
 sheet.addEventListener("input", (event) => {
   const name = event.target.name;
   if (!name) return;
+  if (event.target.matches('input[type="date"], input[type="time"]')) markEmptyDates();
   for (const element of sheet.querySelectorAll(`[name="${name}"]`)) element.classList.remove("is-prefilled");
 });
 
@@ -341,6 +376,7 @@ async function createReport() {
   const base = {
     technician_name: technicianName,
     city_site: "Yaoundé",
+    ...(technicianPhone ? { phone: technicianPhone } : {}),
     intervention_date: conversation?.date ?? localDate(new Date().toISOString()),
   };
   openEditor({
@@ -443,11 +479,7 @@ document.querySelector("[data-report-save]").addEventListener("click", saveRepor
 document.querySelector("[data-report-print]").addEventListener("click", () => window.print());
 
 // Date/heure vides : le navigateur affiche « jj/mm/aaaa » ; on le cache sur le papier.
-window.addEventListener("beforeprint", () => {
-  for (const input of sheet.querySelectorAll('input[type="date"], input[type="time"]')) {
-    input.classList.toggle("is-empty", !input.value);
-  }
-});
+window.addEventListener("beforeprint", markEmptyDates);
 
 let resizeTimer = 0;
 window.addEventListener("resize", () => {
@@ -458,7 +490,42 @@ window.addEventListener("resize", () => {
 currentUserPromise.then((user) => {
   technicianName = user?.fullName || user?.username || "";
   technicianId = user?.technicianId ?? null;
-}).catch(() => {}).finally(loadConversations);
+  technicianPhone = user?.phone || "";
+}).catch(() => {}).finally(async () => {
+  await loadConversations();
+  if (requestedConversationId) await openConversationReport(requestedConversationId);
+});
 
 replaceIconPlaceholders();
 renderList();
+
+/* ---------- Rapport d'une conversation précise (?conversation=…), ex. /rapport dans le chat ---------- */
+/**
+ * Ouvre le rapport déjà enregistré pour cette conversation (pour retrouver ses corrections),
+ * sinon en crée un nouveau, pré-rempli à partir du brouillon de l'ATM-Chatbot.
+ */
+async function openConversationReport(conversationId) {
+  const saved = loadReports().find((report) => String(report.conversationId) === String(conversationId));
+  if (saved) {
+    openEditor(saved);
+    return;
+  }
+  if (!conversations.some((item) => String(item.id) === String(conversationId))) {
+    conversations.push({ id: Number(conversationId), label: `Conversation n° ${conversationId}`, date: localDate(new Date().toISOString()) });
+    conversationSelect.append(new Option(`Conversation n° ${conversationId}`, conversationId));
+    conversationSelect.disabled = false;
+  }
+  document.querySelector('input[name="report-start"][value="conversation"]').checked = true;
+  conversationSelect.value = String(conversationId);
+  await createReport();
+}
+
+// Dans une iframe (chat) : la page indique sa hauteur pour être affichée sans barre de défilement.
+if (document.documentElement.classList.contains("is-embedded-page")) {
+  const reportHeight = () => window.parent.postMessage(
+    { type: "atm-chatbot:report-height", height: Math.ceil(document.documentElement.scrollHeight) },
+    window.location.origin,
+  );
+  new ResizeObserver(reportHeight).observe(document.body);
+  window.addEventListener("load", reportHeight);
+}

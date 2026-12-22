@@ -796,3 +796,18 @@
   backdrop-filter: none;
 }
 :root[data-theme="ardoise"] .report-home-header h1 { font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem); font-weight: 800; }
+
+/* Valeurs réellement saisies (ou pré-remplies) en gras ; les exemples (placeholder) et les
+   dates/heures vides (« jj/mm/aaaa », « --:-- ») restent en écriture normale et plus pâle. */
+.report-sheet :is(input, textarea) { font-weight: 700; }
+.report-sheet ::placeholder { font-weight: 400; color: #8a94a6; opacity: 1; }
+@media screen {
+  .report-sheet input.is-empty { font-weight: 400; color: #8a94a6; }
+}
+
+/* Rapport affiché dans le chat (/rapport) : seulement la fiche et ses boutons, sans accueil ni retour. */
+html.is-embedded-page .report-home,
+html.is-embedded-page [data-report-back] { display: none !important; }
+html.is-embedded-page .report-layout { max-width: none; margin: 0; padding: 8px 8px 12px; }
+html.is-embedded-page { overflow: hidden; }
+html.is-embedded-page body { background: transparent; }

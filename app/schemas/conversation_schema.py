@@ -46,6 +46,19 @@ class ChatResponse(BaseModel):
     solution_proposal_available: bool = False
     intervention_add_available: bool = False
     intervention_add_problem: Optional[str] = None
+    # « Aucune solution ne marche » raconté dans le chat : proposition prête (action et
+    # résultat connus), complétée par CE message. Le frontend la montre ; le technicien
+    # l'envoie lui-même (POST .../solution-proposals). None sinon.
+    solution_proposal_draft: Optional["SolutionProposalDraftOut"] = None
+
+
+class SolutionProposalDraftOut(BaseModel):
+    proposed_action: str
+    result_description: str
+    outcome_status: Literal["resolved", "partial"]
+
+
+ChatResponse.model_rebuild()
 
 
 class SavedErrorCodeRequest(BaseModel):
@@ -86,4 +99,5 @@ class ReportDraftOut(BaseModel):
 
     conversation_id: int
     device_type: Optional[str] = None
+    started_at: Optional[datetime] = None  # premier message du technicien
     fields: dict[str, str | bool]

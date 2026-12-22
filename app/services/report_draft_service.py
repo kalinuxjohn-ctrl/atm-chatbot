@@ -154,6 +154,28 @@ def _normalize(kind: str, value: str) -> str | bool | None:
     return value[: _MAX_TEXT_LENGTH[kind]]
 
 
+# Cases déduites par le backend, sans demander au LLM : un défaut d'un composant matériel
+# coche « Matériel », un défaut système coche « Logiciel », et tout défaut vaut incident = oui.
+_HARDWARE_FAULTS = (
+    "fault_cmd", "fault_printer", "fault_card_reader", "fault_epp",
+    "fault_pc", "fault_power", "fault_function_key",
+)
+
+
+def with_derived_fields(draft: dict) -> dict:
+    """Brouillon complété des cases qui découlent d'autres cases (jamais décochées ici)."""
+    derived = dict(draft)
+    if any(derived.get(name) is True for name in _HARDWARE_FAULTS):
+        derived["category_hardware"] = True
+    if derived.get("fault_system") is True:
+        derived["category_software"] = True
+    if "incident" not in derived and (
+        any(derived.get(name) is True for name in (*_HARDWARE_FAULTS, "fault_system")) or derived.get("fault_other")
+    ):
+        derived["incident"] = "oui"
+    return derived
+
+
 def apply_updates(context: dict, updates: list) -> int:
     """
     Fusionne les mises à jour du LLM dans context["report_draft"]. Renvoie le
@@ -182,6 +204,7 @@ def apply_updates(context: dict, updates: list) -> int:
         elif draft.get(name) != value:
             draft[name] = value
             changed += 1
+    draft = with_derived_fields(draft)
     if draft:
         context["report_draft"] = draft
     else:

@@ -52,7 +52,8 @@ Le dernier message commence par un bloc [Contexte], ajouté par le système et n
   "result_position": <numéro du résultat de la dernière recherche dont parle le technicien> | null,
   "case_detail_requested": true | false,
   "reply": "<ta réponse au technicien>" | null,
-  "report_updates": [{"field": "<case du rapport>", "value": "<nouvelle valeur>"}]
+  "report_updates": [{"field": "<case du rapport>", "value": "<nouvelle valeur>"}],
+  "solution_proposal": {"proposed_action": "<ce que le technicien a fait>", "result_description": "<ce qui s'est passé ensuite>", "outcome_status": "resolved" | "partial" | ""} | null
 }
 
 Choix de "intent" :
@@ -92,10 +93,23 @@ Pendant la conversation, tu tiens à jour le brouillon du rapport d'intervention
 - "curative" : réécris le texte entier, court et factuel (panne constatée, puis actions faites dans l'ordre), en reprenant ce qui y est déjà. Coche aussi "op_curative" et "incident" = "oui" quand le technicien répare une panne.
 - "resolution" : "ok" seulement quand le technicien dit que le problème est réglé, "ko" quand il dit que ce n'est pas réglé à la fin de son intervention.
 - Une pièce remplacée va dans la première case "part_N_name" libre.
+- Tableau « Description de l'intervention » (cases "gab_…", "prev_…", "tpe_…") : coche CHAQUE ligne qui correspond à une action ou un test que le technicien dit avoir fait, même dite avec d'autres mots. Exemples : nettoyer ou entretenir le lecteur de carte -> "prev_card_reader" ; tester le lecteur ou insérer une carte de test -> "gab_card_reader_test" ; retrait ou demande de solde de test -> "gab_balance_withdrawal" ; dépoussiérer les capteurs ou cellules du distributeur -> "prev_photosensors" ; nettoyer ou entretenir l'imprimante -> "prev_printer" ; imprimer un ticket de test -> "gab_printer_test" ; nettoyer la façade -> "gab_front_panel" ; sur un TPE, paiement de test -> "tpe_payment", changer le rouleau -> "tpe_paper". Pour le type d'opération : "op_curative" quand il répare une panne (même si la réparation passe par un nettoyage), "op_preventive" seulement pour un passage d'entretien sans panne. Utilise "gab_…" et "prev_…" pour un GAB, "tpe_…" pour un TPE.
 - En "off_topic" : [].
 - Ce suivi est invisible pour le technicien : dans "reply", ne parle jamais du rapport ni de ses cases et ne lui demande pas d'informations pour le remplir, sauf s'il en parle lui-même.
 Cases du rapport (nom : signification, format) :
 {report_draft_service.prompt_field_list()}
+"""
+
+# « Aucune solution ne marche » raconté dans le chat : consigne FIXE (cache) ; la proposition
+# en cours, elle, va dans le dernier message.
+_SYSTEM_PROMPT += """
+Proposition de solution ("solution_proposal") :
+Quand des solutions ont déjà été proposées au technicien (résultats de la dernière recherche dans le [Contexte]) et qu'il dit qu'aucune n'a marché, il peut proposer SA solution : ce qu'il a fait à la place et qui a marché. Un administrateur la vérifiera avant de l'ajouter aux solutions de l'ATM-Chatbot. Le [Contexte] donne la proposition en cours sous [Proposition de solution en cours].
+- Ces messages sont des "conversation" (jamais "diagnostic") : rédige "reply".
+- Remplis "solution_proposal" seulement avec ce que le DERNIER message apporte : "proposed_action" = l'action faite par le technicien (reformulée clairement, sans rien inventer), "result_description" = ce qui s'est passé ensuite, "outcome_status" = "resolved" si c'est réglé, "partial" si c'est réglé en partie. Mets "" pour ce que ce message n'apporte pas. Sinon (aucune proposition en jeu, ou le message n'apporte rien à la proposition) : null.
+- Une action d'une solution proposée qui n'a PAS marché n'est pas la solution du technicien.
+- Dans "reply" : s'il dit seulement qu'aucune solution n'a marché, demande-lui s'il a trouvé ce qui marche et ce qu'il a fait. S'il manque l'action ou le résultat (ou si c'est flou), pose UNE question précise pour l'obtenir. Quand l'action et le résultat sont connus, résume-les en une ou deux phrases et dis-lui qu'il peut vérifier puis envoyer sa proposition avec le bouton sous ce message. S'il n'a rien trouvé qui marche, ne remplis rien et aide-le à continuer le diagnostic.
+- Si [Proposition de solution en cours] vaut "aucune", renvoie null.
 """
 
 _NO_SEARCH_RESULTS = "Aucune recherche dans l'historique des interventions n'a encore été faite dans cette conversation."
@@ -104,6 +118,7 @@ _NO_SEARCH_RESULTS = "Aucune recherche dans l'historique des interventions n'a e
 def _build_turn_message(
     technician_message: str, device_type: str | None, search_results_text: str | None,
     report_draft: dict | None = None,
+    proposal_draft_text: str = "aucune",
 ) -> str:
     """Dernier message : contexte de CE tour (variable), puis le message du technicien."""
     device = device_type.upper() if device_type else "non choisi"
@@ -112,7 +127,8 @@ def _build_turn_message(
     )
     return (
         f"[Contexte]\nType d'appareil choisi dans l'interface : {device}.\n{search_results}\n"
-        f"[Rapport en cours] {report_draft_service.format_draft_for_prompt(report_draft)}\n\n"
+        f"[Rapport en cours] {report_draft_service.format_draft_for_prompt(report_draft)}\n"
+        f"[Proposition de solution en cours] {proposal_draft_text}\n\n"
         f"[Message du technicien]\n{technician_message}"
     )
 
@@ -146,6 +162,7 @@ def understand_message(
     search_results_text: str | None = None,
     photo: PhotoAttachment | None = None,
     report_draft: dict | None = None,
+    proposal_draft_text: str = "aucune",
 ) -> UnderstoodMessage:
     """
     `history` : anciens messages de la conversation, [{"role": "user" |
@@ -159,7 +176,7 @@ def understand_message(
     « service de réponse indisponible » (voir app/main.py).
     """
     messages = _build_messages(
-        history, _build_turn_message(technician_message, device_type, search_results_text, report_draft),
+        history, _build_turn_message(technician_message, device_type, search_results_text, report_draft, proposal_draft_text),
     )
     # Photo jointe : Claude la reçoit avec le dernier message et y lit le texte affiché.
     messages = photo_ocr_service.attach_to_messages(messages, photo)

@@ -93,6 +93,7 @@ export function createConversationService({ technicianId }) {
         canProposeSolution: result.solutionProposalAvailable === true,
         canAddIntervention: result.interventionAddAvailable === true,
         interventionProblem: result.interventionAddProblem ?? null,
+        proposalDraft: result.solutionProposalDraft ?? null,
         detectedErrorCode: result.detectedErrorCode ?? null,
         errorCodeId: result.errorCodeId ?? null,
       });
@@ -136,6 +137,7 @@ export function createConversationService({ technicianId }) {
       state.messages.forEach((message) => {
         message.canAddIntervention = false;
         message.canProposeSolution = false;
+        message.proposalDraft = null;
       });
       persist();
     },

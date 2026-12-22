@@ -86,10 +86,16 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     );
   }
 
-  async function open({ conversationId, technicianId }) {
+  /** prefill : proposition racontée dans le chat, à corriger avant l'envoi (ou null). */
+  async function open({ conversationId, technicianId, prefill = null }) {
     target = { conversationId, technicianId };
     const token = ++requestToken;
     form.reset();
+    if (prefill) {
+      form.elements.proposedAction.value = prefill.proposedAction ?? "";
+      form.elements.resultDescription.value = prefill.resultDescription ?? "";
+      form.elements.outcomeStatus.value = prefill.outcomeStatus === "partial" ? "partial" : "resolved";
+    }
     showError("");
     setState("loading");
     if (!dialog.open) dialog.showModal();

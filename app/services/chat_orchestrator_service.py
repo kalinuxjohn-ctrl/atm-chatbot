@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from typing import Callable
 from sqlalchemy.orm import Session
 
@@ -42,6 +43,7 @@ from app.services import (
     message_understanding_service,
     photo_ocr_service,
     report_draft_service,
+    solution_proposal_draft_service,
     retrieval_service,
     technical_reference_resolver_service,
 )
@@ -121,6 +123,7 @@ def handle_chat_message(
     # Comparé après le routage : record_last_search remplace l'objet, donc une
     # identité différente = une nouvelle recherche a eu lieu pendant CE message.
     search_before = context.get("last_search")
+    proposal_changed = False
     detected_error_code = None
     detected_error_code_id = None
 
@@ -143,10 +146,17 @@ def handle_chat_message(
             search_results_text=_describe_last_search(db, context),
             photo=photo,
             report_draft=context.get("report_draft"),
+            proposal_draft_text=solution_proposal_draft_service.format_for_prompt(context),
         )
         # Brouillon du rapport : seules les cases changées reviennent du LLM.
         if understood.intent != "off_topic":
             report_draft_service.apply_updates(context, understood.report_updates)
+        # « Aucune solution ne marche » raconté librement : proposition tenue à jour, envoyée par le technicien.
+        if understood.intent == "conversation":
+            proposal_changed = solution_proposal_draft_service.apply_update(context, understood.solution_proposal)
+        elif understood.intent == "diagnostic":
+            # Nouvelle panne : une proposition à moitié racontée ne concerne plus ce problème.
+            solution_proposal_draft_service.clear(context)
         # Enregistré après la compréhension : avec une photo, le texte lu
         # dessus est gardé avec le message (la photo, elle, ne l'est pas).
         technician_text = photo_ocr_service.add_reading_to_message(technician_text, photo, understood)
@@ -202,6 +212,8 @@ def handle_chat_message(
         )
     )
     intervention_add_available = new_search and (not new_search_with_results or no_relevant_history)
+    # Proposition prête (action + résultat connus) et complétée par CE message : le chat la montre.
+    proposal_draft = solution_proposal_draft_service.ready_draft(context) if proposal_changed else None
     return {
         "conversation_id": conversation.conversation_id,
         "reply": reply,
@@ -210,6 +222,7 @@ def handle_chat_message(
         "solution_proposal_available": new_search_with_results and not intervention_add_available,
         "intervention_add_available": intervention_add_available,
         "intervention_add_problem": search_after.get("query") if intervention_add_available else None,
+        "solution_proposal_draft": proposal_draft,
     }
 
 
@@ -494,7 +507,15 @@ def _handle_symptom_search(
 
 
 # Verdict du tri, en tête de la réponse de rédaction : <tri>{json}</tri>.
-_SELECTION_OPEN, _SELECTION_CLOSE = "<tri>", "</tri>"
+_SELECTION_OPEN = "<tri>"
+# Balise de fin tolérante : Claude écrit parfois « </tré> » ou « </tri > » au lieu de « </tri> ».
+_SELECTION_CLOSE_PATTERN = re.compile(r"</\s*tr[^<>\s]{0,3}\s*>", re.IGNORECASE)
+
+
+def _find_selection_close(text: str) -> tuple[int, int] | None:
+    """(début, fin) de la balise qui ferme le verdict, ou None si elle n'est pas encore arrivée."""
+    match = _SELECTION_CLOSE_PATTERN.search(text)
+    return (match.start(), match.end()) if match else None
 
 
 class _SelectionHeaderFilter:
@@ -530,13 +551,13 @@ class _SelectionHeaderFilter:
         if not (head.startswith(_SELECTION_OPEN) or _SELECTION_OPEN.startswith(head)):
             self._release(self._buffer)
             return
-        end = self._buffer.find(_SELECTION_CLOSE)
-        if end == -1:
+        close = _find_selection_close(self._buffer)
+        if close is None:
             if len(self._buffer) > self._MAX_HEADER_CHARS:
                 self._release(self._buffer)
             return
         self._trim_leading = True
-        self._release(self._buffer[end + len(_SELECTION_CLOSE):])
+        self._release(self._buffer[close[1]:])
 
     def _release(self, text: str) -> None:
         self._passing = True
@@ -549,12 +570,12 @@ def _split_selection(raw: str) -> tuple[dict | None, str]:
     text = raw.lstrip()
     if not text.startswith(_SELECTION_OPEN):
         return None, raw.strip()
-    end = text.find(_SELECTION_CLOSE)
-    if end == -1:
+    close = _find_selection_close(text)
+    if close is None:
         return None, raw.strip()
-    answer = text[end + len(_SELECTION_CLOSE):].strip()
+    answer = text[close[1]:].strip()
     try:
-        verdict = json.loads(text[len(_SELECTION_OPEN):end])
+        verdict = json.loads(text[len(_SELECTION_OPEN):close[0]])
     except ValueError:
         verdict = None
     return (verdict if isinstance(verdict, dict) else None), answer

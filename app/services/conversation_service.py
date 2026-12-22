@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import ReferenceNotFoundError
 from app.models.conversation import Conversation, ConversationMessage
 from app.models.technician import Technician
+from app.services import report_draft_service
 
 
 def get_or_create_conversation(db: Session, conversation_id: int | None, technician_id: int) -> Conversation:
@@ -161,8 +162,16 @@ def get_report_draft(db: Session, conversation_id: int, technician_id: int) -> d
         raise ReferenceNotFoundError("Conversation introuvable.")
     context = conversation.context.context if conversation.context else {}
     draft = context.get("report_draft") if isinstance(context, dict) else None
+    # Heure du premier message du technicien : début de l'intervention sur la fiche (la page la
+    # convertit en heure locale ; l'heure de fin est celle où le rapport est demandé).
+    started_at = (
+        db.query(func.min(ConversationMessage.created_at))
+        .filter(ConversationMessage.conversation_id == conversation_id, ConversationMessage.role == "user")
+        .scalar()
+    )
     return {
         "conversation_id": conversation.conversation_id,
+        "started_at": started_at,
         "device_type": context.get("device_type") if isinstance(context, dict) else None,
-        "fields": dict(draft) if isinstance(draft, dict) else {},
+        "fields": report_draft_service.with_derived_fields(draft) if isinstance(draft, dict) else {},
     }

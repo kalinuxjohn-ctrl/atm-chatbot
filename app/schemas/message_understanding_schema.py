@@ -37,6 +37,20 @@ class ReportFieldUpdate(BaseModel):
     value: str
 
 
+class SolutionProposalUpdate(BaseModel):
+    """
+    « Aucune solution ne marche » raconté dans le chat : ce que le DERNIER message
+    apporte à la proposition de solution du technicien. "" = pas d'information nouvelle
+    (fusion : solution_proposal_draft_service.apply_update).
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    proposed_action: str  # ce que le technicien a fait et qui a marché
+    result_description: str  # ce qui s'est passé ensuite
+    outcome_status: Literal["resolved", "partial", ""]  # réglé, réglé en partie, inconnu
+
+
 class UnderstoodMessage(BaseModel):
     # extra="ignore" : si le LLM invente un champ en plus (ex. tente de
     # renvoyer un "model_id"), il est silencieusement ignoré plutôt que de
@@ -71,6 +85,9 @@ class UnderstoodMessage(BaseModel):
     # Cases du rapport d'intervention à changer d'après le DERNIER message :
     # seulement ce qui change, [] sinon (fusion : report_draft_service.apply_updates).
     report_updates: list[ReportFieldUpdate] = []
+    # Seulement quand le technicien explique qu'aucune solution proposée n'a marché
+    # et raconte ce qu'il a fait à la place : null sinon.
+    solution_proposal: Optional[SolutionProposalUpdate] = None
 
     @classmethod
     def response_schema(cls) -> dict:

@@ -83,6 +83,16 @@ export async function selectErrorCode({ errorCodeId, technicianId, conversationI
   return readChatResponse(payload);
 }
 
+/** Proposition « aucune solution ne marche » racontée dans le chat, prête à envoyer (ou null). */
+function readProposalDraft(draft) {
+  if (!draft || typeof draft.proposed_action !== "string" || typeof draft.result_description !== "string") return null;
+  return {
+    proposedAction: draft.proposed_action,
+    resultDescription: draft.result_description,
+    outcomeStatus: draft.outcome_status === "partial" ? "partial" : "resolved",
+  };
+}
+
 function readChatResponse(payload) {
   if (!Number.isInteger(payload?.conversation_id) || typeof payload?.reply !== "string") {
     throw new ApiRequestError("Réponse de conversation invalide.", { kind: "invalid-response" });
@@ -95,5 +105,6 @@ function readChatResponse(payload) {
     solutionProposalAvailable: payload.solution_proposal_available === true,
     interventionAddAvailable: payload.intervention_add_available === true,
     interventionAddProblem: payload.intervention_add_problem ?? null,
+    solutionProposalDraft: readProposalDraft(payload.solution_proposal_draft),
   };
 }

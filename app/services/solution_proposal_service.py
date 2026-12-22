@@ -37,7 +37,9 @@ from app.models.intervention import Intervention, InterventionAction
 from app.models.solution_proposal import SolutionProposal
 from app.models.technician import Technician
 from app.schemas.solution_proposal_schema import ProposalApproval, ProposalRejection, SolutionProposalCreate
-from app.services import catalog_service, context_service, conversation_service, stats_service
+from app.services import (
+    catalog_service, context_service, conversation_service, solution_proposal_draft_service, stats_service,
+)
 
 PROPOSAL_RECORDED_REPLY = (
     "Votre proposition a été enregistrée et sera examinée par un administrateur. "
@@ -126,6 +128,7 @@ def create_proposal(db: Session, conversation_id: int, payload: SolutionProposal
     # et le contexte garde sa dernière recherche (« détaille le deuxième » marche encore).
     conversation_service.save_message(db, conversation_id, "assistant", PROPOSAL_RECORDED_REPLY)
     context["last_solution_proposal"] = {"proposal_id": proposal.proposal_id, "status": "pending"}
+    solution_proposal_draft_service.clear(context)  # proposition racontée dans le chat : envoyée
     context_service.save_context(db, conversation_id, context)
     conversation_service.mark_conversation_active(conversation)
     db.commit()
