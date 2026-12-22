@@ -41,7 +41,7 @@ const ADMINISTRATION_SECTIONS = [
   { name: "interventions", label: "Ajouts d’intervention", iconImage: "interventions", pending: true },
   { name: "actions", label: "Catalogue d’actions", iconImage: "catalogue" },
   { name: "modeles-equipement", label: "Modèles d’équipement", iconImage: "modeles" },
-  { name: "acces-claude", label: "Accès à Claude", iconImage: "parametres" },
+  { name: "acces-claude", label: "Accès à Claude", iconImage: "claude.svg" },
   { name: "codes-erreur", label: "Codes d’erreur", iconImage: "codes-erreur" },
   { name: "pannes-frequentes", label: "Problèmes usuels", iconImage: "problemes-usuels" },
 ];
@@ -138,6 +138,7 @@ const LINE_ICON_BY_PICTURE = {
   conversations: "history",
   deconnexion: "logout",
   reduire: "collapseSidebar",
+  claude: "claude",
 };
 
 /**

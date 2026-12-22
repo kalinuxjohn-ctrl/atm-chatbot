@@ -4,13 +4,22 @@
  *
  * Le serveur décide de tout : il refuse un mode qui n'y est pas configuré (clé ou jeton absent) et c'est lui
  * qui applique le choix à toutes les conversations. La page ne fait qu'afficher l'état et envoyer le choix.
- * « Tester la connexion » pose une vraie petite question à Claude avec le mode actif.
+ * « Tester la connexion » pose une vraie petite question à Claude avec le mode actif ; le résultat s'affiche dans
+ * une carte bien visible (en cours / réussi / échec), avec la question, la réponse, la durée ou la cause.
  */
 
 import { claudeAccessApi } from "./atmChatbotAdminApi.js";
 import { showSectionStatus } from "./administrationWidgets.js";
 
 const ACCESS_MODE_LABELS = { api: "API Anthropic", claude_code: "Abonnement Claude (Claude Code)" };
+
+function formatSeconds(milliseconds) {
+  return `${(milliseconds / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
+}
+
+function formatTime(isoText) {
+  return new Date(isoText).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
 
 function formatDateTime(isoText) {
   if (!isoText) return "";
@@ -23,6 +32,7 @@ export function connectClaudeAccessSection(section) {
   const errorLine = section.querySelector("[data-claude-access-error]");
   const statusLine = section.querySelector("[data-claude-access-status]");
   const historyLine = section.querySelector("[data-claude-access-history]");
+  const testResult = section.querySelector("[data-claude-access-test-result]");
   let currentAccess = null;
   let isBusy = false;
 
@@ -76,6 +86,8 @@ export function connectClaudeAccessSection(section) {
     showSectionStatus(statusLine, `Passage à « ${ACCESS_MODE_LABELS[requestedMode]} »…`);
     try {
       renderAccess(await claudeAccessApi.change(requestedMode));
+      testResult.hidden = true;  // l'ancien résultat concernait l'autre mode
+      testButton.textContent = "Lancer le test";
       showSectionStatus(statusLine, `Claude est maintenant utilisé par « ${ACCESS_MODE_LABELS[requestedMode]} ».`);
     } catch (error) {
       // Mode refusé par le serveur (non configuré) : l'interrupteur reste sur le mode actif.
@@ -88,23 +100,52 @@ export function connectClaudeAccessSection(section) {
     }
   });
 
+  /** Carte du résultat : state = running | success | failure ; facts = [[libellé, valeur], ...]. */
+  function showTestResult(state, title, subtitle, facts = []) {
+    testResult.hidden = false;
+    testResult.dataset.state = state;
+    section.querySelector("[data-claude-access-test-symbol]").textContent =
+      { running: "", success: "✓", failure: "✕" }[state];
+    section.querySelector("[data-claude-access-test-title]").textContent = title;
+    section.querySelector("[data-claude-access-test-subtitle]").textContent = subtitle;
+    const factList = section.querySelector("[data-claude-access-test-facts]");
+    factList.replaceChildren();
+    for (const [label, value] of facts) {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = value;
+      factList.append(term, description);
+    }
+  }
+
   testButton.addEventListener("click", async () => {
+    const modeLabel = currentAccess ? ACCESS_MODE_LABELS[currentAccess.access_mode] : "mode actif";
     errorLine.hidden = true;
     setBusy(true);
-    showSectionStatus(statusLine, "Question de test envoyée à Claude…");
+    testButton.textContent = "Test en cours…";
+    showTestResult("running", "Test en cours…", `Question envoyée à Claude par « ${modeLabel} ». Cela prend quelques secondes.`);
     try {
       const result = await claudeAccessApi.test();
-      const seconds = (result.elapsed_ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-      showSectionStatus(
-        statusLine,
-        result.is_answering
-          ? `${ACCESS_MODE_LABELS[result.access_mode]} : Claude répond (${seconds} s).`
-          : `${ACCESS_MODE_LABELS[result.access_mode]} : ${result.message}`,
-        { isError: !result.is_answering },
-      );
+      const testedMode = ACCESS_MODE_LABELS[result.access_mode];
+      if (result.is_answering) {
+        showTestResult("success", "Connexion réussie : Claude répond", `L’ATM-Chatbot peut utiliser « ${testedMode} ».`, [
+          ["Question", `« ${result.question} »`],
+          ["Réponse de Claude", `« ${result.answer} »`],
+          ["Temps de réponse", formatSeconds(result.elapsed_ms)],
+          ["Testé à", formatTime(result.tested_at)],
+        ]);
+      } else {
+        showTestResult("failure", "Échec : Claude ne répond pas", `Les techniciens ne peuvent pas utiliser l’ATM-Chatbot avec « ${testedMode} » pour l’instant.`, [
+          ["Cause", result.cause],
+          ["Durée du test", formatSeconds(result.elapsed_ms)],
+          ["Testé à", formatTime(result.tested_at)],
+        ]);
+      }
     } catch (error) {
-      showSectionStatus(statusLine, error.message, { isError: true });
+      showTestResult("failure", "Échec : test impossible", "Le serveur de l’ATM-Chatbot n’a pas pu lancer le test.", [["Cause", error.message]]);
     } finally {
+      testButton.textContent = "Relancer le test";
       setBusy(false);
     }
   });

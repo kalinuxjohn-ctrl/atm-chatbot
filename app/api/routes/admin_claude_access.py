@@ -9,7 +9,6 @@ Aucune logique métier ici : tout passe par claude_access_mode_service.py.
 """
 
 from datetime import datetime
-from time import monotonic
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header
@@ -18,11 +17,9 @@ from sqlalchemy.orm import Session
 
 from app.api.routes.admin import require_admin
 from app.core.database import get_db
-from app.services import claude_access_mode_service, claude_service
+from app.services import claude_access_mode_service
 
 router = APIRouter(prefix="/api/admin/claude-access", tags=["admin"], dependencies=[Depends(require_admin)])
-
-CONNECTION_TEST_PROMPT = "Réponds seulement par le mot : OK"
 
 
 class ClaudeAccessOut(BaseModel):
@@ -45,7 +42,11 @@ class ClaudeAccessTestResult(BaseModel):
     access_mode: Literal["api", "claude_code"]
     is_answering: bool
     elapsed_ms: int
-    message: str
+    question: str
+    answer: str
+    # Vide si Claude a répondu ; sinon la cause, en clair, avec quoi faire.
+    cause: str
+    tested_at: datetime
 
 
 @router.get("", response_model=ClaudeAccessOut)
@@ -65,17 +66,5 @@ def change_claude_access(
 
 @router.post("/test", response_model=ClaudeAccessTestResult)
 def test_claude_access() -> ClaudeAccessTestResult:
-    """Une vraie petite question (consomme très peu). La cause d'un échec est dans les journaux du backend."""
-    access_mode = claude_access_mode_service.read_current_access_mode()
-    started = monotonic()
-    try:
-        claude_service.generate_reply(CONNECTION_TEST_PROMPT)
-    except claude_service.LLMUnavailableError as error:
-        return ClaudeAccessTestResult(
-            access_mode=access_mode, is_answering=False, elapsed_ms=round((monotonic() - started) * 1000),
-            message=f"Claude ne répond pas : {error}",
-        )
-    return ClaudeAccessTestResult(
-        access_mode=access_mode, is_answering=True, elapsed_ms=round((monotonic() - started) * 1000),
-        message="Claude répond.",
-    )
+    """Une vraie petite question à Claude avec le mode actif (consomme très peu)."""
+    return ClaudeAccessTestResult(**claude_access_mode_service.run_connection_test().__dict__)

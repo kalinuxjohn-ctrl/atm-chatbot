@@ -276,10 +276,24 @@
               </dl>
               <p class="muted claude-access-history" data-claude-access-history></p>
               <p class="form-error" data-claude-access-error role="alert" hidden></p>
-              <div class="form-actions claude-access-actions">
-                <button class="button" type="button" data-claude-access-test>Tester la connexion</button>
-              </div>
               <p class="section-status" data-claude-access-status role="status"></p>
+            </section>
+            <section class="card claude-access-test-panel" aria-labelledby="acces-claude-test-title">
+              <div class="claude-access-test-header">
+                <div>
+                  <h3 id="acces-claude-test-title">Tester la connexion</h3>
+                  <p class="muted">Envoie une vraie petite question à Claude avec le mode actif et affiche sa réponse.</p>
+                </div>
+                <button class="button" type="button" data-claude-access-test>Lancer le test</button>
+              </div>
+              <div class="claude-access-test-result" data-claude-access-test-result data-state="idle" role="status" aria-live="polite" hidden>
+                <span class="claude-access-test-symbol" aria-hidden="true" data-claude-access-test-symbol></span>
+                <div class="claude-access-test-body">
+                  <strong class="claude-access-test-title" data-claude-access-test-title></strong>
+                  <p class="claude-access-test-subtitle" data-claude-access-test-subtitle></p>
+                  <dl class="claude-access-test-facts" data-claude-access-test-facts></dl>
+                </div>
+              </div>
             </section>
           </section>
 

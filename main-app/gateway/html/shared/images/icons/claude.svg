@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Accès à Claude : étoile de Claude (rayons arrondis, terracotta) -->
+  <g stroke="#D97757" stroke-linecap="round">
+    <line x1="36.0" y1="32.6" x2="58.7" y2="35.8" stroke-width="6.2"/>
+    <line x1="35.2" y1="34.5" x2="49.3" y2="45.5" stroke-width="5.2"/>
+    <line x1="33.5" y1="35.7" x2="41.7" y2="56.1" stroke-width="6.2"/>
+    <line x1="31.4" y1="36.0" x2="29.2" y2="51.8" stroke-width="5.2"/>
+    <line x1="29.5" y1="35.2" x2="15.4" y2="53.3" stroke-width="6.2"/>
+    <line x1="28.3" y1="33.5" x2="10.7" y2="40.6" stroke-width="5.2"/>
+    <line x1="28.0" y1="31.4" x2="7.2" y2="28.5" stroke-width="6.2"/>
+    <line x1="28.8" y1="29.5" x2="15.5" y2="19.1" stroke-width="5.2"/>
+    <line x1="30.5" y1="28.3" x2="21.9" y2="7.0" stroke-width="6.2"/>
+    <line x1="32.6" y1="28.0" x2="35.1" y2="10.2" stroke-width="5.2"/>
+    <line x1="34.5" y1="28.8" x2="48.0" y2="11.5" stroke-width="6.2"/>
+    <line x1="35.7" y1="30.5" x2="50.5" y2="24.5" stroke-width="5.2"/>
+  </g>
+  <circle cx="32" cy="32" r="6" fill="#D97757"/>
+</svg>

@@ -349,6 +349,11 @@ class ClaudeProvider(LLMProvider):
             raise LLMUnavailableError("Limite de requêtes Claude atteinte -- réessayez plus tard.")
         if response.status_code == 404:
             raise LLMUnavailableError(f"Modèle Claude '{self.model}' introuvable ou non accessible avec cette clé.")
+        if response.status_code == 400 and "credit balance" in self._error_body(response).lower():
+            raise LLMUnavailableError(
+                "Crédit de l'API Anthropic épuisé : rechargez le compte (console Anthropic, Plans & Billing) "
+                "ou passez sur l'abonnement Claude."
+            )
         try:
             response.raise_for_status()
         except requests.HTTPError as erreur:

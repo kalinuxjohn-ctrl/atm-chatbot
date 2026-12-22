@@ -14,7 +14,7 @@ On ne peut pas choisir un mode qui n'est pas configuré côté serveur (clé ou 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from threading import Lock
 from time import monotonic
 from typing import Literal
@@ -48,6 +48,42 @@ class ClaudeAccessStatus:
     is_claude_code_configured: bool
     api_model: str
     claude_code_model: str
+
+
+CONNECTION_TEST_QUESTION = "Réponds seulement par le mot : OK"
+
+
+@dataclass(frozen=True)
+class ClaudeConnectionTestResult:
+    access_mode: str
+    is_answering: bool
+    elapsed_ms: int
+    question: str
+    answer: str
+    cause: str
+    tested_at: datetime
+
+
+def run_connection_test() -> ClaudeConnectionTestResult:
+    """
+    Pose une vraie petite question à Claude avec le mode actif (consomme très peu).
+    Ne lève jamais : un échec est renvoyé avec sa cause, lisible par un administrateur.
+    """
+    from app.services import claude_service  # import local : claude_service importe ce module
+
+    access_mode = read_current_access_mode()
+    started = monotonic()
+    answer, cause = "", ""
+    try:
+        answer = claude_service.generate_reply(CONNECTION_TEST_QUESTION).strip()
+    except claude_service.LLMUnavailableError as error:
+        cause = str(error) or "Claude n'a pas répondu."
+    elapsed_ms = round((monotonic() - started) * 1000)
+    trace("LLM", "Test de connexion à Claude", access_mode=access_mode, is_answering=not cause, elapsed_ms=elapsed_ms)
+    return ClaudeConnectionTestResult(
+        access_mode=access_mode, is_answering=not cause, elapsed_ms=elapsed_ms,
+        question=CONNECTION_TEST_QUESTION, answer=answer[:200], cause=cause, tested_at=datetime.now(timezone.utc),
+    )
 
 
 def is_api_configured() -> bool:
