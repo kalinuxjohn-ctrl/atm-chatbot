@@ -11,6 +11,7 @@
 import { getFriendlyErrorMessage } from "../core/httpClient.js";
 import { getProposalContext, submitProposal } from "../services/api/solutionProposalApi.js";
 import { createImagePicker } from "./imagePicker.js";
+import { createPartsEditor } from "./partsEditor.js";
 import { createElement } from "../utils/dom.js";
 
 const MIN_TEXT_LENGTH = 5;
@@ -34,6 +35,8 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
   const submitButton = dialog.querySelector("[data-proposal-submit]");
   const imagePicker = createImagePicker({ getTechnicianId: () => target?.technicianId, label: "Ajouter des photos" });
   dialog.querySelector("[data-proposal-images]").append(imagePicker.element);
+  const partsEditor = createPartsEditor({ getTechnicianId: () => target?.technicianId });
+  dialog.querySelector("[data-proposal-parts]").append(partsEditor.element);
 
   let target = null; // { conversationId, technicianId } de la proposition en cours
   let requestToken = 0; // ignore les réponses d'une ouverture précédente (fenêtre fermée entre-temps)
@@ -51,6 +54,7 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     form.querySelectorAll("textarea, input").forEach((control) => {
       control.disabled = state === "submitting";
     });
+    partsEditor.setDisabled(state === "submitting");
   }
 
   function showError(message) {
@@ -95,6 +99,7 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     const token = ++requestToken;
     form.reset();
     imagePicker.reset();
+    partsEditor.reset();
     if (prefill) {
       form.elements.proposedAction.value = prefill.proposedAction ?? "";
       form.elements.resultDescription.value = prefill.resultDescription ?? "";
@@ -128,8 +133,14 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     const outcomeStatus = form.elements.outcomeStatus.value || "resolved";
     if (proposedAction.length < MIN_TEXT_LENGTH) return { error: "Décrivez l’action que vous avez réalisée.", field: "proposedAction" };
     if (resultDescription.length < MIN_TEXT_LENGTH) return { error: "Décrivez le résultat obtenu.", field: "resultDescription" };
-    if (imagePicker.isBusy()) return { error: "Patientez : une photo est encore en cours d’envoi.", field: "proposedAction" };
-    return { proposedAction, resultDescription, outcomeStatus, imageIds: imagePicker.getImageIds() };
+    if (imagePicker.isBusy() || partsEditor.isBusy()) {
+      return { error: "Patientez : une photo est encore en cours d’envoi.", field: "proposedAction" };
+    }
+    const partsProblem = partsEditor.validate();
+    if (partsProblem) return { error: partsProblem.error, control: partsProblem.control };
+    return {
+      proposedAction, resultDescription, outcomeStatus, imageIds: imagePicker.getImageIds(), parts: partsEditor.getParts(),
+    };
   }
 
   form.addEventListener("submit", async (event) => {
@@ -138,7 +149,7 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     const values = readForm();
     if (values.error) {
       showError(values.error);
-      form.elements[values.field].focus();
+      (values.control ?? form.elements[values.field]).focus();
       return;
     }
 

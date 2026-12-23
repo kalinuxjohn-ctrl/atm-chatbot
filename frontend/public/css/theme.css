@@ -4304,3 +4304,84 @@ body:has(.error-code-dialog[open]) {
 @media (max-width: 560px) {
   .proposal-draft-details { grid-template-columns: 1fr; }
 }
+
+/* ---------- Réponses de l'ATM-Chatbot façon ChatGPT ----------
+   Le texte de la réponse occupe toute la largeur de la colonne (plus de
+   bulle grise resserrée), les images se suivent en galerie : plusieurs
+   images à la suite = une rangée de vignettes de même hauteur ; une image
+   seule = plus grande. Toucher une image l'ouvre en grand. Tous les thèmes :
+   seules des variables de couleur sont utilisées. */
+.atm-chatbot-page .conversation {
+  padding-inline: max(22px, calc((100% - 960px) / 2));
+}
+
+.atm-chatbot-page .assistant-message:not(.welcome-message) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.atm-chatbot-page .assistant-message:not(.welcome-message) .message-bubble.message-markdown {
+  padding: 2px 2px 4px 0;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.atm-chatbot-page .assistant-message .message-markdown :is(h3, h4, h5, h6) {
+  margin: 18px 0 6px;
+}
+
+.atm-chatbot-page .assistant-message .message-markdown p + p {
+  margin-top: 10px;
+}
+
+.reply-image-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  max-width: 720px;
+  margin: 10px 0 14px;
+}
+
+.message-markdown li > .reply-image-row {
+  margin: 8px 0 10px;
+}
+
+.reply-image-row > .reply-inline-image {
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+.reply-image-row > .reply-inline-image .reply-inline-image-button {
+  height: 100%;
+}
+
+.reply-image-row > .reply-inline-image img {
+  width: 100%;
+  height: 190px;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* Une image seule : plus grande, entière. */
+.reply-image-row:has(> .reply-inline-image:only-child) {
+  grid-template-columns: minmax(0, 460px);
+}
+
+.reply-image-row > .reply-inline-image:only-child img {
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+}
+
+@media (max-width: 640px) {
+  .reply-image-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reply-image-row > .reply-inline-image img {
+    height: 140px;
+  }
+}

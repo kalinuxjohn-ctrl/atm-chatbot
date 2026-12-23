@@ -42,6 +42,7 @@ from app.services import (
     image_service,
     claude_service,
     message_understanding_service,
+    part_service,
     photo_ocr_service,
     report_draft_service,
     solution_proposal_draft_service,
@@ -193,6 +194,10 @@ def handle_chat_message(
         # Marqueurs [image:N] placés par Claude dans le texte : vérifiés (images
         # des cas retenus seulement), les images oubliées sont ajoutées à la fin.
         reply, reply_images = image_service.place_reply_images(reply, image_service.images_for_search(db, search_now))
+    elif search_now is not None and search_now.get("results"):
+        # Question de suivi (« elle est où cette pièce ? ») : les photos de
+        # l'emplacement des pièces nommées dans la réponse sont placées sous la ligne qui les cite.
+        reply, reply_images = _place_followup_part_images(db, reply, search_now)
     assistant_message = conversation_service.save_message(db, conversation.conversation_id, "assistant", reply)
     if reply_images:
         assistant_message.images = reply_images
@@ -346,6 +351,27 @@ def _route_message(
                 return detailed_reply
     trace("ROUTING", "Réponse rédigée par le LLM, sans recherche vectorielle")
     return understood.reply
+
+
+def _place_followup_part_images(db: Session, reply: str, last_search: dict) -> tuple[str, list[dict]]:
+    """
+    Réponse de suivi : les photos d'emplacement des pièces nommées sont placées
+    sous la ligne qui les cite ; les marqueurs [image:N] déjà écrits par Claude
+    (il les voit dans l'historique) sont gardés s'ils viennent des cas de la
+    dernière recherche, retirés sinon. Aucune image n'est ajoutée à la fin.
+    """
+    intervention_ids = [
+        result["intervention_id"] for result in last_search.get("results") or [] if result.get("intervention_id")
+    ]
+    if intervention_ids:
+        parts_by_case = part_service.parts_of_interventions(db, intervention_ids)
+        parts = [part for intervention_id in intervention_ids for part in parts_by_case.get(intervention_id, [])]
+        reply, _ = part_service.place_part_images(reply, parts)
+    if not image_service.IMAGE_MARKER.search(reply):
+        return reply, []
+    return image_service.place_reply_images(
+        reply, image_service.images_for_search(db, last_search), append_missing=False,
+    )
 
 
 def _is_case(resultat: dict) -> bool:
@@ -783,8 +809,9 @@ def _summarize_cases(
         "l'annonce pas (« voici l'image… ») : le technicien voit directement l'image à cet endroit.\n"
         "- Si tu as écarté au moins un cas candidat, ajoute juste après la première ligne : « J'ai compris : … », "
         "une phrase qui reformule le problème tel que tu l'as compris.\n"
-        "- Pièces : si une étape demande une pièce dont le cas dit où la trouver, ajoute « (où la trouver : …) » "
-        "à cette étape, sans rien inventer.\n"
+        "- Pièces : si une étape utilise une pièce dont le cas dit où elle se trouve dans l'appareil, ajoute à "
+        "cette étape « (elle se trouve : …) », sans rien inventer, et recopie juste après, seuls sur leur ligne, "
+        "les marqueurs [image:N] de cette pièce : ils montrent son emplacement.\n"
         "- Au plus une question courte à la fin, seulement si une précision manque vraiment.\n"
         "3. Interdits. Ne parle jamais d'essais sans effet, de résultats négatifs, de numéros de symptômes, "
         "de « recoupements », de fiabilité ni de doutes sur le lien entre les cas. Ne mentionne jamais la "
@@ -802,7 +829,9 @@ def _summarize_cases(
         "- une dernière phrase qui invite le technicien à reposer sa question autrement, avec plus de détails.\n"
         "Ne demande jamais le modèle, le numéro de série ni le site de l'appareil : leur absence ne rend pas "
         "une question vague.\n"
-        "Limite toute la réponse à 160 mots (les marqueurs [image:N] ne comptent pas), en Markdown simple."
+        "Écris comme un collègue expérimenté : des phrases complètes et fluides, chaque étape dit quoi faire et, "
+        "quand le cas le précise, ce qu'on doit observer ensuite. Mets en **gras** les pièces et les messages "
+        "affichés. Limite toute la réponse à 230 mots (les marqueurs [image:N] ne comptent pas), en Markdown simple."
     )
     trace(
         "CONTEXT",
@@ -835,7 +864,10 @@ def _format_case(case: dict, index: int | None = None) -> str:
     date_txt = f", le {opened_at:%d/%m/%Y}" if hasattr(opened_at, "strftime") else ""
     diagnostic_txt = f" Diagnostic : {case['diagnosis']}." if case.get("diagnosis") else ""
     # Où trouver les pièces (saisi dans l'ajout d'intervention).
-    parts_txt = "".join(f" Pièce « {part['name']} » : où la trouver : {part['location']}." for part in case.get("parts") or [])
+    parts_txt = "".join(
+        f" Pièce « {part['name']} » : elle se trouve : {part['location']}.{image_service.markers_for(part.get('images'))}"
+        for part in case.get("parts") or []
+    )
     fiabilite = (
         f" (fiabilité connue : {case['confidence']['accuracy_score']:.0%} sur {case['confidence']['attempts']} cas)"
         if case.get("confidence")

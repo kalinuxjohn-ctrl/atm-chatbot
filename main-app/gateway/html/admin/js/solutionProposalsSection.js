@@ -80,8 +80,25 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
     if (proposal.status !== "pending" && proposal.image_ids?.length) solutionZone.append(createImageStrip(proposal.image_ids));
 
     card.append(header, problemZone, solutionZone);
+    if (proposal.parts?.length) card.append(createPartsZone(proposal.parts));
     card.append(proposal.status === "pending" ? createProposalDecisionForm(proposal, card) : createDecisionSummary(proposal));
     return card;
+  }
+
+  /** Pièces citées par le technicien : où elles se trouvent dans l'appareil, avec les photos de l'emplacement. */
+  function createPartsZone(parts) {
+    const zone = createElementWithText("section", "proposal-zone proposal-zone-parts");
+    const heading = createElementWithText("h4", "", "Pièces");
+    heading.append(createElementWithText("span", "proposal-zone-explanation", " (où elles se trouvent dans l'appareil)"));
+    const list = createElementWithText("ol", "numbered-list");
+    for (const part of parts) {
+      const item = createElementWithText("li");
+      item.append(createElementWithText("span", "numbered-list-title", part.name), createElementWithText("span", "", part.location));
+      if (part.image_ids?.length) item.append(createImageStrip(part.image_ids));
+      list.append(item);
+    }
+    zone.append(heading, list);
+    return zone;
   }
 
   /** Encart coloré « Titre (explication) : texte » ; la couleur dit de quoi il s'agit. */

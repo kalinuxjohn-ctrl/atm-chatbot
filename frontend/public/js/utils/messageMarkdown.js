@@ -4,6 +4,8 @@
  * Images : un marqueur « [image:N] » est retiré du texte et remplacé, à cet
  * endroit, par l'élément que renvoie `options.renderImage(N)` (rien si la
  * fonction est absente ou renvoie null : le marqueur disparaît simplement).
+ * Les images qui se suivent sans texte entre elles sont rangées côte à côte
+ * dans une même rangée (<div class="reply-image-row">), comme une galerie.
  */
 
 const IMAGE_MARKER = /\[image:(\d+)\]/g;
@@ -46,10 +48,22 @@ export function renderMessageMarkdown(text, { renderImage } = {}) {
   let list = null;
   let codeBlock = null;
   const imagesFor = (imageIds) => imageIds.map((imageId) => renderImage?.(imageId)).filter(Boolean);
+  // Rangée d'images en cours : les images suivantes la rejoignent tant qu'aucun texte n'est écrit.
+  let imageRow = null;
+  const placeImages = (parent, images) => {
+    if (!images.length) return;
+    if (!imageRow || imageRow.parentNode !== parent) {
+      imageRow = document.createElement("div");
+      imageRow.className = "reply-image-row";
+      parent.append(imageRow);
+    }
+    imageRow.append(...images);
+  };
   for (const rawLine of text.replace(/\r\n?/g, "\n").split("\n")) {
     const { imageIds, text: line } = codeBlock ? { imageIds: [], text: rawLine } : takeImageMarkers(rawLine);
     if (/^\s*```/.test(line)) {
       list = null;
+      imageRow = null;
       if (codeBlock) codeBlock = null;
       else {
         const pre = document.createElement("pre");
@@ -67,12 +81,12 @@ export function renderMessageMarkdown(text, { renderImage } = {}) {
     if (!trimmed) {
       const images = imagesFor(imageIds);
       // Image seule sur sa ligne juste après une étape : elle illustre cette étape.
-      if (images.length && list?.lastElementChild) list.lastElementChild.append(...images);
+      if (images.length && list?.lastElementChild) placeImages(list.lastElementChild, images);
       else {
         if (imageIds.length === 0) list = null;
         if (images.length) {
           list = null;
-          fragment.append(...images);
+          placeImages(fragment, images);
         }
       }
       continue;
@@ -87,7 +101,8 @@ export function renderMessageMarkdown(text, { renderImage } = {}) {
       }
       const li = document.createElement("li");
       appendInline(li, item[3]);
-      li.append(...imagesFor(imageIds));
+      imageRow = null;
+      placeImages(li, imagesFor(imageIds));
       list.append(li);
       continue;
     }
@@ -95,7 +110,9 @@ export function renderMessageMarkdown(text, { renderImage } = {}) {
     const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
     const element = document.createElement(heading ? `h${Math.min(heading[1].length + 2, 6)}` : "p");
     appendInline(element, heading ? heading[2] : trimmed);
-    fragment.append(element, ...imagesFor(imageIds));
+    fragment.append(element);
+    imageRow = null;
+    placeImages(fragment, imagesFor(imageIds));
   }
   return fragment;
 }

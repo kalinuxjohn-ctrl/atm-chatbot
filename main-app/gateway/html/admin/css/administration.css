@@ -1103,6 +1103,19 @@
   --zone-border: rgb(111 207 143 / 35%);
 }
 
+/* Pièces et où elles se trouvent : encart bleu (clair et sombre). */
+.proposal-zone-parts {
+  --zone-accent: #1f5f99;
+  --zone-fill: #eef4fb;
+  --zone-border: rgb(31 95 153 / 25%);
+}
+
+:root[data-theme="dark"] .proposal-zone-parts {
+  --zone-accent: #8cbcf0;
+  --zone-fill: rgb(140 188 240 / 10%);
+  --zone-border: rgb(140 188 240 / 35%);
+}
+
 /* Zone de saisie de l'admin : blanche, encadrée de bleu, nettement à part. */
 .proposal-card .decision-form {
   border: 2px solid #2f6fb3;

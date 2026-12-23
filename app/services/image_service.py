@@ -188,6 +188,13 @@ def check_images(db: Session, image_ids: list[int] | None, *, technician_id: int
 # Rattachement au catalogue
 # ====================================================================
 
+def publish_images(db: Session, image_ids: list[int]) -> None:
+    """Rend des images visibles dans le diagnostic (photos d'emplacement des pièces). flush non fait."""
+    _publish(db, image_ids)
+    if image_ids:
+        trace("IMAGES", "Photos publiées", image_count=len(image_ids))
+
+
 def _publish(db: Session, image_ids: list[int]) -> None:
     for image_id in image_ids:
         image = db.get(Image, image_id)
@@ -372,7 +379,15 @@ def images_for_search(db: Session, last_search: dict | None) -> list[dict]:
 
     symptom_ids = list(dict.fromkeys(symptom_ids))
     action_ids = list(dict.fromkeys(action_ids))
-    if not symptom_ids and not action_ids:
+    from app.services import part_service  # import tardif : part_service lit les modèles des ajouts
+    parts_by_case = part_service.parts_of_interventions(db, intervention_ids) if intervention_ids else {}
+    part_entries = [
+        {**image, "kind": "part", "label": part["name"]}
+        for intervention_id in intervention_ids
+        for part in parts_by_case.get(intervention_id, [])
+        for image in part["images"]
+    ]
+    if not symptom_ids and not action_ids and not part_entries:
         return []
 
     symptom_labels = {s.symptom_id: s.canonical_text for s in db.query(Symptom).filter(Symptom.symptom_id.in_(symptom_ids)).all()} if symptom_ids else {}
@@ -395,10 +410,15 @@ def images_for_search(db: Session, last_search: dict | None) -> list[dict]:
                     "kind": kind,
                     "label": labels.get(item_id, ""),
                 })
+    for entry in part_entries:
+        if entry["image_id"] not in seen and len(reply_images) < MAX_REPLY_IMAGES:
+            seen.add(entry["image_id"])
+            reply_images.append(entry)
     # Tracé même à zéro : « pas d'image » se diagnostique (symptômes et solutions non rattachés au catalogue).
     trace(
         "IMAGES", "Images jointes à la réponse" if reply_images else "Aucune image pour cette recherche",
         image_count=len(reply_images), catalog_symptom_count=len(symptom_ids), catalog_solution_count=len(action_ids),
+        part_image_count=len(part_entries),
     )
     return reply_images
 
@@ -479,13 +499,14 @@ def markers_for(images: list[dict] | None) -> str:
     return f" Images : {listed}."
 
 
-def place_reply_images(reply: str, allowed: list[dict]) -> tuple[str, list[dict]]:
+def place_reply_images(reply: str, allowed: list[dict], *, append_missing: bool = True) -> tuple[str, list[dict]]:
     """
     Vérifie les marqueurs [image:N] écrits par Claude : seuls ceux des images
     autorisées (celles des cas retenus, voir images_for_search) restent, une
     seule fois chacun. Une image autorisée que Claude n'a pas placée est
-    ajoutée à la fin, pour ne rien perdre. Renvoie le texte final et les
-    images dans l'ordre où elles apparaissent.
+    ajoutée à la fin, pour ne rien perdre (sauf append_missing=False : réponse
+    de suivi, seules les images citées comptent). Renvoie le texte final et
+    les images dans l'ordre où elles apparaissent.
     """
     by_id = {image["image_id"]: image for image in allowed}
     placed: list[int] = []
@@ -501,7 +522,7 @@ def place_reply_images(reply: str, allowed: list[dict]) -> tuple[str, list[dict]
     text_out = IMAGE_MARKER.sub(keep, reply)
     # Lignes vidées par un marqueur retiré : pas de trou dans la réponse.
     text_out = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text_out).strip()
-    missing = [image_id for image_id in by_id if image_id not in placed]
+    missing = [image_id for image_id in by_id if image_id not in placed] if append_missing else []
     if missing:
         text_out += "\n\n" + "\n".join(f"[image:{image_id}]" for image_id in missing)
     if written or allowed:
@@ -790,7 +811,7 @@ def set_image_links(db: Session, image_id: int, *, caption: str | None, solution
             _add_links(db, ActionImage, "action_id", action_id, [image_id])
         for symptom_id in symptom_ids:
             _add_links(db, SymptomImage, "symptom_id", symptom_id, [image_id])
-        if not action_ids and not symptom_ids:
+        if not action_ids and not symptom_ids and image_id not in _part_image_ids(db):
             image.status = "pending"
         db.commit()
     except Exception:
@@ -805,6 +826,20 @@ def set_image_links(db: Session, image_id: int, *, caption: str | None, solution
         image_id=image_id, solution_count=len(action_ids), symptom_count=len(symptom_ids), status=image.status,
     )
     return next(item for item in list_admin_images(db) if item["image_id"] == image_id)
+
+
+def _part_image_ids(db: Session) -> set[int]:
+    """Photos d'emplacement des pièces (ajouts d'intervention et propositions approuvées)."""
+    rows = db.execute(text(
+        "SELECT (jsonb_array_elements_text(COALESCE(part -> 'image_ids', '[]'::jsonb)))::int AS image_id "
+        "FROM ajout_intervention, jsonb_array_elements(COALESCE(content -> 'parts', '[]'::jsonb)) part "
+        "WHERE created_intervention_id IS NOT NULL "
+        "UNION "
+        "SELECT (jsonb_array_elements_text(COALESCE(part -> 'image_ids', '[]'::jsonb)))::int "
+        "FROM proposition_solution, jsonb_array_elements(COALESCE(parts, '[]'::jsonb)) part "
+        "WHERE status = 'approved'"
+    )).all()
+    return {row.image_id for row in rows}
 
 
 def delete_admin_image(db: Session, image_id: int) -> None:

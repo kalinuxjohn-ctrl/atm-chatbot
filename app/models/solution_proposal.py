@@ -50,3 +50,6 @@ class SolutionProposal(Base):
     approved_action_id = Column(Integer, ForeignKey("action.action_id"))
     # Photos jointes par le technicien (migration 0031) : rattachées à la solution à l'approbation.
     image_ids = Column(ARRAY(Integer), nullable=False, default=list)
+    # Pièces et où les trouver dans l'appareil (migration 0033) :
+    # [{"name", "location", "image_ids"}], photos publiées à l'approbation.
+    parts = Column(JSONB, nullable=False, default=list)

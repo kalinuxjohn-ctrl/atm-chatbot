@@ -120,6 +120,7 @@ def create_proposal(db: Session, conversation_id: int, payload: SolutionProposal
         result_description=payload.result_description,
         outcome_status=payload.outcome_status,
         image_ids=image_service.check_images(db, payload.image_ids, technician_id=payload.technician_id),
+        parts=_checked_parts(db, payload.parts, payload.technician_id),
         conversation_context_snapshot=_build_snapshot(context, active, recent_message_ids),
         status="pending",
     )
@@ -207,6 +208,7 @@ def describe_proposal(db: Session, proposal: SolutionProposal) -> dict:
         "admin_comment": proposal.admin_comment,
         "approved_action_id": proposal.approved_action_id,
         "image_ids": list(proposal.image_ids or []),
+        "parts": list(proposal.parts or []),
     }
 
 
@@ -254,6 +256,8 @@ def approve_proposal(
             db, submitted_images if review.image_ids is None else review.image_ids,
         )
         image_service.add_action_images(db, action_id, kept_images)
+        # Photos de l'emplacement des pièces : montrées par le chatbot avec la procédure.
+        image_service.publish_images(db, part_image_ids(proposal.parts))
         removed_files = image_service.discard_pending(db, [i for i in submitted_images if i not in kept_images])
         proposal.image_ids = kept_images
         _mark_reviewed(proposal, "approved", review.reviewed_by, review.admin_comment)
@@ -316,13 +320,37 @@ def _attach_to_problem(db: Session, proposal: SolutionProposal, action_id: int) 
     return attached
 
 
+def _checked_parts(db: Session, parts, technician_id: int) -> list[dict]:
+    """Pièces citées par le technicien, photos vérifiées (envoyées par lui ou déjà publiées)."""
+    checked = []
+    for part in parts or []:
+        checked.append({
+            "name": part.name,
+            "location": part.location,
+            "image_ids": image_service.check_images(db, part.image_ids, technician_id=technician_id),
+        })
+    if checked:
+        trace("PROPOSAL", "Pièces jointes à la proposition", part_count=len(checked),
+              image_count=len(part_image_ids(checked)))
+    return checked
+
+
+def part_image_ids(parts: list[dict] | None) -> list[int]:
+    """Numéros des photos d'emplacement de toutes les pièces."""
+    return [
+        image_id
+        for part in parts or [] if isinstance(part, dict)
+        for image_id in part.get("image_ids") or []
+    ]
+
+
 def reject_proposal(db: Session, proposal_id: int, review: ProposalRejection) -> SolutionProposal:
     """La proposition reste en base (historique) mais ne rejoint pas le catalogue."""
     proposal = get_proposal(db, proposal_id)
     _ensure_pending(proposal)
     _mark_reviewed(proposal, "rejected", review.reviewed_by, review.admin_comment)
     # Photos jamais publiées : supprimées avec la décision.
-    removed_files = image_service.discard_pending(db, proposal.image_ids)
+    removed_files = image_service.discard_pending(db, [*(proposal.image_ids or []), *part_image_ids(proposal.parts)])
     proposal.image_ids = []
     db.commit()
     image_service.remove_files(removed_files)

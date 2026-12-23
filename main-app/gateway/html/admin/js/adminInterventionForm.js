@@ -221,13 +221,14 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     name.required = true;
     name.placeholder = "La pièce, ex. Courroie du lecteur de carte";
     name.dataset.partName = "";
-    const location = textarea(500, "Où la trouver, ex. Magasin de Douala, étagère B3 ; ou : derrière le distributeur, à gauche.");
+    const location = textarea(500, "Où elle se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche, sous les rouleaux.");
     location.rows = 2;
     location.dataset.partLocation = "";
     name.value = part?.name ?? "";
     location.value = part?.location ?? "";
-    row.append(document.createElement("legend"), field("Pièce", name), field("Où la trouver", location),
-      removeButton(row, "Retirer cette pièce"));
+    row.append(document.createElement("legend"), field("Pièce", name), field("Où elle se trouve dans l'appareil", location),
+      photosField(row, "Photos de l'emplacement"), removeButton(row, "Retirer cette pièce"));
+    imagePickers.get(row)?.setImageIds(part?.image_ids ?? []);
     partList.append(row);
     addPart.hidden = partList.children.length >= 10;
     refreshRows();
@@ -319,7 +320,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || !form.reportValidity()) return;
-    if ([...symptomList.children, ...actionList.children].some((row) => imagePickers.get(row)?.isBusy())) {
+    if ([...symptomList.children, ...actionList.children, ...partList.children].some((row) => imagePickers.get(row)?.isBusy())) {
       showError("Patientez : une photo est encore en cours d'envoi.");
       return;
     }
@@ -365,6 +366,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       parts: [...partList.children].map((row) => ({
         name: row.querySelector("[data-part-name]").value.trim(),
         location: row.querySelector("[data-part-location]").value.trim(),
+        image_ids: imageIdsOf(row),
       })),
       diagnosis: value("diagnosis") ? {
         ...(baseContent?.diagnosis?.root_cause_component_id ? { root_cause_component_id: baseContent.diagnosis.root_cause_component_id } : {}),

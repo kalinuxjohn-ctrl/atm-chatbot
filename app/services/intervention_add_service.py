@@ -888,7 +888,7 @@ def _unique_texts(texts) -> list[str]:
 
 def _check_content_images(db: Session, content, technician_id: int | None = None) -> None:
     """Chaque photo citée existe ; envoyée par ce technicien (demande d'un technicien) ou déjà publiée."""
-    for item in [*content.symptoms, *content.actions]:
+    for item in [*content.symptoms, *content.actions, *content.parts]:
         item.image_ids = image_service.check_images(db, item.image_ids, technician_id=technician_id)
 
 
@@ -896,7 +896,7 @@ def _content_image_ids(content: dict | None) -> list[int]:
     content = content or {}
     return [
         image_id
-        for item in [*(content.get("symptoms") or []), *(content.get("actions") or [])]
+        for item in [*(content.get("symptoms") or []), *(content.get("actions") or []), *(content.get("parts") or [])]
         for image_id in item.get("image_ids") or []
     ]
 
@@ -917,6 +917,8 @@ def _link_content_images(
     for action, action_id in zip(content.actions, action_ids):
         if action_id is not None and action.image_ids and image_service.add_action_images(db, action_id, action.image_ids):
             touched_actions.append(action_id)
+    # Photos de l'emplacement des pièces : pas de catalogue, elles sont seulement publiées.
+    image_service.publish_images(db, [image_id for part in content.parts for image_id in part.image_ids])
     return touched_actions, symptoms_changed
 
 

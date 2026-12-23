@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.schemas.device_type import NonEmptyStr
 from app.schemas.image_schema import MAX_IMAGES_PER_ITEM
+from app.schemas.intervention_add_schema import MAX_PARTS, SubmittedPart
 
 ProposalStatus = Literal["pending", "approved", "rejected"]
 # Sous-ensemble de l'ENUM action_outcome : on ne propose que ce qui a (au moins en partie) marché.
@@ -71,6 +72,8 @@ class SolutionProposalCreate(BaseModel):
     outcome_status: ProposalOutcome = "resolved"
     # Photos envoyées avant (POST /api/images) : rattachées à la solution si l'admin approuve.
     image_ids: list[int] = Field(default_factory=list, max_length=MAX_IMAGES_PER_ITEM)
+    # Pièces utilisées et où elles se trouvent dans l'appareil, avec leurs photos.
+    parts: list[SubmittedPart] = Field(default_factory=list, max_length=MAX_PARTS)
 
 
 class SolutionProposalCreated(BaseModel):
@@ -109,6 +112,7 @@ class SolutionProposalOut(BaseModel):
     admin_comment: Optional[str] = None
     approved_action_id: Optional[int] = None
     image_ids: list[int] = Field(default_factory=list)
+    parts: list[SubmittedPart] = Field(default_factory=list)
 
 
 class ProposalApproval(BaseModel):

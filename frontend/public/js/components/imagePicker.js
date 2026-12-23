@@ -1,13 +1,15 @@
 /**
- * Choix de photos dans un formulaire (proposition de solution, ajout
- * d'intervention) : chaque photo est réduite (1600 px, JPEG), envoyée tout de
- * suite, puis montrée en vignette avec une croix pour la retirer.
+ * Choix de photos dans un formulaire (proposition de solution, pièces) :
+ * chaque photo s'ouvre d'abord dans la fenêtre de retouche (recadrer,
+ * entourer, flécher, écrire), puis est réduite (1600 px, JPEG), envoyée tout
+ * de suite et montrée en vignette avec une croix pour la retirer.
  * getImageIds() donne les numéros à joindre à la demande.
  */
 
 import { uploadImage } from "../services/api/imageApi.js";
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { openImageEditor } from "./imageEditor.js";
 
 const MAX_SIDE_PX = 1600;
 const JPEG_QUALITY = 0.82;
@@ -84,11 +86,22 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
     showMessage("");
     const room = max - items.length;
     if (files.length > room) showMessage(`Au plus ${max} photos : les suivantes sont ignorées.`);
-    for (const file of files.slice(0, Math.max(0, room))) {
+    const accepted = files.slice(0, Math.max(0, room));
+    for (const [index, file] of accepted.entries()) {
       pendingUploads += 1;
       let item = null;
       try {
-        const { dataBase64, previewUrl } = await shrinkToJpeg(file);
+        // Retouche une seule fois, avant l'envoi. Fenêtre fermée : photo ignorée.
+        // Si la retouche est impossible (navigateur trop ancien), la photo part telle quelle.
+        let edited;
+        try {
+          edited = await openImageEditor(file, accepted.length > 1 ? `photo ${index + 1} sur ${accepted.length}` : "");
+        } catch (editorError) {
+          console.error("Retouche impossible :", editorError);
+          edited = await shrinkToJpeg(file);
+        }
+        if (!edited) continue;
+        const { dataBase64, previewUrl } = edited;
         item = addItem(previewUrl);
         const { imageId } = await uploadImage({ technicianId: getTechnicianId(), dataBase64 });
         item.imageId = imageId;

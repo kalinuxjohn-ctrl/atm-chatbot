@@ -56,7 +56,9 @@ export async function getProposalContext({ conversationId, technicianId }) {
  * @param {{ outcomeStatus: "resolved"|"partial" }} proposal
  * @returns {Promise<{ proposalId: number, reply: string }>}
  */
-export async function submitProposal({ conversationId, technicianId, proposedAction, resultDescription, outcomeStatus, imageIds = [] }) {
+export async function submitProposal({
+  conversationId, technicianId, proposedAction, resultDescription, outcomeStatus, imageIds = [], parts = [],
+}) {
   const payload = FORCE_MOCKS
     ? await mockSubmitProposalResponse({ conversationId, technicianId, proposedAction, resultDescription, outcomeStatus })
     : await postJson(`/chat/conversations/${encodeURIComponent(conversationId)}/solution-proposals`, {
@@ -65,6 +67,7 @@ export async function submitProposal({ conversationId, technicianId, proposedAct
         result_description: resultDescription,
         outcome_status: outcomeStatus,
         image_ids: imageIds,
+        parts,
       });
 
   if (!Number.isInteger(payload?.proposal_id) || typeof payload?.reply !== "string") {

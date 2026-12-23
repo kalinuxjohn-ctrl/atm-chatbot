@@ -72,13 +72,20 @@ class SubmittedDiagnosis(BaseModel):
 
 class SubmittedPart(BaseModel):
     """
-    Une pièce utile à l'intervention et où la trouver (stock, magasin,
-    emplacement dans l'appareil...). Gardée dans le contenu de l'ajout :
-    le chatbot la cite quand la procédure en a besoin ou quand on la demande.
+    Une pièce utile à l'intervention et où elle se trouve DANS l'appareil
+    (module, côté, derrière quel capot...), avec des photos qui montrent son
+    emplacement. Gardée dans le contenu de l'ajout (ou de la proposition) :
+    le chatbot la cite, photos à l'appui, quand la procédure en a besoin ou
+    quand on la demande.
     """
 
     name: NonEmptyStr = Field(..., max_length=200, description="La pièce, ex. courroie du lecteur de carte.")
-    location: NonEmptyStr = Field(..., max_length=500, description="Où la trouver, ex. magasin de Douala, étagère B3.")
+    location: NonEmptyStr = Field(
+        ..., max_length=500,
+        description="Où elle se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche.",
+    )
+    # Photos de l'emplacement (POST /api/images), publiées à l'enregistrement.
+    image_ids: list[int] = Field(default_factory=list, max_length=MAX_IMAGES_PER_ITEM)
 
 
 class SubmittedDevice(BaseModel):

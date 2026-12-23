@@ -178,8 +178,11 @@ export function createChatView({
           return createInlineReplyImage(image, images);
         },
       }));
-      for (const image of images) {
-        if (!shown.has(image.imageId)) bubble.append(createInlineReplyImage(image, images));
+      const leftover = images.filter((image) => !shown.has(image.imageId));
+      if (leftover.length) {
+        const row = createElement("div", "reply-image-row");
+        row.append(...leftover.map((image) => createInlineReplyImage(image, images)));
+        bubble.append(row);
       }
       return bubble;
     }

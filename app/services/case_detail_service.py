@@ -242,7 +242,7 @@ def _format_dossier(dossier: dict) -> str:
         lines.append("- Cause identifiée : non renseignée")
     lines.append(f"- Pièce en cause : {dossier['root_cause_component'] or 'non renseignée'}")
     for part in dossier.get("parts") or []:
-        lines.append(f"- Pièce « {part['name']} » : où la trouver : {part['location']}")
+        lines.append(f"- Pièce « {part['name']} » : elle se trouve dans l'appareil : {part['location']}")
     if dossier["confidence"]:
         lines.append(
             f"- Fiabilité connue de la solution : {dossier['confidence']['accuracy_score']:.0%} "
