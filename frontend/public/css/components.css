@@ -667,22 +667,6 @@
   background: #166534;
 }
 
-/* ---------------------------------------------------------------------------
-   Boutons d'ajout (photos, pièces) : verts, lisibles en clair comme en sombre.
-   Pièces et où elles se trouvent (partsEditor.js) : un cadre jaune par pièce.
-   --------------------------------------------------------------------------- */
-.image-picker-add,
-.parts-editor-add {
-  border: 1px solid transparent;
-  background: #15803d;
-  color: #ffffff;
-}
-
-.image-picker-add:hover,
-.parts-editor-add:hover {
-  background: #166534;
-}
-
 .parts-editor {
   display: grid;
   gap: 12px;
@@ -710,23 +694,6 @@
   font-weight: 700;
 }
 
-.parts-editor-remove {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: #b91c1c;
-  color: #ffffff;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
 .parts-editor-remove .icon {
   width: 14px;
   height: 14px;
@@ -750,4 +717,108 @@
 .parts-editor-add .icon {
   width: 18px;
   height: 18px;
+}
+
+/* ---------------------------------------------------------------------------
+   Boutons d'ajout (photos, pièces, envoi de la proposition) : verts ;
+   « Retirer » : rouge. Même forme que les autres boutons de chaque thème
+   (pilule, relief doux) ; le thème Ardoise est plat, comme ses boutons.
+   --------------------------------------------------------------------------- */
+:root {
+  --add-green: linear-gradient(180deg, #2fa45a 0%, #1b7d3e 100%);
+  --add-green-hover: linear-gradient(180deg, #2a9651 0%, #176c35 100%);
+  --add-green-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 6px 14px -8px rgb(21 128 61 / 70%);
+  --remove-red: linear-gradient(180deg, #dc4a42 0%, #b4231b 100%);
+  --remove-red-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 6px 14px -8px rgb(185 28 28 / 70%);
+}
+
+:root[data-theme="dark"] {
+  --add-green-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 6px 14px -8px rgb(0 0 0 / 80%);
+  --remove-red-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 6px 14px -8px rgb(0 0 0 / 80%);
+}
+
+:root[data-theme="ardoise"] {
+  --add-green: #15803d;
+  --add-green-hover: #166534;
+  --add-green-shadow: none;
+  --remove-red: #c62839;
+  --remove-red-shadow: none;
+}
+
+.image-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.image-picker-add,
+.parts-editor-add,
+.image-editor .button-add,
+.proposal-dialog [data-proposal-submit],
+.atm-chatbot-page .proposal-dialog [data-proposal-submit] {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--add-green);
+  box-shadow: var(--add-green-shadow);
+  color: #ffffff;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.image-picker-add:hover,
+.parts-editor-add:hover,
+.image-editor .button-add:hover,
+.proposal-dialog [data-proposal-submit]:hover:not(:disabled),
+.atm-chatbot-page .proposal-dialog [data-proposal-submit]:hover:not(:disabled) {
+  background: var(--add-green-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.image-picker-add {
+  padding: 8px 14px;
+}
+
+.parts-editor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px 14px;
+  align-items: start;
+}
+
+@media (max-width: 560px) {
+  .parts-editor-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.parts-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.parts-editor-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--remove-red);
+  box-shadow: var(--remove-red-shadow);
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.parts-editor-remove:hover {
+  filter: brightness(0.92);
+}
+
+.parts-editor-row legend {
+  padding: 0 6px;
+  color: var(--text);
+  font-weight: 700;
 }

@@ -41,7 +41,7 @@ export function createPartsEditor({ getTechnicianId }) {
     row.append(createElement("legend"));
     const remove = createElement("button", "parts-editor-remove");
     remove.type = "button";
-    remove.append(createIcon("close"), createElement("span", "", "Retirer"));
+    remove.append(createIcon("trash"), createElement("span", "", "Retirer cette pièce"));
 
     const nameLabel = createElement("label", "field");
     nameLabel.append(createElement("span", "", "Pièce"));
@@ -59,7 +59,12 @@ export function createPartsEditor({ getTechnicianId }) {
     locationLabel.append(location);
 
     const picker = createImagePicker({ getTechnicianId, label: "Photos de l’emplacement" });
-    row.append(remove, nameLabel, locationLabel, picker.element);
+    // Nom et emplacement côte à côte, puis les photos ; « Retirer » en bas à droite, comme un pied de carte.
+    const fields = createElement("div", "parts-editor-fields");
+    fields.append(nameLabel, locationLabel);
+    const footer = createElement("div", "parts-editor-footer");
+    footer.append(remove);
+    row.append(fields, picker.element, footer);
     const entry = { row, name, location, picker };
     remove.addEventListener("click", () => {
       rows = rows.filter((candidate) => candidate !== entry);

@@ -243,9 +243,20 @@ async function initAtmChatbot({ technicianId, displayName }) {
   }
 
   /* ---------- Zone de saisie ---------- */
+  // Largeur de la barre de défilement des messages : la zone de saisie s'arrête au même
+  // endroit que le texte des réponses (theme.css, --chat-scrollbar).
+  function syncScrollbarWidth() {
+    const conversation = elements.conversation;
+    if (!conversation) return;
+    const width = Math.max(0, conversation.offsetWidth - conversation.clientWidth);
+    document.documentElement.style.setProperty("--chat-scrollbar", `${width}px`);
+  }
+  syncScrollbarWidth();
+  window.addEventListener("resize", syncScrollbarWidth);
+
   function resizeInput() {
     elements.input.style.height = "auto";
-    elements.input.style.height = `${Math.min(elements.input.scrollHeight, 168)}px`;
+    elements.input.style.height = `${Math.min(elements.input.scrollHeight, 200)}px`;
   }
 
   function updateComposerState() {

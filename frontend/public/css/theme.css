@@ -4385,3 +4385,33 @@ body:has(.error-code-dialog[open]) {
     height: 140px;
   }
 }
+
+/* ---------- Zone de saisie alignée sur les réponses, hauteur au contenu ----------
+   Même largeur que le texte des réponses : la saisie commence là où
+   commence le texte (après le logo de l'atm-chatbot, 40 px + 12 px) et
+   s'arrête là où il s'arrête (largeur de la barre de défilement mesurée
+   par atm-chatbot.js dans --chat-scrollbar). Le champ ne fait qu'une ligne quand il est vide et grandit avec
+   le texte (comme ChatGPT), jusqu'à 200 px puis il défile. Tous les thèmes. */
+.atm-chatbot-page .conversation {
+  scrollbar-gutter: stable;
+}
+
+.atm-chatbot-page .composer-area {
+  width: 100%;
+  max-width: none;
+  padding-left: calc(max(22px, (100% - 960px) / 2) + 52px);
+  padding-right: calc(max(22px, (100% - 960px) / 2) + var(--chat-scrollbar, 0px));
+}
+
+.atm-chatbot-page .message-composer textarea,
+.atm-chatbot-page #message-input {
+  min-height: 28px;
+  max-height: 200px;
+  field-sizing: content;
+}
+
+@media (max-width: 720px) {
+  .atm-chatbot-page .composer-area {
+    padding-inline: 6px;
+  }
+}

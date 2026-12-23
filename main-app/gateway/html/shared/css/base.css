@@ -2867,7 +2867,7 @@ html.is-embedded-page [data-page-shell] { display: none !important; }
 html.is-embedded-page body { padding: 0 !important; }
 
 /* ======================================================================
-   BARRE LATÉRALE MARRON CLAIR (thème Ardoise) — essai réversible.
+   BARRE LATÉRALE CRÈME, COMME LE THÈME CLAIR (thème Ardoise) — réversible.
    Pour revenir à la barre bleu nuit : supprimer tout ce bloc, jusqu'à
    « FIN BARRE LATÉRALE MARRON » (ou annuler son commit avec git revert).
    ====================================================================== */
@@ -2888,7 +2888,8 @@ html.is-embedded-page body { padding: 0 !important; }
     color: var(--sidebar-brown-text);
   }
   :root[data-theme="ardoise"] .app-sidebar::before {
-    background: linear-gradient(180deg, var(--sidebar-brown-top) 0%, var(--sidebar-brown-middle) 55%, var(--sidebar-brown-bottom) 100%);
+    /* Même fond crème que la barre du thème Clair (--sidebar-background de :root). */
+    background: linear-gradient(135deg, rgb(251 247 242 / 96%) 0%, rgb(235 220 204 / 94%) 38%, rgb(248 241 232 / 96%) 64%, rgb(229 211 191 / 94%) 100%);
   }
   /* Logo : carré marron foncé. */
   :root[data-theme="ardoise"] .app-sidebar-app-brand-logo {

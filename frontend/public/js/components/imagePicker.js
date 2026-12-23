@@ -10,6 +10,7 @@ import { uploadImage } from "../services/api/imageApi.js";
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
 import { openImageEditor } from "./imageEditor.js";
+import { openCamera, usesTouchCamera } from "./cameraCapture.js";
 
 const MAX_SIDE_PX = 1600;
 const JPEG_QUALITY = 0.82;
@@ -42,8 +43,17 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
   input.type = "file";
   input.accept = "image/*";
   input.multiple = true;
-  addButton.append(input, createIcon("camera"), createElement("span", "", label));
-  root.append(list, addButton, message);
+  addButton.append(input, createIcon("image"), createElement("span", "", label));
+  // Prendre la photo sur place : appareil photo du téléphone, ou caméra de l'ordinateur (cameraCapture.js).
+  const shootButton = createElement("label", "image-picker-add image-picker-shoot");
+  const shootInput = createElement("input");
+  shootInput.type = "file";
+  shootInput.accept = "image/*";
+  shootInput.setAttribute("capture", "environment");
+  shootButton.append(shootInput, createIcon("camera"), createElement("span", "", "Prendre une photo"));
+  const actions = createElement("div", "image-picker-actions");
+  actions.append(addButton, shootButton);
+  root.append(list, actions, message);
 
   /** @type {Array<{imageId: number|null, previewUrl: string, element: HTMLElement}>} */
   let items = [];
@@ -80,9 +90,32 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
     return item;
   }
 
-  input.addEventListener("change", async () => {
-    const files = [...input.files].filter((file) => file.type.startsWith("image/"));
+  // Ordinateur : la caméra s'ouvre dans une fenêtre ; si elle est absente ou refusée, choix de fichier.
+  shootButton.addEventListener("click", async (event) => {
+    if (usesTouchCamera() || shootInput.disabled) return; // téléphone : l'appareil photo s'ouvre tout seul
+    event.preventDefault();
+    try {
+      const photo = await openCamera();
+      if (photo) await addFiles([photo]);
+    } catch (error) {
+      console.warn("Caméra indisponible, choix de fichier :", error);
+      showMessage("Caméra indisponible : choisissez une photo.");
+      input.click();
+    }
+  });
+  shootInput.addEventListener("change", () => {
+    const files = [...shootInput.files];
+    shootInput.value = "";
+    addFiles(files);
+  });
+  input.addEventListener("change", () => {
+    const files = [...input.files];
     input.value = "";
+    addFiles(files);
+  });
+
+  async function addFiles(chosen) {
+    const files = chosen.filter((file) => file.type.startsWith("image/"));
     showMessage("");
     const room = max - items.length;
     if (files.length > room) showMessage(`Au plus ${max} photos : les suivantes sont ignorées.`);
@@ -118,7 +151,7 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
         pendingUploads -= 1;
       }
     }
-  });
+  }
 
   return {
     element: root,
@@ -126,6 +159,7 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
     isBusy: () => pendingUploads > 0,
     setDisabled(isDisabled) {
       input.disabled = isDisabled;
+      shootInput.disabled = isDisabled;
       root.classList.toggle("is-disabled", isDisabled);
     },
     reset() {
