@@ -114,6 +114,7 @@ export const imageApi = {
   setLinks: (imageId, links) =>
     requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}/links`, { method: "PUT", body: links }),
   remove: (imageId) => requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}`, { method: "DELETE" }),
+  readScreen: (imageId) => requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}/read-screen`, { method: "POST" }),
   listForAction: (actionId) => requestAtmChatbotAdmin(`/action_catalog/${encodeURIComponent(actionId)}/images`),
   replaceForAction: (actionId, imageIds) =>
     requestAtmChatbotAdmin(`/action_catalog/${encodeURIComponent(actionId)}/images`, { method: "PUT", body: { image_ids: imageIds } }),

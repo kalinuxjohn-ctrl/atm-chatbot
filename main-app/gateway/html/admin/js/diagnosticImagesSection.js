@@ -120,6 +120,7 @@ export function connectDiagnosticImagesSection(section) {
     const symptoms = createTargetPicker("symptoms", image.symptoms.map((target) => target.key));
     const pickers = createElementWithText("div", "diagnostic-image-targets");
     pickers.append(solutions.element, symptoms.element);
+    const reading = createScreenReading(image);
 
     const actions = createElementWithText("div", "form-actions");
     const save = createElementWithText("button", "button button-add", "Enregistrer");
@@ -139,6 +140,7 @@ export function connectDiagnosticImagesSection(section) {
           caption: caption.value.trim() || null,
           solutions: solutions.getKeys(),
           symptoms: symptoms.getKeys(),
+          ...reading.getValue(),
         });
         forgetKnownCaptions();
         // Une solution ou un symptôme en texte libre vient d'entrer au catalogue : les choix changent.
@@ -175,9 +177,78 @@ export function connectDiagnosticImagesSection(section) {
       }
     });
 
-    body.append(heading, captionField, pickers, actions, message);
+    body.append(heading, captionField, pickers, reading.element, actions, message);
     card.append(preview, body);
     return card;
+  }
+
+  /**
+   * Lecture de l'écran (images de symptômes) : écran du GAB / TPE dont le texte
+   * sert à reconnaître la panne sur la photo d'un technicien, ou photo du matériel.
+   * Claude la remplit après l'enregistrement ; l'admin peut la corriger ou la relancer.
+   */
+  function createScreenReading(image) {
+    const element = createElementWithText("fieldset", "diagnostic-image-reading");
+    element.append(createElementWithText("legend", "", "Lecture de l'écran (images de symptômes)"));
+    const kindField = createElementWithText("label", "form-field", "Ce que montre l'image");
+    const kind = document.createElement("select");
+    kind.append(
+      new Option("Pas encore analysée", ""),
+      new Option("Écran du GAB ou du TPE : son texte sert à reconnaître la panne", "screen"),
+      new Option("Photo du matériel : aucun texte à lire", "photo"),
+    );
+    kindField.append(kind);
+    const textField = createElementWithText("label", "form-field", "Texte affiché à l'écran");
+    const screenText = document.createElement("textarea");
+    screenText.rows = 3;
+    screenText.maxLength = 2000;
+    screenText.placeholder = "Ex. TRIPPER BLOCKED - REMOVE NOTES";
+    textField.append(screenText);
+    const reread = createElementWithText("button", "button", "Relire avec Claude");
+    reread.type = "button";
+    reread.prepend(createIcon("rotate"));
+    const note = createElementWithText("p", "muted form-hint");
+    let edited = false;
+
+    function show(current) {
+      kind.value = current.image_kind ?? "";
+      screenText.value = current.screen_text ?? "";
+      textField.hidden = kind.value !== "screen";
+      note.textContent = current.image_kind
+        ? "Lu par Claude : corrigez si besoin, puis enregistrez."
+        : "Claude analysera l'image une fois rattachée à un symptôme et enregistrée (quelques secondes).";
+    }
+    show(image);
+    for (const control of [kind, screenText]) {
+      control.addEventListener("input", () => {
+        edited = true;
+        textField.hidden = kind.value !== "screen";
+      });
+    }
+    reread.addEventListener("click", async () => {
+      reread.disabled = true;
+      note.textContent = "Claude regarde l'image…";
+      try {
+        const updated = await imageApi.readScreen(image.image_id);
+        edited = false;
+        show(updated);
+      } catch (error) {
+        note.textContent = error.message;
+      } finally {
+        reread.disabled = false;
+      }
+    });
+    // Image déjà enregistrée seulement : une nouvelle image n'a pas encore de fichier côté catalogue.
+    reread.hidden = image.status !== "published";
+    // Seules les images de symptômes sont lues : sans symptôme, le bloc n'a pas lieu d'être.
+    element.hidden = !image.symptoms?.length;
+    element.append(kindField, textField, reread, note);
+    return {
+      element,
+      getValue: () => (edited
+        ? { reading_edited: true, image_kind: kind.value || null, screen_text: screenText.value.trim() || null }
+        : {}),
+    };
   }
 
   function renderSavedImages() {

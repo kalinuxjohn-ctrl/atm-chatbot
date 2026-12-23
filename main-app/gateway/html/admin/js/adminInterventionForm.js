@@ -27,6 +27,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   const actionList = form.querySelector("[data-admin-actions]");
   const addSymptom = form.querySelector("[data-admin-add-symptom]");
   const addAction = form.querySelector("[data-admin-add-action]");
+  const partList = form.querySelector("[data-admin-parts]");
+  const addPart = form.querySelector("[data-admin-add-part]");
   const submit = form.querySelector("[data-admin-intervention-submit]");
   const deviceTypeSelect = form.elements.namedItem("device_type");
   let catalogActions = [];
@@ -119,6 +121,9 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       row.querySelector("legend").textContent = `Symptôme ${index + 1}`;
       row.querySelector("[data-remove-row]").disabled = symptoms.length === 1;
     }
+    for (const [index, row] of [...partList.children].entries()) {
+      row.querySelector("legend").textContent = `Pièce ${index + 1}`;
+    }
     for (const [index, row] of actions.entries()) {
       row.querySelector("legend").textContent = `Action ${index + 1}`;
       row.querySelector("[data-remove-row]").disabled = actions.length === 1;
@@ -208,12 +213,35 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     return row;
   }
 
+  /** Une pièce et l'endroit où la trouver (facultatif, 10 au plus). */
+  function appendPart(part = null) {
+    const row = createElementWithText("fieldset", "admin-intervention-row");
+    const name = document.createElement("input");
+    name.maxLength = 200;
+    name.required = true;
+    name.placeholder = "La pièce, ex. Courroie du lecteur de carte";
+    name.dataset.partName = "";
+    const location = textarea(500, "Où la trouver, ex. Magasin de Douala, étagère B3 ; ou : derrière le distributeur, à gauche.");
+    location.rows = 2;
+    location.dataset.partLocation = "";
+    name.value = part?.name ?? "";
+    location.value = part?.location ?? "";
+    row.append(document.createElement("legend"), field("Pièce", name), field("Où la trouver", location),
+      removeButton(row, "Retirer cette pièce"));
+    partList.append(row);
+    addPart.hidden = partList.children.length >= 10;
+    refreshRows();
+    return row;
+  }
+
   function reset() {
     form.reset();
     baseContent = null;
     deviceTypeSelect.required = true;
     symptomList.replaceChildren();
     actionList.replaceChildren();
+    partList.replaceChildren();
+    addPart.hidden = false;
     showError("");
     appendSymptom();
     appendAction();
@@ -239,6 +267,9 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
 
     symptomList.replaceChildren();
     actionList.replaceChildren();
+    partList.replaceChildren();
+    addPart.hidden = false;
+    for (const part of content.parts ?? []) appendPart(part);
     const symptomRows = content.symptoms.map((symptom) => {
       const row = appendSymptom();
       row.querySelector("textarea").value = symptom.text;
@@ -282,6 +313,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   form.querySelector("[data-admin-intervention-cancel]")?.addEventListener("click", () => form.dispatchEvent(new Event("editor-cancel")));
   addSymptom.addEventListener("click", () => appendSymptom().querySelector("textarea").focus());
   addAction.addEventListener("click", () => appendAction().querySelector("textarea").focus());
+  addPart.addEventListener("click", () => appendPart().querySelector("input").focus());
   deviceTypeSelect.addEventListener("change", refreshRows);
 
   form.addEventListener("submit", async (event) => {
@@ -330,6 +362,10 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         image_ids: imageIdsOf(row),
       })),
       actions,
+      parts: [...partList.children].map((row) => ({
+        name: row.querySelector("[data-part-name]").value.trim(),
+        location: row.querySelector("[data-part-location]").value.trim(),
+      })),
       diagnosis: value("diagnosis") ? {
         ...(baseContent?.diagnosis?.root_cause_component_id ? { root_cause_component_id: baseContent.diagnosis.root_cause_component_id } : {}),
         description: value("diagnosis"),
@@ -337,6 +373,10 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         root_cause_component_text: value("root_cause_component_text") || null,
       } : null,
     };
+    if (body.parts.some((part) => !part.name || !part.location)) {
+      showError("Pour chaque pièce, indiquez son nom et où la trouver (ou retirez la pièce).");
+      return;
+    }
     if (body.symptoms.some((symptom) => !symptom.text)
       || actions.some((action) => !action.text || !action.result_description)) {
       showError("Renseignez le texte de chaque symptôme, action et résultat ; les espaces seuls ne suffisent pas.");

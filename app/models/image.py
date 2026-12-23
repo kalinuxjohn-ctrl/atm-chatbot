@@ -21,6 +21,10 @@ class Image(Base):
     status = Column(Text, nullable=False, default="pending")
     uploaded_by_technician_id = Column(Integer, ForeignKey("technicien.technician_id", ondelete="SET NULL"))
     uploaded_by_admin = Column(Text)
+    # Images de symptômes (migration 0032) : "screen" (écran, texte lu dans
+    # screen_text), "photo" (matériel, rien à lire), None = pas encore analysée.
+    image_kind = Column(Text)
+    screen_text = Column(Text)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), nullable=False)
 
 

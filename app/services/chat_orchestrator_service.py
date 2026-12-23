@@ -46,6 +46,7 @@ from app.services import (
     report_draft_service,
     solution_proposal_draft_service,
     retrieval_service,
+    screen_image_service,
     technical_reference_resolver_service,
 )
 from app.services.text_validation_service import REFORMULATION_REPLY, validate_and_clean_message
@@ -311,6 +312,11 @@ def _route_message(
         _record_error_code_context(context, code, record)
         if record is not None and record.reply:
             return record.reply
+        # Code inconnu, mais la photo montre un écran déjà connu (image de
+        # symptôme) : on cherche les interventions de ce symptôme.
+        if understood.photo_text and screen_image_service.find_screen_symptoms(db, understood.photo_text):
+            trace("ROUTING", "Code inconnu, écran reconnu sur la photo : recherche du symptôme")
+            return _handle_symptom_search(db, context, understood, message)
         return (
             f"Aucune consigne enregistrée pour le code « {code} »"
             f"{f' sur {device_type.upper()}' if device_type else ''}. "
@@ -450,6 +456,22 @@ def _handle_symptom_search(
     # un modèle cité dans un message précédent ne doit pas filtrer celui-ci.
     # null -> aucun filtre modèle, seul device_type s'applique.
     model_name = (understood.model_name_text or "").strip() or None
+
+    # Photo d'écran du technicien : si son texte ressemble à celui d'un écran
+    # connu (image de symptôme), le symptôme de cet écran est cherché aussi.
+    if understood.photo_text:
+        screen_matches = screen_image_service.find_screen_symptoms(db, understood.photo_text)
+        if screen_matches and not query_symptoms and search_text:
+            query_symptoms = [{"number": 1, "text": search_text}]
+        known_texts = {" ".join(symptom["text"].split()).casefold() for symptom in query_symptoms}
+        for match in screen_matches:
+            if len(query_symptoms) >= settings.max_symptoms_per_message:
+                break
+            if " ".join(match["text"].split()).casefold() in known_texts:
+                continue
+            query_symptoms.append({"number": len(query_symptoms) + 1, "text": match["text"]})
+            trace("IMAGES", "Écran reconnu sur la photo : son symptôme est ajouté à la recherche",
+                  symptom_id=match["symptom_id"], score=match["score"])
 
     cases = case_retrieval_service.find_similar_cases(
         db, search_text=search_text, device_type=device_type, model_name=model_name, symptoms=query_symptoms
@@ -761,6 +783,8 @@ def _summarize_cases(
         "l'annonce pas (« voici l'image… ») : le technicien voit directement l'image à cet endroit.\n"
         "- Si tu as écarté au moins un cas candidat, ajoute juste après la première ligne : « J'ai compris : … », "
         "une phrase qui reformule le problème tel que tu l'as compris.\n"
+        "- Pièces : si une étape demande une pièce dont le cas dit où la trouver, ajoute « (où la trouver : …) » "
+        "à cette étape, sans rien inventer.\n"
         "- Au plus une question courte à la fin, seulement si une précision manque vraiment.\n"
         "3. Interdits. Ne parle jamais d'essais sans effet, de résultats négatifs, de numéros de symptômes, "
         "de « recoupements », de fiabilité ni de doutes sur le lien entre les cas. Ne mentionne jamais la "
@@ -810,6 +834,8 @@ def _format_case(case: dict, index: int | None = None) -> str:
     opened_at = case.get("opened_at")
     date_txt = f", le {opened_at:%d/%m/%Y}" if hasattr(opened_at, "strftime") else ""
     diagnostic_txt = f" Diagnostic : {case['diagnosis']}." if case.get("diagnosis") else ""
+    # Où trouver les pièces (saisi dans l'ajout d'intervention).
+    parts_txt = "".join(f" Pièce « {part['name']} » : où la trouver : {part['location']}." for part in case.get("parts") or [])
     fiabilite = (
         f" (fiabilité connue : {case['confidence']['accuracy_score']:.0%} sur {case['confidence']['attempts']} cas)"
         if case.get("confidence")
@@ -826,7 +852,7 @@ def _format_case(case: dict, index: int | None = None) -> str:
     return (
         f"{prefixe} ({author}, {case['device_label']}{date_txt}) : {_format_matched_symptoms(case)}. "
         f"Bilan : {_FINAL_OUTCOME_LABELS.get(case.get('final_outcome_status'), 'non renseigné')}{fiabilite}."
-        f"{diagnostic_txt}"
+        f"{diagnostic_txt}{parts_txt}"
         f"\n  Actions qui ont marché :{actions_txt}{additions_txt}"
     )
 

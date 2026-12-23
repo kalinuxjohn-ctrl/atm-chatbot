@@ -222,6 +222,11 @@ def _add_links(db: Session, link_model, key: str, item_id: int, image_ids: list[
         changed = True
     _publish(db, list(image_ids))
     db.flush()
+    if link_model is SymptomImage:
+        # Image de symptôme : Claude dira si c'est un écran et lira son texte,
+        # en arrière-plan, une fois l'enregistrement validé.
+        from app.services import screen_image_service  # import tardif : il importe ce module
+        screen_image_service.queue_reading(db, list(image_ids))
     return changed
 
 
@@ -512,7 +517,10 @@ def place_reply_images(reply: str, allowed: list[dict]) -> tuple[str, list[dict]
 # ====================================================================
 
 def _refs(images: list[Image]) -> list[CatalogImageRef]:
-    return [CatalogImageRef(file=image.file_name, caption=image.caption) for image in images]
+    return [
+        CatalogImageRef(file=image.file_name, caption=image.caption, kind=image.image_kind, screen_text=image.screen_text)
+        for image in images
+    ]
 
 
 def sync_documents(db: Session, *, action_ids: list[int] | None = None, symptoms: bool = False) -> None:
@@ -584,6 +592,8 @@ def ensure_image_row(db: Session, ref: CatalogImageRef, folder: Path) -> Image |
             image.status = "published"
         if ref.caption and not image.caption:
             image.caption = ref.caption
+        if ref.kind and not image.image_kind:
+            image.image_kind, image.screen_text = ref.kind, ref.screen_text
         return image
     path = folder / ref.file
     if not path.is_file():
@@ -594,6 +604,8 @@ def ensure_image_row(db: Session, ref: CatalogImageRef, folder: Path) -> Image |
         byte_size=path.stat().st_size,
         caption=ref.caption,
         status="published",
+        image_kind=ref.kind,
+        screen_text=ref.screen_text,
     )
     db.add(image)
     db.flush()
@@ -642,6 +654,8 @@ def list_admin_images(db: Session) -> list[dict]:
             "image_id": image.image_id,
             "caption": image.caption,
             "status": image.status,
+            "image_kind": image.image_kind,
+            "screen_text": image.screen_text,
             "created_at": image.created_at,
             "solutions": solutions[image.image_id],
             "symptoms": symptoms[image.image_id],

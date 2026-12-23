@@ -30,6 +30,7 @@ EFFECTIVE_ACTION_OUTCOMES = ("resolved", "partial")
 
 MAX_SYMPTOMS = 20
 MAX_ACTIONS = 30
+MAX_PARTS = 10
 
 
 # ====================================================================
@@ -69,6 +70,17 @@ class SubmittedDiagnosis(BaseModel):
     root_cause_component_text: Optional[str] = Field(None, max_length=200)
 
 
+class SubmittedPart(BaseModel):
+    """
+    Une pièce utile à l'intervention et où la trouver (stock, magasin,
+    emplacement dans l'appareil...). Gardée dans le contenu de l'ajout :
+    le chatbot la cite quand la procédure en a besoin ou quand on la demande.
+    """
+
+    name: NonEmptyStr = Field(..., max_length=200, description="La pièce, ex. courroie du lecteur de carte.")
+    location: NonEmptyStr = Field(..., max_length=500, description="Où la trouver, ex. magasin de Douala, étagère B3.")
+
+
 class SubmittedDevice(BaseModel):
     """
     L'appareil réparé → une ligne device. Le backend cherche d'abord un appareil
@@ -95,6 +107,8 @@ class SubmittedInterventionContent(BaseModel):
     symptoms: list[SubmittedSymptom] = Field(..., min_length=1, max_length=MAX_SYMPTOMS)
     actions: list[SubmittedAction] = Field(..., min_length=1, max_length=MAX_ACTIONS)
     diagnosis: Optional[SubmittedDiagnosis] = None
+    # Pièces et où les trouver (facultatif).
+    parts: list[SubmittedPart] = Field(default_factory=list, max_length=MAX_PARTS)
 
     @model_validator(mode="after")
     def check_consistency(self):

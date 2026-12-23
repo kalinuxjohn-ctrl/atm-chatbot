@@ -1941,6 +1941,29 @@
   gap: 12px;
 }
 
+.diagnostic-image-reading {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 10px;
+}
+
+.diagnostic-image-reading legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.diagnostic-image-reading[hidden],
+.diagnostic-image-reading > [hidden] {
+  display: none;
+}
+
+.diagnostic-image-reading > .button {
+  justify-self: start;
+}
+
 .target-picker {
   display: grid;
   gap: 6px;

@@ -162,6 +162,7 @@ def build_case_dossier(db: Session, stored_result: dict, device_type: str | None
         "diagnosis": diagnosis.description if diagnosis else None,
         "diagnosis_confirmed": bool(diagnosis and diagnosis.confirmed),
         "root_cause_component": _root_cause_component(db, diagnosis),
+        "parts": case.get("parts") or [],
         "confidence": case["confidence"],
     }
 
@@ -240,6 +241,8 @@ def _format_dossier(dossier: dict) -> str:
     else:
         lines.append("- Cause identifiée : non renseignée")
     lines.append(f"- Pièce en cause : {dossier['root_cause_component'] or 'non renseignée'}")
+    for part in dossier.get("parts") or []:
+        lines.append(f"- Pièce « {part['name']} » : où la trouver : {part['location']}")
     if dossier["confidence"]:
         lines.append(
             f"- Fiabilité connue de la solution : {dossier['confidence']['accuracy_score']:.0%} "

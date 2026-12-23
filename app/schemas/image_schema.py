@@ -72,6 +72,9 @@ class CatalogImageRef(BaseModel):
 
     file: str
     caption: Optional[str] = Field(None, max_length=300)
+    # Images de symptômes : écran ou photo du matériel, et texte affiché à l'écran.
+    kind: Optional[Literal["screen", "photo"]] = None
+    screen_text: Optional[str] = Field(None, max_length=2000)
 
     @field_validator("file")
     @classmethod

@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.tracing import trace
 from app.models.intervention import Diagnosis, Intervention
+from app.models.intervention_add import InterventionAdd
 from app.models.solution_proposal import SolutionProposal
 from app.models.technician import Technician
 from app.services.retrieval_service import fetch_similar_symptoms_per_symptom
@@ -166,9 +167,26 @@ def build_case(
             for a in actions
         ],
         "diagnosis": diagnosis.description if diagnosis else None,
+        "parts": intervention_parts(db, intervention_id),
         "final_outcome_status": intervention.final_outcome_status,
         "confidence": _lookup_confidence(db, intervention, actions, device_type),
     }
+
+
+def intervention_parts(db: Session, intervention_id: int) -> list[dict]:
+    """
+    Pièces de l'intervention et où les trouver, saisies dans l'ajout
+    d'intervention qui l'a créée (contenu JSON, clé "parts"). [] sinon.
+    """
+    intervention_add = (
+        db.query(InterventionAdd).filter(InterventionAdd.created_intervention_id == intervention_id).first()
+    )
+    parts = (getattr(intervention_add, "content", None) or {}).get("parts") or []
+    return [
+        {"name": part["name"], "location": part["location"]}
+        for part in parts
+        if isinstance(part, dict) and part.get("name") and part.get("location")
+    ]
 
 
 def _proposer_name(db: Session, proposal_id: int) -> str:
@@ -264,4 +282,4 @@ def _catalog_symptom_id_solved_by(confirmed_action, intervention_symptoms: list)
     for symptom in sorted(intervention_symptoms, key=lambda s: s.intervention_symptom_id):
         if symptom.symptom_id is not None:
             return symptom.symptom_id
-    return None
+    return None

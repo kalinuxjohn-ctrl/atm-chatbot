@@ -18,7 +18,7 @@ Administration (clé X-Admin-Key ajoutée par le gateway) :
 """
 
 import re
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import FileResponse
@@ -27,11 +27,12 @@ from sqlalchemy.orm import Session
 
 from app.api.routes.admin import require_admin
 from app.core.database import get_db
-from app.core.errors import InvalidReferenceError
+from app.core.errors import InvalidReferenceError, ReferenceNotFoundError
 from app.core.gateway_identity import effective_technician_id
 from app.core.tracing import trace
 from app.schemas.image_schema import CatalogItemImagesUpdate, ImageOut, ImageUpload
-from app.services import image_service
+from app.models.image import Image
+from app.services import image_service, screen_image_service
 
 # Le nom du fichier est son empreinte : son contenu ne change jamais.
 _IMMUTABLE_CACHE = "private, max-age=31536000, immutable"
@@ -125,6 +126,11 @@ class ImageLinksUpdate(BaseModel):
     # Clés renvoyées par GET /api/admin/images/targets ("action:12", "symptom:4" ou "text:<texte>").
     solutions: list[str] = Field(default_factory=list, max_length=image_service.MAX_TARGETS)
     symptoms: list[str] = Field(default_factory=list, max_length=image_service.MAX_TARGETS)
+    # Écran ou photo du matériel, et texte de l'écran (corrigé par l'admin).
+    # Absent : la lecture faite par Claude est gardée.
+    image_kind: Optional[Literal["screen", "photo"]] = None
+    screen_text: Optional[str] = Field(None, max_length=screen_image_service.MAX_SCREEN_TEXT)
+    reading_edited: bool = False
 
 
 @admin_router.get("/images")
@@ -142,9 +148,26 @@ def rattacher_image(image_id: int, payload: ImageLinksUpdate, db: Session = Depe
     for key in payload.solutions + payload.symptoms:
         if len(key) > 2000:
             raise InvalidReferenceError("Texte de solution ou de symptôme trop long.")
+    if payload.reading_edited:
+        image = db.get(Image, image_id)
+        if image is None:
+            raise ReferenceNotFoundError("Image introuvable.")
+        screen_image_service.set_screen_reading(db, image, payload.image_kind, payload.screen_text)
     return image_service.set_image_links(
         db, image_id, caption=payload.caption, solution_keys=payload.solutions, symptom_keys=payload.symptoms,
     )
+
+
+@admin_router.post("/images/{image_id}/read-screen")
+def relire_ecran(image_id: int, db: Session = Depends(get_db)) -> dict:
+    """Relit l'image avec Claude (écran ou matériel, texte affiché) et renvoie l'image à jour."""
+    image = db.get(Image, image_id)
+    if image is None:
+        raise ReferenceNotFoundError("Image introuvable.")
+    screen_image_service.read_image(db, image)
+    db.commit()
+    image_service.sync_documents(db, symptoms=True)
+    return next(item for item in image_service.list_admin_images(db) if item["image_id"] == image_id)
 
 
 @admin_router.delete("/images/{image_id}", status_code=204)
