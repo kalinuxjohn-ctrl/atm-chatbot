@@ -101,6 +101,18 @@ export const interventionAddApi = {
     requestAtmChatbotAdmin(`/intervention_add/${encodeURIComponent(interventionAddId)}/${decision}`, { method: "POST", body: decisionBody }),
 };
 
+/** Images du catalogue : envoi (en attente jusqu'à l'enregistrement), fichier, images d'une solution. */
+export const imageApi = {
+  upload: (dataBase64, caption = null) =>
+    requestAtmChatbotAdmin("/images", { method: "POST", body: { content_type: "image/jpeg", data_base64: dataBase64, caption } }),
+  fileUrl: (imageId) => `${ATM_CHATBOT_ADMIN_API_PREFIX}/images/${encodeURIComponent(imageId)}/file`,
+  setCaption: (imageId, caption) =>
+    requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}/caption`, { method: "PUT", body: { caption } }),
+  listForAction: (actionId) => requestAtmChatbotAdmin(`/action_catalog/${encodeURIComponent(actionId)}/images`),
+  replaceForAction: (actionId, imageIds) =>
+    requestAtmChatbotAdmin(`/action_catalog/${encodeURIComponent(actionId)}/images`, { method: "PUT", body: { image_ids: imageIds } }),
+};
+
 export const actionCatalogApi = {
   list: () => requestAtmChatbotAdmin("/action_catalog"),
   create: (action) => requestAtmChatbotAdmin("/action_catalog", { method: "POST", body: action }),

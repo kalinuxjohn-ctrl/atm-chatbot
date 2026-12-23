@@ -15,6 +15,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.schemas.device_type import NonEmptyStr
+from app.schemas.image_schema import MAX_IMAGES_PER_ITEM
 
 ProposalStatus = Literal["pending", "approved", "rejected"]
 # Sous-ensemble de l'ENUM action_outcome : on ne propose que ce qui a (au moins en partie) marché.
@@ -68,6 +69,8 @@ class SolutionProposalCreate(BaseModel):
     proposed_action: NonEmptyStr = Field(..., max_length=2000, description="Ce que le technicien a fait.")
     result_description: NonEmptyStr = Field(..., max_length=2000, description="Ce qui s'est passé ensuite.")
     outcome_status: ProposalOutcome = "resolved"
+    # Photos envoyées avant (POST /api/images) : rattachées à la solution si l'admin approuve.
+    image_ids: list[int] = Field(default_factory=list, max_length=MAX_IMAGES_PER_ITEM)
 
 
 class SolutionProposalCreated(BaseModel):
@@ -105,6 +108,7 @@ class SolutionProposalOut(BaseModel):
     reviewed_by: Optional[str] = None
     admin_comment: Optional[str] = None
     approved_action_id: Optional[int] = None
+    image_ids: list[int] = Field(default_factory=list)
 
 
 class ProposalApproval(BaseModel):
@@ -116,6 +120,9 @@ class ProposalApproval(BaseModel):
     # Facultatif : libellé officiel de l'action au catalogue (par défaut, le
     # texte du technicien). Sert aussi à la détection de doublon.
     canonical_text: Optional[str] = Field(None, max_length=500)
+    # Photos gardées pour la solution (ordre d'affichage). None = toutes celles du technicien ;
+    # celles qui sont retirées sont supprimées.
+    image_ids: Optional[list[int]] = Field(None, max_length=MAX_IMAGES_PER_ITEM)
 
 
 class ProposalRejection(BaseModel):

@@ -39,6 +39,8 @@ class ConversationMessage(Base):
     role = Column(Text, nullable=False)  # "user" | "assistant" -- contraint en base (CHECK)
     content = Column(Text, nullable=False)
     detected_error_code = Column(Text)
+    # Images du catalogue montrées avec cette réponse (migration 0031), réaffichées dans l'historique.
+    images = Column(JSONB)
     error_code_id = Column(Integer, ForeignKey("code_erreur.error_code_id", ondelete="SET NULL"))
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), nullable=False)
 
@@ -63,4 +65,4 @@ class ConversationContext(Base):
         TIMESTAMP(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
-    conversation = relationship("Conversation", back_populates="context")
+    conversation = relationship("Conversation", back_populates="context")

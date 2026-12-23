@@ -32,7 +32,7 @@ from app.schemas.catalog_schema import (
     DeviceModelAdminCreate,
     DeviceModelAdminOut,
 )
-from app.services import catalog_service, device_model_catalog_service, error_code_service, usual_problem_service
+from app.services import catalog_service, device_model_catalog_service, error_code_service, image_service, usual_problem_service
 
 error_code_router = APIRouter(
     prefix="/api/admin/error_code",
@@ -61,7 +61,14 @@ device_model_router = APIRouter(
 
 @action_catalog_router.get("", response_model=list[ActionCatalogAdminOut])
 def lister_actions_catalogue(db: Session = Depends(get_db)) -> list[ActionCatalogAdminOut]:
-    return catalog_service.list_catalog_actions(db)
+    actions = catalog_service.list_catalog_actions(db)
+    images = image_service.images_of_actions(db, [action.action_id for action in actions])
+    return [
+        ActionCatalogAdminOut.model_validate(action).model_copy(
+            update={"image_ids": [image.image_id for image in images.get(action.action_id, [])]},
+        )
+        for action in actions
+    ]
 
 
 @action_catalog_router.post("", response_model=ActionCatalogAdminOut, status_code=201)

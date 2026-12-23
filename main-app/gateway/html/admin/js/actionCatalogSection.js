@@ -1,5 +1,6 @@
 import { createElementWithText } from "/shared/js/domHelpers.js";
-import { actionCatalogApi } from "./atmChatbotAdminApi.js";
+import { actionCatalogApi, imageApi } from "./atmChatbotAdminApi.js";
+import { createAdminImagePicker } from "./adminImagePicker.js";
 import { showSectionStatus } from "./administrationWidgets.js";
 
 export function connectActionCatalogSection(section, onActionsChanged) {
@@ -14,6 +15,57 @@ export function connectActionCatalogSection(section, onActionsChanged) {
   };
   const submitButton = form.querySelector('button[type="submit"]');
   let actions = [];
+
+  /** Bouton « Photos (n) » d'une solution : ouvre sous la ligne la gestion de ses images. */
+  function createPhotosControls(action, item) {
+    const count = action.image_ids?.length ?? 0;
+    const toggle = createElementWithText("button", "button button-secondary button-small", count ? `Photos (${count})` : "Ajouter des photos");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    let panel = null;
+    toggle.addEventListener("click", () => {
+      if (panel) {
+        panel.remove();
+        panel = null;
+        toggle.setAttribute("aria-expanded", "false");
+        return;
+      }
+      panel = createElementWithText("div", "action-catalog-photos");
+      const picker = createAdminImagePicker({ label: "Ajouter des photos" });
+      picker.setImageIds(action.image_ids ?? []);
+      const hint = createElementWithText("p", "muted", "Ces photos accompagnent la solution quand l'ATM-Chatbot la propose. Elles sont aussi écrites dans le fichier JSON de la solution.");
+      const save = createElementWithText("button", "button button-add button-small", "Enregistrer les photos");
+      save.type = "button";
+      const message = createElementWithText("p", "admin-image-picker-message");
+      message.hidden = true;
+      save.addEventListener("click", async () => {
+        if (picker.isBusy()) {
+          message.textContent = "Patientez : une photo est encore en cours d'envoi.";
+          message.hidden = false;
+          return;
+        }
+        save.disabled = true;
+        try {
+          const saved = await imageApi.replaceForAction(action.action_id, picker.getImageIds());
+          action.image_ids = saved.map((image) => image.image_id);
+          toggle.textContent = action.image_ids.length ? `Photos (${action.image_ids.length})` : "Ajouter des photos";
+          panel.remove();
+          panel = null;
+          toggle.setAttribute("aria-expanded", "false");
+          showSectionStatus(statusLine, `Photos de « ${action.canonical_text} » enregistrées.`);
+        } catch (error) {
+          message.textContent = error.message;
+          message.hidden = false;
+        } finally {
+          save.disabled = false;
+        }
+      });
+      panel.append(hint, picker.element, save, message);
+      item.append(panel);
+      toggle.setAttribute("aria-expanded", "true");
+    });
+    return toggle;
+  }
 
   function renderActions() {
     const search = searchInput.value.trim().toLocaleLowerCase();
@@ -32,6 +84,7 @@ export function connectActionCatalogSection(section, onActionsChanged) {
         item.append(
           details,
           createElementWithText("small", "muted", `Action n° ${action.action_id}`),
+          createPhotosControls(action, item),
         );
         return item;
       }));

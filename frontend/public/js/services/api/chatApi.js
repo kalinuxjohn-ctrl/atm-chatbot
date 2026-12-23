@@ -13,6 +13,7 @@
 import { FORCE_MOCKS } from "../../config.js";
 import { ApiRequestError, postJson, postJsonStream } from "../../core/httpClient.js";
 import { mockChatResponse, mockErrorCodeSelectionResponse } from "./mocks.js";
+import { readReplyImages } from "./replyImages.js";
 
 /**
  * @returns {Promise<{conversationId: number, reply: string, solutionProposalAvailable: boolean,
@@ -106,5 +107,6 @@ function readChatResponse(payload) {
     interventionAddAvailable: payload.intervention_add_available === true,
     interventionAddProblem: payload.intervention_add_problem ?? null,
     solutionProposalDraft: readProposalDraft(payload.solution_proposal_draft),
+    images: readReplyImages(payload.images),
   };
 }

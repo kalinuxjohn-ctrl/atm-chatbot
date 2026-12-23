@@ -38,7 +38,8 @@ from app.models.solution_proposal import SolutionProposal
 from app.models.technician import Technician
 from app.schemas.solution_proposal_schema import ProposalApproval, ProposalRejection, SolutionProposalCreate
 from app.services import (
-    catalog_service, context_service, conversation_service, solution_proposal_draft_service, stats_service,
+    catalog_service, context_service, conversation_service, image_service, solution_proposal_draft_service,
+    stats_service,
 )
 
 PROPOSAL_RECORDED_REPLY = (
@@ -118,6 +119,7 @@ def create_proposal(db: Session, conversation_id: int, payload: SolutionProposal
         proposed_action=payload.proposed_action,
         result_description=payload.result_description,
         outcome_status=payload.outcome_status,
+        image_ids=image_service.check_images(db, payload.image_ids, technician_id=payload.technician_id),
         conversation_context_snapshot=_build_snapshot(context, active, recent_message_ids),
         status="pending",
     )
@@ -204,6 +206,7 @@ def describe_proposal(db: Session, proposal: SolutionProposal) -> dict:
         "reviewed_by": proposal.reviewed_by,
         "admin_comment": proposal.admin_comment,
         "approved_action_id": proposal.approved_action_id,
+        "image_ids": list(proposal.image_ids or []),
     }
 
 
@@ -245,12 +248,23 @@ def approve_proposal(
                 integration = "action_created"
 
         attached_action = _attach_to_problem(db, proposal, action_id)
+        # Photos du technicien : celles que l'admin garde illustrent la solution du catalogue.
+        submitted_images = list(proposal.image_ids or [])
+        kept_images = image_service.check_images(
+            db, submitted_images if review.image_ids is None else review.image_ids,
+        )
+        image_service.add_action_images(db, action_id, kept_images)
+        removed_files = image_service.discard_pending(db, [i for i in submitted_images if i not in kept_images])
+        proposal.image_ids = kept_images
         _mark_reviewed(proposal, "approved", review.reviewed_by, review.admin_comment)
         proposal.approved_action_id = action_id
         db.commit()
     except Exception:
         db.rollback()
         raise
+    image_service.remove_files(removed_files)
+    if kept_images:
+        image_service.sync_documents(db, action_ids=[action_id])
 
     # L'approbation est déjà persistée ; un échec du recalcul sera signalé en 409.
     if attached_action is not None:
@@ -307,7 +321,11 @@ def reject_proposal(db: Session, proposal_id: int, review: ProposalRejection) ->
     proposal = get_proposal(db, proposal_id)
     _ensure_pending(proposal)
     _mark_reviewed(proposal, "rejected", review.reviewed_by, review.admin_comment)
+    # Photos jamais publiées : supprimées avec la décision.
+    removed_files = image_service.discard_pending(db, proposal.image_ids)
+    proposal.image_ids = []
     db.commit()
+    image_service.remove_files(removed_files)
     trace("PROPOSAL", "Proposition rejetée", proposal_id=proposal_id)
     return proposal
 

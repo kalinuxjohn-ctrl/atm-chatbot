@@ -60,6 +60,7 @@ services:
       - ./db/problemes_officiels:/app/db/problemes_officiels:ro
       - ./db/problemes_exemples:/app/db/problemes_exemples:ro
       - ./db/interventions_exemples:/app/db/interventions_exemples:ro
+      - ./db/images:/app/db/images:ro
 
     # Applique chaque migration de db/migrations/*.sql UNE SEULE FOIS,
     # peu importe combien de fois ce conteneur redémarre -- une table
@@ -118,6 +119,7 @@ services:
         python -m scripts.load_official_problems
         python -m scripts.load_example_problems
         python -m scripts.load_intervention_examples
+        python -m scripts.load_catalog_images
 
 
   chatbot-backend:
@@ -172,6 +174,7 @@ services:
       - ./app:/app/app
       - ./db/code_erreurs:/app/db/code_erreurs
       - ./db/actions:/app/db/actions
+      - ./db/images:/app/db/images
       - ./scripts:/app/scripts:ro
 
     command:

@@ -7,6 +7,7 @@
 
 import { STORAGE_KEYS } from "../../config.js";
 import { getJson } from "../../core/httpClient.js";
+import { readReplyImages } from "./replyImages.js";
 
 const EMPTY_CONVERSATION = { conversationId: null, deviceType: "gab", messages: [] };
 
@@ -46,6 +47,7 @@ export async function readConversation(conversationId, technicianId) {
       text: message.content,
       detectedErrorCode: message.detected_error_code ?? null,
       errorCodeId: message.error_code_id ?? null,
+      images: readReplyImages(message.images),
       channel: "text",
       time: new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(message.created_at)),
     })),

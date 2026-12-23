@@ -45,7 +45,9 @@ from app.schemas.intervention_add_schema import (
     ReviewedInterventionContent,
     SubmittedDevice,
 )
-from app.services import catalog_service, intervention_service, stats_service, technical_reference_resolver_service
+from app.services import (
+    catalog_service, image_service, intervention_service, stats_service, technical_reference_resolver_service,
+)
 from app.services.retrieval_service import store_symptom_embedding
 from app.services.solution_proposal_service import load_conversation_for_technician
 
@@ -87,6 +89,7 @@ def submit_intervention_add(db: Session, submission: InterventionAddRequest) -> 
             "opened_at": submission.opened_at or datetime.now(timezone.utc),
         }
     )
+    _check_content_images(db, content, technician_id=submission.technician_id)
     stored = content.model_dump(mode="json")
 
     intervention_add = InterventionAdd(
@@ -168,6 +171,7 @@ def describe_intervention_add(db: Session, intervention_add: InterventionAdd) ->
 def create_admin_intervention(
     db: Session, content: AdminInterventionCreate, admin_username: str,
 ) -> tuple[InterventionAdd, InsertionPreview, WrittenRows]:
+    _check_content_images(db, content)
     stored = content.model_dump(mode="json")
     intervention_add = InterventionAdd(
         technician_id=None,
@@ -182,6 +186,7 @@ def create_admin_intervention(
     plan = build_insertion_plan(db, intervention_add)
     try:
         written = _write_plan(db, plan)
+        touched_actions, symptoms_changed = _link_plan_images(db, content, plan)
         intervention_add.intervention_add_id = None
         intervention_add.created_intervention_id = written.intervention_id
         _mark_reviewed(intervention_add, "approved", admin_username, None)
@@ -193,6 +198,7 @@ def create_admin_intervention(
     except Exception:
         db.rollback()
         raise
+    image_service.sync_documents(db, action_ids=touched_actions, symptoms=symptoms_changed)
     trace(
         "INTERVENTION_ADD", "Intervention ajoutee directement par un administrateur",
         intervention_add_id=intervention_add.intervention_add_id,
@@ -207,11 +213,18 @@ def update_intervention_add(db: Session, intervention_add_id: int, edit: Interve
     intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
     _ensure_pending(intervention_add)
     _check_references(db, edit.content)
+    _check_content_images(db, edit.content)
+    # Photos du technicien retirées par l'admin : supprimées (jamais publiées).
+    kept = set(_content_image_ids(edit.content.model_dump(mode="json")))
+    removed_files = image_service.discard_pending(
+        db, [image_id for image_id in _content_image_ids(intervention_add.content) if image_id not in kept],
+    )
 
     intervention_add.content = edit.content.model_dump(mode="json")
     intervention_add.last_edited_by = edit.edited_by
     intervention_add.last_edited_at = datetime.now(timezone.utc)
     db.commit()
+    image_service.remove_files(removed_files)
     trace("INTERVENTION_ADD", "Demande d'ajout corrigée par un administrateur", intervention_add_id=intervention_add_id)
     return intervention_add
 
@@ -235,12 +248,16 @@ def approve_intervention_add(db: Session, intervention_add_id: int, review: Inte
 
     try:
         written = _write_plan(db, plan)
+        touched_actions, symptoms_changed = _link_plan_images(
+            db, ReviewedInterventionContent.model_validate(intervention_add.content), plan,
+        )
         _mark_reviewed(intervention_add, "approved", review.reviewed_by, review.admin_comment)
         intervention_add.created_intervention_id = written.intervention_id
         db.commit()
     except Exception:
         db.rollback()
         raise
+    image_service.sync_documents(db, action_ids=touched_actions, symptoms=symptoms_changed)
 
     # L'écriture est déjà validée ; un échec du recalcul sera signalé en 409.
     stats_service.recompute_stats_safely(db)
@@ -260,7 +277,10 @@ def reject_intervention_add(db: Session, intervention_add_id: int, review: Inter
     intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
     _ensure_pending(intervention_add)
     _mark_reviewed(intervention_add, "rejected", review.reviewed_by, review.admin_comment)
+    # Photos jamais publiées : supprimées avec la décision.
+    removed_files = image_service.discard_pending(db, _content_image_ids(intervention_add.content))
     db.commit()
+    image_service.remove_files(removed_files)
     trace("INTERVENTION_ADD", "Demande d'ajout rejetée", intervention_add_id=intervention_add_id)
     return intervention_add
 
@@ -283,6 +303,7 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
     intervention = _approved_intervention(db, intervention_add)
     content = edit.content
     device = _check_references(db, content)
+    _check_content_images(db, content)
 
     old_symptoms = sorted(intervention.symptoms, key=lambda row: row.intervention_symptom_id)
     kept_positions, to_embed = set(), []
@@ -380,6 +401,16 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
                 **content.diagnosis.model_dump(include={"description", "confirmed", "root_cause_component_text", "root_cause_component_id"}),
             ))
 
+        touched_actions, symptoms_changed = _link_content_images(
+            db, content, [row.symptom_id for row in symptom_rows], [planned.action_id for planned in planned_actions],
+        )
+        # Photos retirées par l'admin : supprimées du catalogue (et du dossier, après le commit).
+        kept_images = set(_content_image_ids(content.model_dump(mode="json")))
+        removed_files, unlinked_actions, unlinked_symptoms = image_service.delete_images(
+            db, [image_id for image_id in _content_image_ids(intervention_add.content) if image_id not in kept_images],
+        )
+        touched_actions = sorted(set(touched_actions) | set(unlinked_actions))
+        symptoms_changed = symptoms_changed or unlinked_symptoms
         intervention_add.content = content.model_dump(mode="json")
         intervention_add.last_edited_by = edit.edited_by
         intervention_add.last_edited_at = datetime.now(timezone.utc)
@@ -388,6 +419,8 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
         db.rollback()
         raise
 
+    image_service.remove_files(removed_files)
+    image_service.sync_documents(db, action_ids=touched_actions, symptoms=symptoms_changed)
     stats_service.recompute_stats_safely(db)
     trace(
         "INTERVENTION_ADD", "Intervention approuvée modifiée par un administrateur",
@@ -847,3 +880,51 @@ def _unique_texts(texts) -> list[str]:
             seen.add(text.casefold())
             unique.append(text)
     return unique
+
+
+# ====================================================================
+# Photos des symptômes et des solutions
+# ====================================================================
+
+def _check_content_images(db: Session, content, technician_id: int | None = None) -> None:
+    """Chaque photo citée existe ; envoyée par ce technicien (demande d'un technicien) ou déjà publiée."""
+    for item in [*content.symptoms, *content.actions]:
+        item.image_ids = image_service.check_images(db, item.image_ids, technician_id=technician_id)
+
+
+def _content_image_ids(content: dict | None) -> list[int]:
+    content = content or {}
+    return [
+        image_id
+        for item in [*(content.get("symptoms") or []), *(content.get("actions") or [])]
+        for image_id in item.get("image_ids") or []
+    ]
+
+
+def _link_content_images(
+    db: Session, content: ReviewedInterventionContent, symptom_ids: list[int | None], action_ids: list[int | None],
+) -> tuple[list[int], bool]:
+    """
+    Rattache les photos au catalogue : celles d'un symptôme à son symptôme du
+    catalogue, celles d'une action à sa solution. flush seulement. Renvoie
+    les solutions dont le JSON doit être réécrit, et si symptomes.json l'est aussi.
+    """
+    touched_actions: list[int] = []
+    symptoms_changed = False
+    for symptom, symptom_id in zip(content.symptoms, symptom_ids):
+        if symptom_id is not None and symptom.image_ids:
+            symptoms_changed |= image_service.add_symptom_images(db, symptom_id, symptom.image_ids)
+    for action, action_id in zip(content.actions, action_ids):
+        if action_id is not None and action.image_ids and image_service.add_action_images(db, action_id, action.image_ids):
+            touched_actions.append(action_id)
+    return touched_actions, symptoms_changed
+
+
+def _link_plan_images(db: Session, content: ReviewedInterventionContent, plan: InsertionPlan) -> tuple[list[int], bool]:
+    """Après _write_plan : les ID du catalogue sont connus pour chaque symptôme et chaque action, dans l'ordre."""
+    return _link_content_images(
+        db,
+        content,
+        [planned.symptom_id for planned in plan.preview.intervention_symptom],
+        [planned.action_id for planned in plan.preview.intervention_action],
+    )

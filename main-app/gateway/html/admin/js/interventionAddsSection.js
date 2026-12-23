@@ -14,6 +14,7 @@ import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { actionCatalogApi, interventionAddApi } from "./atmChatbotAdminApi.js";
 import { connectAdminInterventionForm } from "./adminInterventionForm.js";
+import { createImageStrip } from "./adminImagePicker.js";
 import {
   STATUS_LABELS,
   connectStatusFilter,
@@ -69,6 +70,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
       if (symptom.severity) {
         listItem.append(createElementWithText("small", "muted", `Gravité : ${symptom.severity}`));
       }
+      if (symptom.image_ids?.length) listItem.append(createImageStrip(symptom.image_ids));
       symptomList.append(listItem);
     }
     return symptomList;
@@ -89,6 +91,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         action.targets_symptom_number ? `vise le symptôme ${action.targets_symptom_number}` : "tous les symptômes",
       ].join(" · ");
       listItem.append(actionTitle, createElementWithText("span", "", action.result_description), createElementWithText("small", "muted", details));
+      if (action.image_ids?.length) listItem.append(createImageStrip(action.image_ids));
       actionList.append(listItem);
     }
     return actionList;

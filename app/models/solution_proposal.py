@@ -4,7 +4,7 @@ un technicien, en attente de la décision d'un administrateur.
 """
 
 from sqlalchemy import Column, Enum, ForeignKey, Integer, Text, TIMESTAMP, func
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from app.core.database import Base
 
@@ -48,3 +48,5 @@ class SolutionProposal(Base):
     reviewed_by = Column(Text)
     admin_comment = Column(Text)
     approved_action_id = Column(Integer, ForeignKey("action.action_id"))
+    # Photos jointes par le technicien (migration 0031) : rattachées à la solution à l'approbation.
+    image_ids = Column(ARRAY(Integer), nullable=False, default=list)

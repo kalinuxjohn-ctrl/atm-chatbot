@@ -39,6 +39,7 @@ from app.services import (
     conversation_service,
     error_code_service,
     greeting_service,
+    image_service,
     claude_service,
     message_understanding_service,
     photo_ocr_service,
@@ -183,7 +184,17 @@ def handle_chat_message(
 
     if on_reply_delta is not None and not has_streamed:
         emit_delta(reply)
+    # Nouvelle recherche avec résultats : images des symptômes recoupés et des
+    # solutions proposées, gardées avec la réponse pour l'historique.
+    search_now = context.get("last_search")
+    reply_images = (
+        image_service.images_for_search(db, search_now)
+        if search_now is not None and search_now is not search_before and search_now.get("results")
+        else []
+    )
     assistant_message = conversation_service.save_message(db, conversation.conversation_id, "assistant", reply)
+    if reply_images:
+        assistant_message.images = reply_images
     if detected_error_code:
         assistant_message.detected_error_code = detected_error_code
         assistant_message.error_code_id = detected_error_code_id
@@ -223,6 +234,7 @@ def handle_chat_message(
         "intervention_add_available": intervention_add_available,
         "intervention_add_problem": search_after.get("query") if intervention_add_available else None,
         "solution_proposal_draft": proposal_draft,
+        "images": reply_images,
     }
 
 

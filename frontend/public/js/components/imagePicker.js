@@ -1,0 +1,125 @@
+/**
+ * Choix de photos dans un formulaire (proposition de solution, ajout
+ * d'intervention) : chaque photo est réduite (1600 px, JPEG), envoyée tout de
+ * suite, puis montrée en vignette avec une croix pour la retirer.
+ * getImageIds() donne les numéros à joindre à la demande.
+ */
+
+import { uploadImage } from "../services/api/imageApi.js";
+import { createElement } from "../utils/dom.js";
+import { createIcon } from "./icons.js";
+
+const MAX_SIDE_PX = 1600;
+const JPEG_QUALITY = 0.82;
+
+async function shrinkToJpeg(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_SIDE_PX / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+  return { dataBase64: dataUrl.split(",")[1], previewUrl: dataUrl };
+}
+
+/**
+ * @param {object} options
+ * @param {() => number} options.getTechnicianId
+ * @param {string} [options.label]
+ * @param {number} [options.max]
+ */
+export function createImagePicker({ getTechnicianId, label = "Ajouter des photos", max = 6 }) {
+  const root = createElement("div", "image-picker");
+  const list = createElement("div", "image-picker-list");
+  const message = createElement("p", "image-picker-message");
+  message.hidden = true;
+  const addButton = createElement("label", "image-picker-add");
+  const input = createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.multiple = true;
+  addButton.append(input, createIcon("camera"), createElement("span", "", label));
+  root.append(list, addButton, message);
+
+  /** @type {Array<{imageId: number|null, previewUrl: string, element: HTMLElement}>} */
+  let items = [];
+  let pendingUploads = 0;
+
+  function refresh() {
+    addButton.hidden = items.length >= max;
+  }
+
+  function showMessage(text) {
+    message.textContent = text;
+    message.hidden = !text;
+  }
+
+  function addItem(previewUrl) {
+    const element = createElement("figure", "image-picker-item is-uploading");
+    const picture = createElement("img");
+    picture.src = previewUrl;
+    picture.alt = "";
+    const remove = createElement("button", "image-picker-remove");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Retirer cette photo");
+    remove.append(createIcon("close"));
+    element.append(picture, remove);
+    const item = { imageId: null, previewUrl, element };
+    remove.addEventListener("click", () => {
+      items = items.filter((candidate) => candidate !== item);
+      element.remove();
+      refresh();
+    });
+    items.push(item);
+    list.append(element);
+    refresh();
+    return item;
+  }
+
+  input.addEventListener("change", async () => {
+    const files = [...input.files].filter((file) => file.type.startsWith("image/"));
+    input.value = "";
+    showMessage("");
+    const room = max - items.length;
+    if (files.length > room) showMessage(`Au plus ${max} photos : les suivantes sont ignorées.`);
+    for (const file of files.slice(0, Math.max(0, room))) {
+      pendingUploads += 1;
+      let item = null;
+      try {
+        const { dataBase64, previewUrl } = await shrinkToJpeg(file);
+        item = addItem(previewUrl);
+        const { imageId } = await uploadImage({ technicianId: getTechnicianId(), dataBase64 });
+        item.imageId = imageId;
+        item.element.classList.remove("is-uploading");
+      } catch (error) {
+        console.error("Photo non envoyée :", error);
+        if (item) {
+          items = items.filter((candidate) => candidate !== item);
+          item.element.remove();
+          refresh();
+        }
+        showMessage("Une photo n'a pas pu être envoyée. Réessayez.");
+      } finally {
+        pendingUploads -= 1;
+      }
+    }
+  });
+
+  return {
+    element: root,
+    getImageIds: () => items.filter((item) => item.imageId !== null).map((item) => item.imageId),
+    isBusy: () => pendingUploads > 0,
+    setDisabled(isDisabled) {
+      input.disabled = isDisabled;
+      root.classList.toggle("is-disabled", isDisabled);
+    },
+    reset() {
+      items = [];
+      list.replaceChildren();
+      showMessage("");
+      refresh();
+    },
+  };
+}

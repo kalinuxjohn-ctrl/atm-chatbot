@@ -5,6 +5,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.device_type import NonEmptyStr
+from app.schemas.image_schema import CatalogImageRef
 
 
 class SimilarActionCandidate(BaseModel):
@@ -26,12 +27,16 @@ class ActionCatalogDocument(BaseModel):
     catalog_number: int = Field(..., ge=1)
     canonical_text: NonEmptyStr = Field(..., max_length=500)
     device_type: Optional[Literal["gab", "tpe"]] = None
+    # Images de la solution (fichiers de db/images/), dans l'ordre d'affichage.
+    images: list[CatalogImageRef] = Field(default_factory=list)
 
 
 class ActionCatalogAdminOut(BaseModel):
     action_id: int
     canonical_text: str
     device_type: Optional[Literal["gab", "tpe"]] = None
+    # Images de la solution (ordre d'affichage), pour la gestion dans l'administration.
+    image_ids: list[int] = []
 
     model_config = {"from_attributes": True}
 

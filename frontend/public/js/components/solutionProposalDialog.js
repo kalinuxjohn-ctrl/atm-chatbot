@@ -10,6 +10,7 @@
 
 import { getFriendlyErrorMessage } from "../core/httpClient.js";
 import { getProposalContext, submitProposal } from "../services/api/solutionProposalApi.js";
+import { createImagePicker } from "./imagePicker.js";
 import { createElement } from "../utils/dom.js";
 
 const MIN_TEXT_LENGTH = 5;
@@ -31,6 +32,8 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
   const success = dialog.querySelector("[data-proposal-success]");
   const cancelButton = dialog.querySelector("[data-proposal-cancel]");
   const submitButton = dialog.querySelector("[data-proposal-submit]");
+  const imagePicker = createImagePicker({ getTechnicianId: () => target?.technicianId, label: "Ajouter des photos" });
+  dialog.querySelector("[data-proposal-images]").append(imagePicker.element);
 
   let target = null; // { conversationId, technicianId } de la proposition en cours
   let requestToken = 0; // ignore les réponses d'une ouverture précédente (fenêtre fermée entre-temps)
@@ -91,6 +94,7 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     target = { conversationId, technicianId };
     const token = ++requestToken;
     form.reset();
+    imagePicker.reset();
     if (prefill) {
       form.elements.proposedAction.value = prefill.proposedAction ?? "";
       form.elements.resultDescription.value = prefill.resultDescription ?? "";
@@ -124,7 +128,8 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     const outcomeStatus = form.elements.outcomeStatus.value || "resolved";
     if (proposedAction.length < MIN_TEXT_LENGTH) return { error: "Décrivez l’action que vous avez réalisée.", field: "proposedAction" };
     if (resultDescription.length < MIN_TEXT_LENGTH) return { error: "Décrivez le résultat obtenu.", field: "resultDescription" };
-    return { proposedAction, resultDescription, outcomeStatus };
+    if (imagePicker.isBusy()) return { error: "Patientez : une photo est encore en cours d’envoi.", field: "proposedAction" };
+    return { proposedAction, resultDescription, outcomeStatus, imageIds: imagePicker.getImageIds() };
   }
 
   form.addEventListener("submit", async (event) => {

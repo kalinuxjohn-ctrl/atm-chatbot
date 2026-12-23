@@ -2,6 +2,7 @@ import { getFriendlyErrorMessage } from "../core/httpClient.js";
 import { submitInterventionAdd } from "../services/api/interventionAddApi.js";
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { createImagePicker } from "./imagePicker.js";
 
 const MAX_SYMPTOMS = 20;
 const MAX_ACTIONS = 30;
@@ -26,6 +27,16 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
   let sequence = 0;
   let submitting = false;
   let opener = null;
+  // Photos de chaque symptôme et de chaque action (une ligne -> son sélecteur).
+  const imagePickers = new WeakMap();
+
+  function attachImagePicker(row, label) {
+    const picker = createImagePicker({ getTechnicianId: () => target?.technicianId, label });
+    imagePickers.set(row, picker);
+    row.append(picker.element);
+  }
+
+  const imageIdsOf = (row) => imagePickers.get(row)?.getImageIds() ?? [];
 
   function showError(message, control = null) {
     errorBox.textContent = message;
@@ -104,6 +115,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
       field("Problème observé *", "textarea", "text", { required: true, maxLength: 1000 }),
       field("Gravité (facultatif)", "input", "severity", { maxLength: 50 }),
     );
+    attachImagePicker(row, "Photos du problème");
     get(row, "text").value = text;
     refreshRows();
     return row;
@@ -127,6 +139,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     confirmed.dataset.field = "confirmed";
     check.append(confirmed, document.createTextNode("C’est cette action qui a résolu le problème"));
     row.append(grid, check);
+    attachImagePicker(row, "Photos de la solution");
     confirmed.addEventListener("change", () => {
       if (confirmed.checked) get(row, "outcome").value = "resolved";
     });
@@ -180,6 +193,10 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     for (const control of form.querySelectorAll("textarea, input:not([type=checkbox])")) {
       control.value = control.value.trim();
     }
+    if ([...symptoms.children, ...actions.children].some((row) => imagePickers.get(row)?.isBusy())) {
+      showError("Patientez : une photo est encore en cours d’envoi.");
+      return null;
+    }
     const invalid = findInvalidField();
     if (invalid) {
       showError(...invalid);
@@ -196,6 +213,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
       is_confirmed_solution: get(row, "confirmed").checked,
       targets_symptom_number: get(row, "target").value
         ? symptomRows.findIndex((symptom) => symptom.dataset.key === get(row, "target").value) + 1 : null,
+      image_ids: imageIdsOf(row),
     }));
     return {
       technician_id: target.technicianId,
@@ -216,6 +234,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
       symptoms: symptomRows.map((row) => ({
         text: get(row, "text").value,
         severity: get(row, "severity").value || null,
+        image_ids: imageIdsOf(row),
       })),
       actions: actionValues,
       diagnosis: value("diagnosis")

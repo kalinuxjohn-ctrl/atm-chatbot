@@ -37,6 +37,8 @@ from app.api.routes.usual_problem import router as usual_problem_router
 from app.api.routes.intervention_add import router as intervention_add_router
 from app.api.routes.admin_intervention_add import router as admin_intervention_add_router
 from app.api.routes.admin_claude_access import router as admin_claude_access_router
+from app.api.routes.images import admin_router as admin_images_router
+from app.api.routes.images import router as images_router
 from app.core.errors import (
     AccessDeniedError,
     ExternalServiceUnavailableError,
@@ -72,6 +74,8 @@ app.middleware("http")(require_gateway_identity)
 
 app.include_router(interventions_router)
 app.include_router(chat_router)
+app.include_router(images_router)
+app.include_router(admin_images_router)
 app.include_router(catalog_router)
 app.include_router(error_codes_router)
 app.include_router(admin_router)

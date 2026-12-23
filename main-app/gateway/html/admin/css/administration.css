@@ -1547,3 +1547,150 @@
 .account-edit-form .form-actions {
   margin: 0;
 }
+
+/* ---------------------------------------------------------------------------
+   Photos des symptômes et des solutions (formulaires, propositions, catalogue)
+   --------------------------------------------------------------------------- */
+.admin-image-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-image-picker-list,
+.admin-image-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-image-picker-list:empty {
+  display: none;
+}
+
+.admin-image-picker-item,
+.admin-image-strip a {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 84px;
+  margin: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.admin-image-strip {
+  margin-top: 6px;
+}
+
+.admin-image-strip a {
+  width: 64px;
+  height: 64px;
+}
+
+.admin-image-picker-item a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.admin-image-picker-item img,
+.admin-image-strip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-image-picker-item.is-uploading img {
+  opacity: 0.45;
+}
+
+.admin-image-picker-item.is-uploading::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  content: "Envoi…";
+  font-size: 0.72rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.admin-image-picker-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #c62828;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.admin-image-picker-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.admin-image-picker-add {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.admin-image-picker-add[hidden] {
+  display: none;
+}
+
+/* Le vrai champ fichier couvre le bouton : un toucher l'ouvre directement. */
+.admin-image-picker-add input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.admin-image-picker-add svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-image-picker-message {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.82rem;
+}
+
+.action-catalog-item {
+  flex-wrap: wrap;
+}
+
+.action-catalog-photos {
+  display: grid;
+  flex-basis: 100%;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.action-catalog-photos .button {
+  justify-self: start;
+}

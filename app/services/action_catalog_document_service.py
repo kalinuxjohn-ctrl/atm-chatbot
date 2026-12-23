@@ -62,10 +62,26 @@ def persist_document(document: ActionCatalogDocument):
         raise StateConflictError(
             f"Le fichier {document.catalog_number}.json existe déjà : rechargez le catalogue avant de créer une action."
         )
-    content = json.dumps(document.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n"
+    content = _document_json(document)
     _write(path, content.encode("utf-8"))
     try:
         yield
     except BaseException:
         path.unlink(missing_ok=True)
         raise
+
+
+def write_document(document: ActionCatalogDocument) -> None:
+    """Crée ou remplace db/actions/N.json (écriture atomique), ex. pour mettre à jour ses images."""
+    folder = directory()
+    folder.mkdir(parents=True, exist_ok=True)
+    content = _document_json(document)
+    _write(folder / f"{document.catalog_number}.json", content.encode("utf-8"))
+
+
+def _document_json(document: ActionCatalogDocument) -> str:
+    """JSON d'une solution ; la clé « images » n'apparaît que si la solution a des photos."""
+    data = document.model_dump(mode="json")
+    if not data.get("images"):
+        data.pop("images", None)
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"

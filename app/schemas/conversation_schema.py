@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.device_type import DeviceType
 from app.schemas.photo_schema import PhotoAttachment
+from app.schemas.image_schema import ReplyImage
 
 
 class ChatRequest(BaseModel):
@@ -50,6 +51,8 @@ class ChatResponse(BaseModel):
     # résultat connus), complétée par CE message. Le frontend la montre ; le technicien
     # l'envoie lui-même (POST .../solution-proposals). None sinon.
     solution_proposal_draft: Optional["SolutionProposalDraftOut"] = None
+    # Images des symptômes et solutions du catalogue liés au diagnostic (vide sinon).
+    images: list[ReplyImage] = Field(default_factory=list)
 
 
 class SolutionProposalDraftOut(BaseModel):
@@ -86,6 +89,7 @@ class ConversationMessageOut(BaseModel):
     content: str
     detected_error_code: Optional[str] = None
     error_code_id: Optional[int] = None
+    images: list[ReplyImage] = Field(default_factory=list)
     created_at: datetime
 
 

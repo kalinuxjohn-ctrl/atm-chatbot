@@ -7,6 +7,7 @@
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { solutionProposalApi } from "./atmChatbotAdminApi.js";
+import { createAdminImagePicker, createImageStrip } from "./adminImagePicker.js";
 import {
   DEVICE_TYPE_LABELS,
   STATUS_LABELS,
@@ -76,6 +77,7 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
       proposal.result_description ? ` — ${proposal.result_description}` : "",
     );
     solutionZone.append(result);
+    if (proposal.status !== "pending" && proposal.image_ids?.length) solutionZone.append(createImageStrip(proposal.image_ids));
 
     card.append(header, problemZone, solutionZone);
     card.append(proposal.status === "pending" ? createProposalDecisionForm(proposal, card) : createDecisionSummary(proposal));
@@ -108,11 +110,19 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
     catalogLabelInput.value = (proposal.proposed_action ?? "").slice(0, 500);
     catalogLabelField.append(catalogLabelInput);
 
+    // Photos de la solution : celles du technicien, à garder ou retirer ; l'admin peut en ajouter.
+    const imagesField = createElementWithText("div", "form-field", "Photos jointes à la solution (si vous approuvez)");
+    const imagePicker = createAdminImagePicker({ label: "Ajouter des photos" });
+    imagePicker.setImageIds(proposal.image_ids ?? []);
+    imagesField.append(imagePicker.element);
+
     return createDecisionForm({
       reviewerName,
-      extraFields: [catalogLabelField],
+      extraFields: [catalogLabelField, imagesField],
       onDecision: async (decision, comment) => {
+        if (imagePicker.isBusy()) throw new Error("Patientez : une photo est encore en cours d'envoi.");
         const decisionBody = { reviewed_by: reviewerName, admin_comment: comment || null };
+        if (decision === "approve") decisionBody.image_ids = imagePicker.getImageIds();
         if (decision === "approve" && catalogLabelInput.value.trim()) {
           decisionBody.canonical_text = catalogLabelInput.value.trim();
         }

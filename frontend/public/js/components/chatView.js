@@ -7,6 +7,7 @@ import { createElement, formatTime, prefersReducedMotion } from "../utils/dom.js
 import { renderAvatar } from "./avatar.js";
 import { createIcon } from "./icons.js";
 import { renderMessageMarkdown } from "../utils/messageMarkdown.js";
+import { createReplyImages } from "./replyImages.js";
 
 /*
  * Rythme de l'envoi et de la réponse
@@ -279,7 +280,7 @@ export function createChatView({
     return card;
   }
 
-  function appendAssistant({ text, channel, time, canProposeSolution = false, canAddIntervention = false, interventionProblem = null, proposalDraft = null }, { animate = true, existingShell = null } = {}) {
+  function appendAssistant({ text, channel, time, canProposeSolution = false, canAddIntervention = false, interventionProblem = null, proposalDraft = null, images = [] }, { animate = true, existingShell = null } = {}) {
     const followsBottom = conversationElement.scrollHeight - conversationElement.clientHeight - conversationElement.scrollTop <= 80;
     const { message, body } = existingShell || createAssistantShell(time);
     if (existingShell) {
@@ -289,6 +290,7 @@ export function createChatView({
     }
     if (!animate) message.classList.remove("message-enter-fade");
     body.append(createTextBubble(text, true));
+    if (Array.isArray(images) && images.length) body.append(createReplyImages(images));
 
     const listenButton = createElement("button", "message-listen-button");
     listenButton.type = "button";

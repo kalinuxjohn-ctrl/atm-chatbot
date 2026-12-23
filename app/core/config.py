@@ -88,6 +88,9 @@ class Settings(BaseSettings):
     admin_api_key: str = ""
     error_code_documents_dir: str = "db/code_erreurs"
     action_catalog_documents_dir: str = "db/actions"
+    # Images des symptômes et des solutions (migration 0031) : fichiers et db/images/symptomes.json.
+    catalog_images_dir: str = "db/images"
+    catalog_image_max_bytes: int = 5_000_000
     official_problem_documents_dir: str = "db/problemes_officiels"
     example_problem_documents_dir: str = "db/problemes_exemples"
     intervention_example_documents_file: str = "db/interventions_exemples/catalogue.json"

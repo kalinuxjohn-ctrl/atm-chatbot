@@ -142,6 +142,7 @@ def get_conversation_history(db: Session, conversation_id: int, technician_id: i
                 "content": message.content,
                 "detected_error_code": message.detected_error_code,
                 "error_code_id": message.error_code_id,
+                "images": getattr(message, "images", None) or [],
                 "created_at": message.created_at,
             }
             for message in get_messages_after(db, conversation_id)

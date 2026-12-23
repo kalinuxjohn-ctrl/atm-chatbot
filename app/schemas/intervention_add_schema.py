@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.device_type import DeviceType, NonEmptyStr
 from app.schemas.intervention_schema import ActionOutcome
+from app.schemas.image_schema import MAX_IMAGES_PER_ITEM
 
 InterventionAddStatus = Literal["pending", "approved", "rejected"]
 # Valeurs de l'ENUM PostgreSQL intervention_outcome (migration 0001).
@@ -40,6 +41,8 @@ class SubmittedSymptom(BaseModel):
 
     text: NonEmptyStr = Field(..., max_length=1000, description="Le problème, dans les mots du technicien.")
     severity: Optional[str] = Field(None, max_length=50)
+    # Photos du symptôme (POST /api/images), rattachées au symptôme du catalogue à l'enregistrement.
+    image_ids: list[int] = Field(default_factory=list, max_length=MAX_IMAGES_PER_ITEM)
 
 
 class SubmittedAction(BaseModel):
@@ -53,6 +56,8 @@ class SubmittedAction(BaseModel):
     # Numéro du symptôme visé dans la liste `symptoms` (1 = le premier). Vide = tous les symptômes.
     targets_symptom_number: Optional[int] = Field(None, ge=1)
     performed_at: Optional[datetime] = None
+    # Photos de la solution, rattachées à la solution du catalogue à l'enregistrement.
+    image_ids: list[int] = Field(default_factory=list, max_length=MAX_IMAGES_PER_ITEM)
 
 
 class SubmittedDiagnosis(BaseModel):

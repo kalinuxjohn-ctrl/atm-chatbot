@@ -1,6 +1,7 @@
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { interventionAddApi } from "./atmChatbotAdminApi.js";
+import { createAdminImagePicker } from "./adminImagePicker.js";
 
 // Seules les actions qui ont marché sont enregistrées : le chatbot ne s'en sert que pour
 // donner la procédure qui règle le problème (les essais sans effet n'apportent rien).
@@ -32,6 +33,18 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   let baseContent = null; // contenu d'origine : garde les champs absents du formulaire (dates, ticket…)
   let nextSymptomId = 0;
   let busy = false;
+  // Photos de chaque symptôme et de chaque action (ligne -> sélecteur).
+  const imagePickers = new WeakMap();
+
+  function photosField(row, label) {
+    const picker = createAdminImagePicker({ label });
+    imagePickers.set(row, picker);
+    const wrapper = createElementWithText("div", "form-field", "Photos (facultatif)");
+    wrapper.append(picker.element);
+    return wrapper;
+  }
+
+  const imageIdsOf = (row) => imagePickers.get(row)?.getImageIds() ?? [];
 
   function showError(message) {
     errorLine.textContent = message;
@@ -74,11 +87,11 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     const actions = [...actionList.children];
     for (const [index, row] of symptoms.entries()) {
       row.querySelector("legend").textContent = `Symptôme ${index + 1}`;
-      row.querySelector("button").disabled = symptoms.length === 1;
+      row.querySelector("[data-remove-row]").disabled = symptoms.length === 1;
     }
     for (const [index, row] of actions.entries()) {
       row.querySelector("legend").textContent = `Action ${index + 1}`;
-      row.querySelector("button").disabled = actions.length === 1;
+      row.querySelector("[data-remove-row]").disabled = actions.length === 1;
       const target = row.querySelector("[data-action-target]");
       const previous = target.value;
       target.replaceChildren(...[
@@ -111,6 +124,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
 
   function removeButton(row, label) {
     const button = createElementWithText("button", "button button-danger", label);
+    button.dataset.removeRow = "";
     button.type = "button";
     button.prepend(createIcon("trash"));
     button.addEventListener("click", () => {
@@ -127,7 +141,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     row.dataset.symptomId = String(++nextSymptomId);
     row.append(document.createElement("legend"), field("Description du symptôme",
       textarea(1000, "Décrivez ce que vous avez constaté, ex. Le GAB avale la carte et affiche « Carte retenue ».")),
-      removeButton(row, "Retirer ce symptôme"));
+      photosField(row, "Photos du symptôme"), removeButton(row, "Retirer ce symptôme"));
     symptomList.append(row);
     refreshRows();
     return row;
@@ -156,7 +170,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     row.append(document.createElement("legend"), field("Action effectuée", text),
       field("Rattacher à une action du catalogue", catalogAction),
       field("Résultat observé", result), field("Effet de l'action", outcome),
-      field("Symptôme visé", target), confirmedLabel, removeButton(row, "Retirer cette action"));
+      field("Symptôme visé", target), confirmedLabel, photosField(row, "Photos de la solution"),
+      removeButton(row, "Retirer cette action"));
     actionList.append(row);
     refreshRows();
     return row;
@@ -196,6 +211,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     const symptomRows = content.symptoms.map((symptom) => {
       const row = appendSymptom();
       row.querySelector("textarea").value = symptom.text;
+      imagePickers.get(row)?.setImageIds(symptom.image_ids ?? []);
       return row;
     });
     const actionRows = content.actions.map(() => appendAction());
@@ -204,6 +220,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       const row = actionRows[index];
       row.querySelector("[data-action-text]").value = action.text;
       row.querySelector("[data-action-result]").value = action.result_description;
+      imagePickers.get(row)?.setImageIds(action.image_ids ?? []);
       selectValue(row.querySelector("[data-action-outcome]"), action.outcome_status);
       row.querySelector("[data-action-confirmed]").checked = Boolean(action.is_confirmed_solution);
       row.querySelector("[data-action-target]").value = action.targets_symptom_number
@@ -239,6 +256,10 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || !form.reportValidity()) return;
+    if ([...symptomList.children, ...actionList.children].some((row) => imagePickers.get(row)?.isBusy())) {
+      showError("Patientez : une photo est encore en cours d'envoi.");
+      return;
+    }
     showError("");
     const value = (name) => form.elements.namedItem(name).value.trim();
     const symptomRows = [...symptomList.children];
@@ -257,6 +278,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
           ? Number(row.querySelector("[data-action-catalog]").value)
           : null,
         targets_symptom_number: target ? symptomRows.findIndex((symptom) => symptom.dataset.symptomId === target) + 1 : null,
+        image_ids: imageIdsOf(row),
       };
     });
     const hasSolution = actions.some((action) => action.is_confirmed_solution);
@@ -274,6 +296,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       symptoms: symptomRows.map((row, index) => ({
         ...(baseContent?.symptoms[index]?.severity ? { severity: baseContent.symptoms[index].severity } : {}),
         text: row.querySelector("textarea").value.trim(),
+        image_ids: imageIdsOf(row),
       })),
       actions,
       diagnosis: value("diagnosis") ? {

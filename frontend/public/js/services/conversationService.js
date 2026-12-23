@@ -94,6 +94,7 @@ export function createConversationService({ technicianId }) {
         canAddIntervention: result.interventionAddAvailable === true,
         interventionProblem: result.interventionAddProblem ?? null,
         proposalDraft: result.solutionProposalDraft ?? null,
+        images: result.images ?? [],
         detectedErrorCode: result.detectedErrorCode ?? null,
         errorCodeId: result.errorCodeId ?? null,
       });
