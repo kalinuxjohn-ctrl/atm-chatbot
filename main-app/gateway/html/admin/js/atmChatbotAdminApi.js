@@ -108,6 +108,12 @@ export const imageApi = {
   fileUrl: (imageId) => `${ATM_CHATBOT_ADMIN_API_PREFIX}/images/${encodeURIComponent(imageId)}/file`,
   setCaption: (imageId, caption) =>
     requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}/caption`, { method: "PUT", body: { caption } }),
+  /** Rubrique « Images du diagnostic ». */
+  list: () => requestAtmChatbotAdmin("/images"),
+  targets: () => requestAtmChatbotAdmin("/images/targets"),
+  setLinks: (imageId, links) =>
+    requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}/links`, { method: "PUT", body: links }),
+  remove: (imageId) => requestAtmChatbotAdmin(`/images/${encodeURIComponent(imageId)}`, { method: "DELETE" }),
   listForAction: (actionId) => requestAtmChatbotAdmin(`/action_catalog/${encodeURIComponent(actionId)}/images`),
   replaceForAction: (actionId, imageIds) =>
     requestAtmChatbotAdmin(`/action_catalog/${encodeURIComponent(actionId)}/images`, { method: "PUT", body: { image_ids: imageIds } }),

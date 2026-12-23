@@ -146,6 +146,7 @@ def get_viewable_image(db: Session, image_id: int, *, technician_id: int | None,
         or (technician_id is not None and image.uploaded_by_technician_id == technician_id)
     )
     if not visible or not image_path(image).is_file():
+        trace("IMAGES", "Image refusée ou absente", image_id=image_id, by_admin=is_admin)
         raise ReferenceNotFoundError("Image introuvable.")
     return image
 
@@ -156,6 +157,7 @@ def set_caption(db: Session, image_id: int, caption: str | None) -> Image:
         raise ReferenceNotFoundError("Image introuvable.")
     image.caption = " ".join((caption or "").split())[:300] or None
     db.flush()
+    trace("IMAGES", "Légende d'image modifiée", image_id=image_id, has_caption=image.caption is not None)
     return image
 
 
@@ -232,6 +234,7 @@ def replace_action_images(db: Session, action_id: int, image_ids: list[int]) -> 
         db.add(ActionImage(action_id=action_id, image_id=image_id, display_order=order))
     _publish(db, image_ids)
     db.flush()
+    trace("IMAGES", "Images d'une solution remplacées", action_id=action_id, image_count=len(image_ids))
 
 
 def discard_pending(db: Session, image_ids: list[int] | None) -> list[Path]:
@@ -248,6 +251,8 @@ def discard_pending(db: Session, image_ids: list[int] | None) -> list[Path]:
         paths.append(image_path(image))
         db.delete(image)
     db.flush()
+    if paths:
+        trace("IMAGES", "Images en attente supprimées", image_count=len(paths))
     return paths
 
 
@@ -384,11 +389,11 @@ def images_for_search(db: Session, last_search: dict | None) -> list[dict]:
                     "kind": kind,
                     "label": labels.get(item_id, ""),
                 })
-    if reply_images:
-        trace(
-            "IMAGES", "Images jointes à la réponse",
-            image_count=len(reply_images), symptom_count=len(symptom_ids), solution_count=len(action_ids),
-        )
+    # Tracé même à zéro : « pas d'image » se diagnostique (symptômes et solutions non rattachés au catalogue).
+    trace(
+        "IMAGES", "Images jointes à la réponse" if reply_images else "Aucune image pour cette recherche",
+        image_count=len(reply_images), catalog_symptom_count=len(symptom_ids), catalog_solution_count=len(action_ids),
+    )
     return reply_images
 
 
@@ -483,3 +488,210 @@ def ensure_image_row(db: Session, ref: CatalogImageRef, folder: Path) -> Image |
     db.add(image)
     db.flush()
     return image
+
+
+# ====================================================================
+# Rubrique « Images du diagnostic » (administration)
+# ====================================================================
+#
+# Une image y est rattachée à des « cibles » : une solution et/ou des
+# symptômes. Une cible est soit un élément du catalogue ("action:12",
+# "symptom:4"), soit un texte d'intervention pas encore rattaché au
+# catalogue ("text:<texte exact>") : dans ce cas l'élément du catalogue est
+# créé (ou retrouvé à texte identique) et les interventions qui portent ce
+# texte y sont rattachées. C'est ce qui permet d'illustrer aussi les
+# interventions d'exemple, saisies en texte libre.
+
+TEXT_KEY_PREFIX = "text:"
+MAX_TARGETS = 20
+
+
+def _normalized(text_value: str) -> str:
+    return " ".join((text_value or "").split()).casefold()
+
+
+def list_admin_images(db: Session) -> list[dict]:
+    images = db.query(Image).order_by(Image.created_at.desc(), Image.image_id.desc()).all()
+    if not images:
+        return []
+    ids = [image.image_id for image in images]
+    solutions: dict[int, list[dict]] = {image_id: [] for image_id in ids}
+    symptoms: dict[int, list[dict]] = {image_id: [] for image_id in ids}
+    for row in db.execute(text(
+        "SELECT link.image_id, action.action_id, action.canonical_text FROM image_action link "
+        "JOIN action ON action.action_id = link.action_id WHERE link.image_id IN :ids ORDER BY action.canonical_text"
+    ).bindparams(bindparam("ids", expanding=True)), {"ids": ids}).all():
+        solutions[row.image_id].append({"key": f"action:{row.action_id}", "label": row.canonical_text})
+    for row in db.execute(text(
+        "SELECT link.image_id, symptome.symptom_id, symptome.canonical_text FROM image_symptome link "
+        "JOIN symptome ON symptome.symptom_id = link.symptom_id WHERE link.image_id IN :ids ORDER BY symptome.canonical_text"
+    ).bindparams(bindparam("ids", expanding=True)), {"ids": ids}).all():
+        symptoms[row.image_id].append({"key": f"symptom:{row.symptom_id}", "label": row.canonical_text})
+    return [
+        {
+            "image_id": image.image_id,
+            "caption": image.caption,
+            "status": image.status,
+            "created_at": image.created_at,
+            "solutions": solutions[image.image_id],
+            "symptoms": symptoms[image.image_id],
+        }
+        for image in images
+    ]
+
+
+def link_targets(db: Session) -> dict:
+    """Solutions et symptômes qu'une image peut illustrer, avec le nombre d'interventions concernées."""
+    solutions = [
+        {"key": f"action:{row.action_id}", "label": row.canonical_text, "device_type": row.device_type,
+         "in_catalog": True, "case_count": row.case_count}
+        for row in db.execute(text(
+            "SELECT action.action_id, action.canonical_text, action.device_type::text AS device_type, "
+            "count(DISTINCT ai.intervention_id) AS case_count FROM action "
+            "LEFT JOIN action_intervention ai ON ai.action_id = action.action_id "
+            "GROUP BY action.action_id ORDER BY action.canonical_text"
+        )).all()
+    ]
+    solutions += [
+        {"key": f"{TEXT_KEY_PREFIX}{row.raw_text}", "label": row.raw_text, "device_type": row.device_type,
+         "in_catalog": False, "case_count": row.case_count}
+        for row in db.execute(text(
+            "SELECT ai.raw_text, min(appareil.device_type::text) AS device_type, count(DISTINCT ai.intervention_id) AS case_count "
+            "FROM action_intervention ai JOIN intervention ON intervention.intervention_id = ai.intervention_id "
+            "JOIN appareil ON appareil.device_id = intervention.device_id "
+            "WHERE ai.action_id IS NULL AND ai.outcome_status IN ('resolved', 'partial') "
+            "GROUP BY ai.raw_text ORDER BY ai.raw_text"
+        )).all()
+    ]
+    symptoms = [
+        {"key": f"symptom:{row.symptom_id}", "label": row.canonical_text, "device_type": row.device_type,
+         "in_catalog": True, "case_count": row.case_count}
+        for row in db.execute(text(
+            "SELECT symptome.symptom_id, symptome.canonical_text, min(appareil.device_type::text) AS device_type, "
+            "count(DISTINCT si.intervention_id) AS case_count FROM symptome "
+            "LEFT JOIN symptome_intervention si ON si.symptom_id = symptome.symptom_id "
+            "LEFT JOIN intervention ON intervention.intervention_id = si.intervention_id "
+            "LEFT JOIN appareil ON appareil.device_id = intervention.device_id "
+            "GROUP BY symptome.symptom_id ORDER BY symptome.canonical_text"
+        )).all()
+    ]
+    symptoms += [
+        {"key": f"{TEXT_KEY_PREFIX}{row.raw_text}", "label": row.raw_text, "device_type": row.device_type,
+         "in_catalog": False, "case_count": row.case_count}
+        for row in db.execute(text(
+            "SELECT si.raw_text, min(appareil.device_type::text) AS device_type, count(DISTINCT si.intervention_id) AS case_count "
+            "FROM symptome_intervention si JOIN intervention ON intervention.intervention_id = si.intervention_id "
+            "JOIN appareil ON appareil.device_id = intervention.device_id "
+            "WHERE si.symptom_id IS NULL GROUP BY si.raw_text ORDER BY si.raw_text"
+        )).all()
+    ]
+    return {"solutions": solutions, "symptoms": symptoms}
+
+
+def _resolve_action(db: Session, key: str) -> int:
+    if key.startswith("action:") and key[7:].isdigit():
+        if db.get(Action, int(key[7:])) is None:
+            raise InvalidReferenceError("Solution introuvable dans le catalogue.")
+        return int(key[7:])
+    if not key.startswith(TEXT_KEY_PREFIX):
+        raise InvalidReferenceError("Solution invalide.")
+    raw = key[len(TEXT_KEY_PREFIX):]
+    rows = db.execute(text(
+        "SELECT ai.intervention_action_id, appareil.device_type::text AS device_type FROM action_intervention ai "
+        "JOIN intervention ON intervention.intervention_id = ai.intervention_id "
+        "JOIN appareil ON appareil.device_id = intervention.device_id "
+        "WHERE ai.action_id IS NULL AND ai.raw_text = :raw"
+    ), {"raw": raw}).all()
+    if not rows:
+        raise InvalidReferenceError("Cette solution n'existe plus dans les interventions : rechargez la page.")
+    wanted = _normalized(raw)
+    action = next((candidate for candidate in db.query(Action).all() if _normalized(candidate.canonical_text) == wanted), None)
+    if action is None:
+        device_types = {row.device_type for row in rows}
+        device_type = device_types.pop() if len(device_types) == 1 else None
+        canonical_text = " ".join(raw.split())[:500]
+        action = Action(canonical_text=canonical_text, device_type=device_type)
+        db.add(action)
+        db.flush()
+    db.execute(text("UPDATE action_intervention SET action_id = :action_id WHERE action_id IS NULL AND raw_text = :raw"),
+               {"action_id": action.action_id, "raw": raw})
+    trace("IMAGES", "Solution d'intervention rattachée au catalogue", action_id=action.action_id, intervention_count=len(rows))
+    return action.action_id
+
+
+def _resolve_symptom(db: Session, key: str) -> int:
+    if key.startswith("symptom:") and key[8:].isdigit():
+        if db.get(Symptom, int(key[8:])) is None:
+            raise InvalidReferenceError("Symptôme introuvable dans le catalogue.")
+        return int(key[8:])
+    if not key.startswith(TEXT_KEY_PREFIX):
+        raise InvalidReferenceError("Symptôme invalide.")
+    raw = key[len(TEXT_KEY_PREFIX):]
+    count = db.execute(text("SELECT count(*) FROM symptome_intervention WHERE symptom_id IS NULL AND raw_text = :raw"),
+                       {"raw": raw}).scalar()
+    if not count:
+        raise InvalidReferenceError("Ce symptôme n'existe plus dans les interventions : rechargez la page.")
+    wanted = _normalized(raw)
+    symptom = next((candidate for candidate in db.query(Symptom).all() if _normalized(candidate.canonical_text) == wanted), None)
+    if symptom is None:
+        symptom = Symptom(canonical_text=" ".join(raw.split())[:1000])
+        db.add(symptom)
+        db.flush()
+    db.execute(text("UPDATE symptome_intervention SET symptom_id = :symptom_id WHERE symptom_id IS NULL AND raw_text = :raw"),
+               {"symptom_id": symptom.symptom_id, "raw": raw})
+    trace("IMAGES", "Symptôme d'intervention rattaché au catalogue", symptom_id=symptom.symptom_id, intervention_count=count)
+    return symptom.symptom_id
+
+
+def set_image_links(db: Session, image_id: int, *, caption: str | None, solution_keys: list[str], symptom_keys: list[str]) -> dict:
+    """
+    Légende et liste exacte des solutions et symptômes illustrés par l'image.
+    Commit ici ; JSON réécrits et statistiques recalculées ensuite (rattacher
+    des interventions au catalogue change leurs statistiques).
+    """
+    image = db.get(Image, image_id)
+    if image is None:
+        raise ReferenceNotFoundError("Image introuvable.")
+    if len(solution_keys) + len(symptom_keys) > MAX_TARGETS:
+        raise InvalidReferenceError(f"Au plus {MAX_TARGETS} solutions et symptômes par image.")
+    old_actions = [link.action_id for link in db.query(ActionImage).filter_by(image_id=image_id).all()]
+    try:
+        action_ids = list(dict.fromkeys(_resolve_action(db, key) for key in solution_keys))
+        symptom_ids = list(dict.fromkeys(_resolve_symptom(db, key) for key in symptom_keys))
+        image.caption = " ".join((caption or "").split())[:300] or None
+        db.query(ActionImage).filter_by(image_id=image_id).delete(synchronize_session=False)
+        db.query(SymptomImage).filter_by(image_id=image_id).delete(synchronize_session=False)
+        db.flush()
+        for action_id in action_ids:
+            _add_links(db, ActionImage, "action_id", action_id, [image_id])
+        for symptom_id in symptom_ids:
+            _add_links(db, SymptomImage, "symptom_id", symptom_id, [image_id])
+        if not action_ids and not symptom_ids:
+            image.status = "pending"
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    sync_documents(db, action_ids=sorted(set(old_actions) | set(action_ids)), symptoms=True)
+    if any(key.startswith(TEXT_KEY_PREFIX) for key in solution_keys + symptom_keys):
+        from app.services import stats_service  # import tardif : stats_service importe beaucoup de modules
+        stats_service.recompute_stats_safely(db)
+    trace(
+        "IMAGES", "Image rattachée au diagnostic",
+        image_id=image_id, solution_count=len(action_ids), symptom_count=len(symptom_ids), status=image.status,
+    )
+    return next(item for item in list_admin_images(db) if item["image_id"] == image_id)
+
+
+def delete_admin_image(db: Session, image_id: int) -> None:
+    if db.get(Image, image_id) is None:
+        raise ReferenceNotFoundError("Image introuvable.")
+    try:
+        files, action_ids, symptoms_changed = delete_images(db, [image_id])
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    remove_files(files)
+    sync_documents(db, action_ids=action_ids, symptoms=symptoms_changed)
+    trace("IMAGES", "Image supprimée par un administrateur", image_id=image_id, solution_count=len(action_ids))

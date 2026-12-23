@@ -21,6 +21,7 @@ import { createErrorCodesSection, createUsualProblemsSection } from "./savedRepl
 import { connectDeviceModelsSection } from "./deviceModelsSection.js";
 import { connectClaudeAccessSection } from "./claudeAccessSection.js";
 import { createSolutionProposalsSection } from "./solutionProposalsSection.js";
+import { connectDiagnosticImagesSection } from "./diagnosticImagesSection.js";
 import { markRequiredFields } from "./administrationWidgets.js";
 
 const DEFAULT_SECTION_NAME = "propositions";
@@ -64,6 +65,7 @@ if (currentUser && currentUser.role !== "admin") {
     interventions,
     actions,
     "modeles-equipement": deviceModels,
+    "images-diagnostic": connectDiagnosticImagesSection(document.querySelector('[data-section="images-diagnostic"]')),
     "acces-claude": connectClaudeAccessSection(document.querySelector('[data-section="acces-claude"]')),
     "codes-erreur": createErrorCodesSection({ showRecordCount: (count) => showSectionCounter("codes-erreur", count) }),
     "pannes-frequentes": createUsualProblemsSection({ showRecordCount: (count) => showSectionCounter("pannes-frequentes", count) }),

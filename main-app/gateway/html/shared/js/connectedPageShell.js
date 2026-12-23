@@ -40,6 +40,7 @@ const ADMINISTRATION_SECTIONS = [
   { name: "propositions", label: "Propositions", iconImage: "propositions", pending: true },
   { name: "interventions", label: "Ajouts d’intervention", iconImage: "interventions", pending: true },
   { name: "actions", label: "Catalogue d’actions", iconImage: "catalogue" },
+  { name: "images-diagnostic", label: "Images du diagnostic", iconImage: "images-diagnostic.svg" },
   { name: "modeles-equipement", label: "Modèles d’équipement", iconImage: "modeles" },
   { name: "acces-claude", label: "Accès à Claude", iconImage: "claude.svg" },
   { name: "codes-erreur", label: "Codes d’erreur", iconImage: "codes-erreur" },
@@ -122,6 +123,7 @@ function isCurrentPage(path) {
 const LINE_ICON_BY_PICTURE = {
   accueil: "home",
   "atm-chatbot": "atmChatbot",
+  "images-diagnostic": "image",
   rapports: "clipboardList",
   carte: "map",
   messagerie: "message",

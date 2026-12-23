@@ -11,6 +11,10 @@ Administration (clé X-Admin-Key ajoutée par le gateway) :
     PUT  /api/admin/images/{id}/caption   légende
     GET  /api/admin/action_catalog/{action_id}/images   images d'une solution du catalogue
     PUT  /api/admin/action_catalog/{action_id}/images   liste exacte des images (ordre d'affichage)
+    GET  /api/admin/images                        toutes les images, avec ce qu'elles illustrent
+    GET  /api/admin/images/targets                solutions et symptômes qu'une image peut illustrer
+    PUT  /api/admin/images/{id}/links             légende + solutions + symptômes illustrés
+    DELETE /api/admin/images/{id}                 suppression (fichier, base, JSON)
 """
 
 import re
@@ -112,3 +116,37 @@ def remplacer_images_solution(
     image_service.sync_documents(db, action_ids=[action_id])
     trace("ADMIN", "Images d'une solution du catalogue modifiées", action_id=action_id, image_count=len(payload.image_ids))
     return [image_service.to_out(image) for image in image_service.images_of_actions(db, [action_id])[action_id]]
+
+
+# ---- Rubrique « Images du diagnostic » ------------------------------------
+
+class ImageLinksUpdate(BaseModel):
+    caption: Optional[str] = Field(None, max_length=300)
+    # Clés renvoyées par GET /api/admin/images/targets ("action:12", "symptom:4" ou "text:<texte>").
+    solutions: list[str] = Field(default_factory=list, max_length=image_service.MAX_TARGETS)
+    symptoms: list[str] = Field(default_factory=list, max_length=image_service.MAX_TARGETS)
+
+
+@admin_router.get("/images")
+def lister_images(db: Session = Depends(get_db)) -> list[dict]:
+    return image_service.list_admin_images(db)
+
+
+@admin_router.get("/images/targets")
+def cibles_images(db: Session = Depends(get_db)) -> dict:
+    return image_service.link_targets(db)
+
+
+@admin_router.put("/images/{image_id}/links")
+def rattacher_image(image_id: int, payload: ImageLinksUpdate, db: Session = Depends(get_db)) -> dict:
+    for key in payload.solutions + payload.symptoms:
+        if len(key) > 2000:
+            raise InvalidReferenceError("Texte de solution ou de symptôme trop long.")
+    return image_service.set_image_links(
+        db, image_id, caption=payload.caption, solution_keys=payload.solutions, symptom_keys=payload.symptoms,
+    )
+
+
+@admin_router.delete("/images/{image_id}", status_code=204)
+def supprimer_image(image_id: int, db: Session = Depends(get_db)) -> None:
+    image_service.delete_admin_image(db, image_id)

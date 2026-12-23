@@ -204,6 +204,26 @@
             </section>
           </section>
 
+          <section class="administration-section" id="images-diagnostic" data-section="images-diagnostic" aria-labelledby="images-diagnostic-title" hidden>
+            <header class="administration-section-header">
+              <div>
+                <h2 id="images-diagnostic-title">Images du diagnostic</h2>
+                <p>Importez une image, retouchez-la (recadrer, dessiner, écrire), puis donnez son texte et choisissez la solution et les symptômes qu'elle illustre. L'ATM-Chatbot la montre quand son diagnostic les retrouve.</p>
+              </div>
+              <label class="button button-add diagnostic-images-import">
+                <input type="file" accept="image/*" multiple data-diagnostic-images-file>
+                <span data-icon="image"></span>Importer des images
+              </label>
+            </header>
+            <p class="section-status" data-diagnostic-images-status role="status"></p>
+            <div class="diagnostic-images-new" data-diagnostic-images-new aria-live="polite"></div>
+            <label class="search-field">
+              <span data-icon="search"></span>
+              <input type="search" placeholder="Rechercher par texte, solution ou symptôme…" data-diagnostic-images-search aria-label="Rechercher une image">
+            </label>
+            <div class="diagnostic-images-list" data-diagnostic-images-list aria-live="polite"></div>
+          </section>
+
           <section class="administration-section" id="modeles-equipement" data-section="modeles-equipement" aria-labelledby="modeles-equipement-title" hidden>
             <header class="administration-section-header">
               <div>

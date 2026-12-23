@@ -1,29 +1,59 @@
 /**
  * Photos d'un symptôme ou d'une solution dans l'administration : vignettes
- * (images déjà jointes + nouvelles), croix pour retirer, bouton pour ajouter.
- * Chaque nouvelle photo est réduite dans le navigateur (1600 px, JPEG) puis
- * envoyée tout de suite ; elle reste « en attente » côté serveur jusqu'à
- * l'enregistrement de l'intervention ou de la solution.
+ * (images déjà jointes + nouvelles), légende sous chacune, croix pour
+ * retirer, bouton pour ajouter.
+ * Chaque nouvelle photo passe d'abord par la fenêtre de retouche (recadrer,
+ * dessiner, écrire), puis elle est envoyée tout de suite ; elle reste
+ * « en attente » côté serveur jusqu'à l'enregistrement de l'intervention ou
+ * de la solution.
  */
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { openImageEditor } from "./adminImageEditor.js";
 import { imageApi } from "./atmChatbotAdminApi.js";
 
-const MAX_SIDE_PX = 1600;
-const JPEG_QUALITY = 0.82;
 export const MAX_IMAGES_PER_ITEM = 6;
 
-async function shrinkToJpeg(file) {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_SIDE_PX / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-  return { dataBase64: dataUrl.split(",")[1], previewUrl: dataUrl };
+// Légendes des images déjà enregistrées : lues une fois pour toute la page.
+let captionsRequest = null;
+function knownCaptions() {
+  captionsRequest ??= imageApi.list()
+    .then((images) => new Map(images.map((image) => [image.image_id, image.caption ?? ""])))
+    .catch(() => new Map());
+  return captionsRequest;
+}
+export function forgetKnownCaptions() {
+  captionsRequest = null;
+}
+
+/** Champ de légende : enregistré quand on le quitte (si l'image est déjà envoyée). */
+function createCaptionInput(item, showMessage) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = 300;
+  input.className = "admin-image-picker-caption";
+  input.placeholder = "Texte de l'image";
+  input.setAttribute("aria-label", "Texte qui accompagne l'image");
+  let saved = "";
+  input.addEventListener("change", async () => {
+    const caption = input.value.trim();
+    if (item.imageId === null || caption === saved) return;
+    try {
+      await imageApi.setCaption(item.imageId, caption || null);
+      saved = caption;
+      forgetKnownCaptions();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  });
+  return {
+    input,
+    setSaved(value) {
+      saved = value;
+      input.value = value;
+    },
+  };
 }
 
 /**
@@ -44,7 +74,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   addButton.append(input, createIcon("image"), createElementWithText("span", "", label));
   root.append(list, addButton, message);
 
-  /** @type {Array<{imageId: number|null, element: HTMLElement}>} */
+  /** @type {Array<{imageId: number|null, element: HTMLElement, link: HTMLAnchorElement, caption: object}>} */
   let items = [];
   let pendingUploads = 0;
 
@@ -60,6 +90,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   function addItem(source, imageId = null) {
     const element = createElementWithText("figure", "admin-image-picker-item");
     if (imageId === null) element.classList.add("is-uploading");
+    const thumbnail = createElementWithText("div", "admin-image-picker-thumbnail");
     const picture = document.createElement("img");
     picture.src = source;
     picture.alt = "";
@@ -75,8 +106,10 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
     remove.className = "admin-image-picker-remove";
     remove.setAttribute("aria-label", "Retirer cette photo");
     remove.append(createIcon("close"));
-    element.append(link, remove);
-    const item = { imageId, element, link };
+    thumbnail.append(link, remove);
+    const item = { imageId, element, link, caption: null };
+    item.caption = createCaptionInput(item, showMessage);
+    element.append(thumbnail, item.caption.input);
     remove.addEventListener("click", () => {
       items = items.filter((candidate) => candidate !== item);
       element.remove();
@@ -95,16 +128,22 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
     showMessage("");
     const room = MAX_IMAGES_PER_ITEM - items.length;
     if (files.length > room) showMessage(`Au plus ${MAX_IMAGES_PER_ITEM} photos : les suivantes sont ignorées.`);
-    for (const file of files.slice(0, Math.max(0, room))) {
+    const accepted = files.slice(0, Math.max(0, room));
+    for (const [index, file] of accepted.entries()) {
       pendingUploads += 1;
       let item = null;
       try {
-        const { dataBase64, previewUrl } = await shrinkToJpeg(file);
-        item = addItem(previewUrl);
-        const uploaded = await imageApi.upload(dataBase64);
+        const edited = await openImageEditor(file, accepted.length > 1 ? `image ${index + 1} sur ${accepted.length}` : "");
+        if (!edited) continue;
+        item = addItem(edited.previewUrl);
+        item.caption.input.focus();
+        const uploaded = await imageApi.upload(edited.dataBase64, item.caption.input.value.trim() || null);
         item.imageId = uploaded.image_id;
+        item.caption.setSaved(uploaded.caption ?? "");
         item.link.href = imageApi.fileUrl(uploaded.image_id);
         item.element.classList.remove("is-uploading");
+        // Texte tapé pendant l'envoi : enregistré maintenant que l'image existe.
+        item.caption.input.dispatchEvent(new Event("change"));
         onChange();
       } catch (error) {
         console.error("Photo non envoyée.", error);
@@ -122,13 +161,17 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
 
   return {
     element: root,
-    /** Remplace la liste par des images déjà enregistrées. */
-    setImageIds(imageIds) {
+    /** Remplace la liste par des images déjà enregistrées (avec leur texte). */
+    async setImageIds(imageIds) {
       items = [];
       list.replaceChildren();
       showMessage("");
-      for (const imageId of imageIds ?? []) addItem(imageApi.fileUrl(imageId), imageId);
+      const added = (imageIds ?? []).map((imageId) => addItem(imageApi.fileUrl(imageId), imageId));
       refresh();
+      if (added.length) {
+        const captions = await knownCaptions();
+        for (const item of added) item.caption.setSaved(captions.get(item.imageId) ?? "");
+      }
     },
     getImageIds: () => items.filter((item) => item.imageId !== null).map((item) => item.imageId),
     isBusy: () => pendingUploads > 0,
