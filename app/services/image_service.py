@@ -21,6 +21,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -395,6 +396,115 @@ def images_for_search(db: Session, last_search: dict | None) -> list[dict]:
         image_count=len(reply_images), catalog_symptom_count=len(symptom_ids), catalog_solution_count=len(action_ids),
     )
     return reply_images
+
+
+# ====================================================================
+# Images DANS le texte de la réponse (comme un assistant qui illustre)
+# ====================================================================
+# Claude reçoit, à côté de chaque symptôme et de chaque action d'un cas, les
+# images qui les illustrent sous forme de marqueurs « [image:N] ». Il recopie
+# chaque marqueur à l'endroit de sa réponse où l'image doit apparaître (le
+# problème, puis chaque étape). Le chat remplace le marqueur par l'image.
+IMAGE_MARKER = re.compile(r"\[image:(\d+)\]")
+
+
+def _image_entries(images: list[Image]) -> list[dict]:
+    return [{"image_id": image.image_id, "caption": image.caption} for image in images]
+
+
+def attach_images_to_cases(db: Session, cases: list[dict]) -> None:
+    """
+    Ajoute à chaque cas candidat les images publiées de ses symptômes recoupés
+    (clé "images" de chaque correspondance) et de ses actions (clé "images" de
+    chaque action). Rien n'est ajouté pour un élément non rattaché au catalogue.
+    """
+    row_ids = [
+        match["intervention_symptom_id"]
+        for case in cases for match in case.get("matched_symptoms") or [] if match.get("intervention_symptom_id")
+    ]
+    symptom_by_row: dict[int, int] = {}
+    if row_ids:
+        rows = db.execute(
+            text(
+                "SELECT intervention_symptom_id, symptom_id FROM symptome_intervention "
+                "WHERE intervention_symptom_id IN :ids AND symptom_id IS NOT NULL"
+            ).bindparams(bindparam("ids", expanding=True)),
+            {"ids": list(dict.fromkeys(row_ids))},
+        ).all()
+        symptom_by_row = {row.intervention_symptom_id: row.symptom_id for row in rows}
+    action_ids = [action["action_id"] for case in cases for action in case.get("actions") or [] if action.get("action_id")]
+    symptom_images = _images_by_item(
+        db, "image_symptome", "symptom_id", list(dict.fromkeys(symptom_by_row.values())), published_only=True,
+    )
+    action_images = _images_by_item(db, "image_action", "action_id", list(dict.fromkeys(action_ids)), published_only=True)
+    count = 0
+    for case in cases:
+        for match in case.get("matched_symptoms") or []:
+            symptom_id = symptom_by_row.get(match.get("intervention_symptom_id"))
+            match["images"] = _image_entries(symptom_images.get(symptom_id, []))
+            count += len(match["images"])
+        for action in case.get("actions") or []:
+            action["images"] = _image_entries(action_images.get(action.get("action_id"), []))
+            count += len(action["images"])
+    trace("IMAGES", "Images proposées à Claude pour illustrer la réponse", case_count=len(cases), image_count=count)
+
+
+def attach_images_to_solutions(db: Session, solutions: list[dict]) -> None:
+    """Même chose pour les solutions agrégées (repli sans cas réel) : images du symptôme puis de l'action."""
+    symptom_images = _images_by_item(
+        db, "image_symptome", "symptom_id", [s["symptom_id"] for s in solutions if s.get("symptom_id")], published_only=True,
+    )
+    action_images = _images_by_item(
+        db, "image_action", "action_id", [s["action_id"] for s in solutions if s.get("action_id")], published_only=True,
+    )
+    for solution in solutions:
+        solution["images"] = _image_entries(
+            symptom_images.get(solution.get("symptom_id"), []) + action_images.get(solution.get("action_id"), [])
+        )
+
+
+def markers_for(images: list[dict] | None) -> str:
+    """« Images : [image:4] (montre : …) » pour une ligne de cas, ou "" sans image."""
+    if not images:
+        return ""
+    listed = " ; ".join(
+        f"[image:{image['image_id']}]" + (f" (montre : {image['caption']})" if image.get("caption") else "")
+        for image in images
+    )
+    return f" Images : {listed}."
+
+
+def place_reply_images(reply: str, allowed: list[dict]) -> tuple[str, list[dict]]:
+    """
+    Vérifie les marqueurs [image:N] écrits par Claude : seuls ceux des images
+    autorisées (celles des cas retenus, voir images_for_search) restent, une
+    seule fois chacun. Une image autorisée que Claude n'a pas placée est
+    ajoutée à la fin, pour ne rien perdre. Renvoie le texte final et les
+    images dans l'ordre où elles apparaissent.
+    """
+    by_id = {image["image_id"]: image for image in allowed}
+    placed: list[int] = []
+
+    def keep(match: re.Match) -> str:
+        image_id = int(match.group(1))
+        if image_id not in by_id or image_id in placed:
+            return ""
+        placed.append(image_id)
+        return match.group(0)
+
+    written = IMAGE_MARKER.findall(reply)
+    text_out = IMAGE_MARKER.sub(keep, reply)
+    # Lignes vidées par un marqueur retiré : pas de trou dans la réponse.
+    text_out = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text_out).strip()
+    missing = [image_id for image_id in by_id if image_id not in placed]
+    if missing:
+        text_out += "\n\n" + "\n".join(f"[image:{image_id}]" for image_id in missing)
+    if written or allowed:
+        trace(
+            "IMAGES", "Images placées dans la réponse",
+            placed_by_claude=len(placed), added_at_end=len(missing), refused=len(written) - len(placed),
+        )
+    return text_out, [by_id[image_id] for image_id in placed + missing]
 
 
 # ====================================================================

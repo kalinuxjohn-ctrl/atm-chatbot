@@ -156,6 +156,8 @@ def build_case(
         "actions": [
             {
                 "description": a.raw_text,
+                # Action du catalogue (None en texte libre) : sert à retrouver ses images.
+                "action_id": a.action_id,
                 "outcome_status": a.outcome_status,
                 "is_confirmed_solution": a.is_confirmed_solution,
                 # Renseigné seulement pour une solution ajoutée après coup (proposition approuvée).
@@ -262,4 +264,4 @@ def _catalog_symptom_id_solved_by(confirmed_action, intervention_symptoms: list)
     for symptom in sorted(intervention_symptoms, key=lambda s: s.intervention_symptom_id):
         if symptom.symptom_id is not None:
             return symptom.symptom_id
-    return None
+    return None

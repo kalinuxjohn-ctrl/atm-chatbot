@@ -2387,70 +2387,50 @@ html[data-embedded] .technician-card {
 }
 
 /* ---------------------------------------------------------------------------
-   Images du catalogue sous une réponse du diagnostic (symptômes, solutions)
+   Images du catalogue DANS une réponse du diagnostic : à la place du marqueur
+   [image:N] écrit par l'IA (le problème, puis chaque étape), légende dessous.
+   Couleurs par variables : suivent les thèmes clair et sombre.
    --------------------------------------------------------------------------- */
-.reply-images {
+.reply-inline-image {
   display: grid;
-  gap: 6px;
-  margin-top: 8px;
-  max-width: 100%;
-}
-
-.reply-images-title {
-  margin: 4px 0 0;
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.reply-images-strip {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scroll-snap-type: x proximity;
-}
-
-.reply-image {
-  display: grid;
-  flex: 0 0 auto;
   gap: 4px;
-  width: 132px;
+  width: fit-content;
+  max-width: min(100%, 360px);
+  margin: 8px 0 10px;
+}
+
+.message-markdown li > .reply-inline-image {
+  margin: 6px 0 8px;
+}
+
+.reply-inline-image-button {
+  display: block;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface);
-  color: var(--text-soft);
+  background: var(--surface-2);
   cursor: zoom-in;
   overflow: hidden;
-  scroll-snap-align: start;
-  text-align: left;
 }
 
-.reply-image img {
+.reply-inline-image-button img {
   display: block;
   width: 100%;
-  height: 96px;
-  object-fit: cover;
-  background: var(--surface-2);
+  max-height: 260px;
+  object-fit: contain;
 }
 
-.reply-image-label {
-  display: -webkit-box;
-  padding: 0 8px 7px;
-  font-size: 0.74rem;
-  line-height: 1.25;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.reply-image:hover,
-.reply-image:focus-visible {
+.reply-inline-image-button:hover,
+.reply-inline-image-button:focus-visible {
   border-color: var(--accent-border);
   outline: none;
+}
+
+.reply-inline-image figcaption {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-style: italic;
+  line-height: 1.35;
 }
 
 .reply-image-viewer {

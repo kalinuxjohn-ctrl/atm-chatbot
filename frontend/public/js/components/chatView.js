@@ -6,8 +6,9 @@
 import { createElement, formatTime, prefersReducedMotion } from "../utils/dom.js";
 import { renderAvatar } from "./avatar.js";
 import { createIcon } from "./icons.js";
-import { renderMessageMarkdown } from "../utils/messageMarkdown.js";
-import { createReplyImages } from "./replyImages.js";
+import { hidePartialImageMarker, renderMessageMarkdown } from "../utils/messageMarkdown.js";
+import { createInlineReplyImage } from "./replyImages.js";
+import { catalogImageUrl } from "../services/api/replyImages.js";
 
 /*
  * Rythme de l'envoi et de la réponse
@@ -159,11 +160,27 @@ export function createChatView({
   }
 
   /** Un paragraphe par ligne non vide : le LLM renvoie souvent du texte multi-lignes. */
-  function createTextBubble(text, markdown = false) {
+  /**
+   * @param {Array} [images] images de la réponse : chaque marqueur [image:N]
+   * du texte devient l'image à cet endroit ; une image citée nulle part
+   * (ancienne réponse) est montrée à la fin.
+   */
+  function createTextBubble(text, markdown = false, images = []) {
     const bubble = createElement("div", "message-bubble");
     if (markdown) {
       bubble.classList.add("message-markdown");
-      bubble.append(renderMessageMarkdown(text));
+      const shown = new Set();
+      bubble.append(renderMessageMarkdown(text, {
+        renderImage(imageId) {
+          const image = images.find((candidate) => candidate.imageId === imageId);
+          if (!image || shown.has(imageId)) return null;
+          shown.add(imageId);
+          return createInlineReplyImage(image, images);
+        },
+      }));
+      for (const image of images) {
+        if (!shown.has(image.imageId)) bubble.append(createInlineReplyImage(image, images));
+      }
       return bubble;
     }
     text
@@ -289,8 +306,7 @@ export function createChatView({
       message.removeAttribute("aria-busy");
     }
     if (!animate) message.classList.remove("message-enter-fade");
-    body.append(createTextBubble(text, true));
-    if (Array.isArray(images) && images.length) body.append(createReplyImages(images));
+    body.append(createTextBubble(text, true, Array.isArray(images) ? images : []));
 
     const listenButton = createElement("button", "message-listen-button");
     listenButton.type = "button";
@@ -357,6 +373,15 @@ export function createChatView({
       let frame = null;
       let lastFrameTime = 0;
       let afterFullReveal = null; // action à lancer quand tout le texte reçu est affiché
+      // Images citées pendant l'écriture : créées une fois puis déplacées à chaque
+      // nouvel affichage (sinon elles se rechargeraient à chaque mot).
+      const streamingImages = new Map();
+      function streamingImage(imageId) {
+        if (!streamingImages.has(imageId)) {
+          streamingImages.set(imageId, createInlineReplyImage({ imageId, url: catalogImageUrl(imageId), caption: "", kind: "", label: "" }));
+        }
+        return streamingImages.get(imageId);
+      }
 
       const removeShell = appendAfterLanding(shell.message);
       whenUserMessageLanded(() => {
@@ -366,7 +391,9 @@ export function createChatView({
 
       function renderShownText() {
         const followsBottom = conversationElement.scrollHeight - conversationElement.clientHeight - conversationElement.scrollTop <= 80;
-        bubble.replaceChildren(renderMessageMarkdown(receivedText.slice(0, shownLength)));
+        bubble.replaceChildren(renderMessageMarkdown(hidePartialImageMarker(receivedText.slice(0, shownLength)), {
+          renderImage: streamingImage,
+        }));
         if (followsBottom) conversationElement.scrollTop = conversationElement.scrollHeight;
       }
 

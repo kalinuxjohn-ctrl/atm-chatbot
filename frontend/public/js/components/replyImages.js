@@ -1,7 +1,8 @@
 /**
- * Images du catalogue sous une réponse du diagnostic : vignettes regroupées
- * (symptômes, puis solutions), et visionneuse plein écran au toucher
- * (flèches, glissement du doigt, Échap pour fermer).
+ * Images du catalogue DANS une réponse du diagnostic : chaque marqueur
+ * [image:N] écrit par l'IA devient l'image, à l'endroit où elle en parle
+ * (le problème, puis chaque étape), avec sa légende dessous. Visionneuse
+ * plein écran au toucher (flèches, glissement du doigt, Échap pour fermer).
  */
 
 import { createElement } from "../utils/dom.js";
@@ -41,7 +42,7 @@ function getViewer() {
     picture.src = image.url;
     picture.alt = image.caption || image.label;
     caption.replaceChildren(
-      createElement("strong", "", `${KIND_LABELS[image.kind]} : ${image.label}`),
+      ...(image.label ? [createElement("strong", "", `${KIND_LABELS[image.kind] ?? "Image"} : ${image.label}`)] : []),
       ...(image.caption ? [createElement("span", "", image.caption)] : []),
       ...(images.length > 1 ? [createElement("span", "reply-image-viewer-count", `${index + 1} / ${images.length}`)] : []),
     );
@@ -77,33 +78,31 @@ function getViewer() {
   return viewer;
 }
 
-/** @param {Array<{imageId:number,url:string,caption:string,kind:"symptom"|"solution",label:string}>} images */
-export function createReplyImages(images) {
-  const section = createElement("section", "reply-images");
-  section.setAttribute("aria-label", "Images des symptômes et des solutions");
-  const visible = [...images];
-  for (const kind of ["symptom", "solution"]) {
-    const group = images.filter((image) => image.kind === kind);
-    if (!group.length) continue;
-    const title = createElement("p", "reply-images-title", kind === "symptom" ? "Symptômes en images" : "Solutions en images");
-    const strip = createElement("div", "reply-images-strip");
-    for (const image of group) {
-      const button = createElement("button", "reply-image");
-      button.type = "button";
-      button.title = image.caption ? `${image.label} — ${image.caption}` : image.label;
-      button.setAttribute("aria-label", `Agrandir l'image : ${button.title}`);
-      const picture = createElement("img");
-      picture.src = image.url;
-      picture.alt = image.caption || image.label;
-      picture.loading = "lazy";
-      picture.decoding = "async";
-      // Image supprimée depuis : la vignette disparaît au lieu d'afficher une image cassée.
-      picture.addEventListener("error", () => button.remove(), { once: true });
-      button.append(picture, createElement("span", "reply-image-label", image.label));
-      button.addEventListener("click", () => getViewer().open(visible, visible.indexOf(image)));
-      strip.append(button);
-    }
-    section.append(title, strip);
-  }
-  return section;
+/**
+ * Une image à sa place dans la réponse : l'image, puis sa légende.
+ * Toucher l'image l'ouvre en grand ; les flèches passent aux autres images
+ * de la même réponse (`gallery`).
+ * @param {{imageId:number,url:string,caption:string,kind:string,label:string}} image
+ * @param {Array<typeof image>} gallery
+ */
+export function createInlineReplyImage(image, gallery = [image]) {
+  const figure = createElement("figure", "reply-inline-image");
+  const button = createElement("button", "reply-inline-image-button");
+  button.type = "button";
+  const description = image.caption || image.label || "Image";
+  button.setAttribute("aria-label", `Agrandir l'image : ${description}`);
+  const picture = createElement("img");
+  picture.src = image.url;
+  picture.alt = description;
+  picture.decoding = "async";
+  // Image supprimée depuis : elle disparaît au lieu d'afficher une image cassée.
+  picture.addEventListener("error", () => figure.remove(), { once: true });
+  button.append(picture);
+  button.addEventListener("click", () => {
+    const position = gallery.indexOf(image);
+    getViewer().open(gallery, position < 0 ? 0 : position);
+  });
+  figure.append(button);
+  if (image.caption) figure.append(createElement("figcaption", "", image.caption));
+  return figure;
 }

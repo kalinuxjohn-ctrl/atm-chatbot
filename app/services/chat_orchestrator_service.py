@@ -53,7 +53,7 @@ from app.services.text_validation_service import REFORMULATION_REPLY, validate_a
 # Résultat des actions d'un cas : seules celles qui ont marché sont gardées
 # (case_retrieval_service.effective_actions, migration 0028).
 _OUTCOME_LABELS = {
-    "resolved": "a réglé le problème",
+    "resolved": "a réglé le problème à elle seule",
     "partial": "a réglé le problème en partie",
 }
 _FINAL_OUTCOME_LABELS = {"resolved": "problème réglé", "partially_resolved": "problème réglé en partie"}
@@ -187,11 +187,11 @@ def handle_chat_message(
     # Nouvelle recherche avec résultats : images des symptômes recoupés et des
     # solutions proposées, gardées avec la réponse pour l'historique.
     search_now = context.get("last_search")
-    reply_images = (
-        image_service.images_for_search(db, search_now)
-        if search_now is not None and search_now is not search_before and search_now.get("results")
-        else []
-    )
+    reply_images = []
+    if search_now is not None and search_now is not search_before and search_now.get("results"):
+        # Marqueurs [image:N] placés par Claude dans le texte : vérifiés (images
+        # des cas retenus seulement), les images oubliées sont ajoutées à la fin.
+        reply, reply_images = image_service.place_reply_images(reply, image_service.images_for_search(db, search_now))
     assistant_message = conversation_service.save_message(db, conversation.conversation_id, "assistant", reply)
     if reply_images:
         assistant_message.images = reply_images
@@ -455,6 +455,9 @@ def _handle_symptom_search(
         db, search_text=search_text, device_type=device_type, model_name=model_name, symptoms=query_symptoms
     )
     if cases:
+        # Images des symptômes et des actions, données à Claude sous forme de
+        # marqueurs [image:N] qu'il place dans sa réponse (voir _format_case).
+        image_service.attach_images_to_cases(db, cases)
         # Un seul appel de rédaction : Claude trie les cas candidats ET écrit la
         # réponse (ligne <tri> cachée au technicien, voir _answer_with_cases).
         reply, cases, discarded = _answer_with_cases(search_text, cases, device_type, query_symptoms)
@@ -499,6 +502,7 @@ def _handle_symptom_search(
     solutions = aggregated["solutions"]
 
     if solutions:
+        image_service.attach_images_to_solutions(db, solutions)
         results = [_stat_result(index + 1, s) for index, s in enumerate(solutions)]
         context_service.record_last_search(context, query=search_text, results=results, symptoms=query_symptoms)
         context["intent"] = "diagnostic"
@@ -741,9 +745,20 @@ def _summarize_cases(
         "rencontré et ce qui l'a réglé). Avec plusieurs cas retenus, une phrase par cas, commençant par "
         "« Cas 1 : », « Cas 2 : »… : renumérote les cas retenus à partir de 1, dans l'ordre de la liste "
         "(le technicien peut demander le détail d'un cas par ce numéro).\n"
-        "- **Procédure à suivre** : une liste numérotée d'étapes concrètes, à l'impératif "
-        "(« Vérifie… », « Referme… »), tirées des actions qui ont réglé le problème dans ces cas, "
-        "dans l'ordre où les faire. Termine par une étape de contrôle (« Vérifie que… ») si c'est utile.\n"
+        "- **Procédure à suivre**, à l'impératif (« Vérifie… », « Remplace… »), tirée des actions qui ont marché. "
+        "Respecte l'effet noté pour chaque action :\n"
+        "  • une action qui « a réglé le problème à elle seule » est une solution complète. S'il y en a "
+        "plusieurs (dans un cas ou d'un cas à l'autre), ce sont des solutions DE RECHANGE : ne les enchaîne pas, "
+        "présente-les comme des options à essayer l'une après l'autre, dans l'ordre de la liste "
+        "(« Option 1 : … », puis « Si le problème persiste, option 2 : … ») ;\n"
+        "  • les actions qui ont « réglé le problème en partie » se complètent : donne-les ensemble, comme les "
+        "étapes numérotées d'une même procédure, dans l'ordre.\n"
+        "  Termine par une étape de contrôle (« Vérifie que… ») si c'est utile.\n"
+        "- Images : certains symptômes et actions sont illustrés par des marqueurs [image:N] (avec ce qu'ils "
+        "montrent). Recopie chaque marqueur d'un cas retenu tel quel, seul sur sa ligne, juste après la phrase "
+        "qui parle de ce qu'il montre : l'image du problème après « Ce qui s'est passé », l'image d'une action "
+        "juste après cette action ou cette option. N'invente aucun numéro, ne décris pas le marqueur et ne "
+        "l'annonce pas (« voici l'image… ») : le technicien voit directement l'image à cet endroit.\n"
         "- Si tu as écarté au moins un cas candidat, ajoute juste après la première ligne : « J'ai compris : … », "
         "une phrase qui reformule le problème tel que tu l'as compris.\n"
         "- Au plus une question courte à la fin, seulement si une précision manque vraiment.\n"
@@ -763,7 +778,7 @@ def _summarize_cases(
         "- une dernière phrase qui invite le technicien à reposer sa question autrement, avec plus de détails.\n"
         "Ne demande jamais le modèle, le numéro de série ni le site de l'appareil : leur absence ne rend pas "
         "une question vague.\n"
-        "Limite toute la réponse à 160 mots, en Markdown simple."
+        "Limite toute la réponse à 160 mots (les marqueurs [image:N] ne comptent pas), en Markdown simple."
     )
     trace(
         "CONTEXT",
@@ -784,10 +799,14 @@ def _format_case(case: dict, index: int | None = None) -> str:
         a for a in case["actions"] if not a.get("proposed_by") and a.get("outcome_status") in _OUTCOME_LABELS
     ]
     validated_additions = [a for a in case["actions"] if a.get("proposed_by")]
-    actions_txt = " puis ".join(
-        f"{a['description']} ({_OUTCOME_LABELS[a['outcome_status']]})"
+    # Une ligne par action, avec son effet : « a réglé le problème à elle seule »
+    # (solution complète, donc une option parmi d'autres) ou « en partie »
+    # (étape à combiner avec les autres). Voir la consigne « Procédure à suivre ».
+    actions_txt = "".join(
+        f"\n  - Action « {a['description']} » : {_OUTCOME_LABELS[a['outcome_status']]}."
+        f"{image_service.markers_for(a.get('images'))}"
         for a in visit_actions
-    ) or "aucune action de la visite"
+    ) or " aucune action de la visite"
     opened_at = case.get("opened_at")
     date_txt = f", le {opened_at:%d/%m/%Y}" if hasattr(opened_at, "strftime") else ""
     diagnostic_txt = f" Diagnostic : {case['diagnosis']}." if case.get("diagnosis") else ""
@@ -797,17 +816,18 @@ def _format_case(case: dict, index: int | None = None) -> str:
         else ""
     )
     additions_txt = "".join(
-        f" Solution ajoutée ensuite et validée : "
-        f"{a['description']} ({'a réglé le problème' if a.get('is_confirmed_solution') else 'a réglé le problème en partie'})."
+        f"\n  - Solution ajoutée ensuite et validée « {a['description']} » : "
+        f"{_OUTCOME_LABELS['resolved' if a.get('is_confirmed_solution') else 'partial']}."
+        f"{image_service.markers_for(a.get('images'))}"
         for a in validated_additions
     )
     prefixe = f"Cas {index}" if index is not None else "Cas"
     author = "origine admin, ajout direct" if case.get("origin") == "admin" else case["technician_name"]
     return (
-        f"{prefixe} ({author}, {case['device_label']}{date_txt}) : {_format_matched_symptoms(case)}, "
-        f"actions qui ont marché : {actions_txt}, "
-        f"bilan : {_FINAL_OUTCOME_LABELS.get(case.get('final_outcome_status'), 'non renseigné')}{fiabilite}."
-        f"{diagnostic_txt}{additions_txt}"
+        f"{prefixe} ({author}, {case['device_label']}{date_txt}) : {_format_matched_symptoms(case)}. "
+        f"Bilan : {_FINAL_OUTCOME_LABELS.get(case.get('final_outcome_status'), 'non renseigné')}{fiabilite}."
+        f"{diagnostic_txt}"
+        f"\n  Actions qui ont marché :{actions_txt}{additions_txt}"
     )
 
 
@@ -830,6 +850,7 @@ def _format_matched_symptoms(case: dict) -> str:
         return f"symptôme « {case.get('matched_symptom_text') or 'non précisé'} »"
     listed = " ; ".join(
         f"« {match['raw_text']} » (recoupe le symptôme {match['query_symptom_number']} du technicien)"
+        f"{image_service.markers_for(match.get('images'))}"
         for match in matched_symptoms
     )
     label = "symptômes recoupés" if len(matched_symptoms) > 1 else "symptôme recoupé"

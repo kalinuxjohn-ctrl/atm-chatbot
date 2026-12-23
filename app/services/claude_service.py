@@ -656,6 +656,11 @@ def summarize_solutions(problem_text: str, solutions: list[dict], device_type: s
         f"- Symptôme « {solution['symptom_text']} » : action « {solution['action_text']} » "
         f"réussie {solution['successes']}/{solution['attempts']} fois "
         f"(fiabilité {_format_reliability(solution.get('accuracy_score'))})"
+        # Images du symptôme et de l'action (image_service.attach_images_to_solutions).
+        + "".join(
+            f" [image:{image['image_id']}]" + (f" (montre : {image['caption']})" if image.get("caption") else "")
+            for image in solution.get("images") or []
+        )
         for solution in solutions
     )
 
@@ -679,7 +684,11 @@ def summarize_solutions(problem_text: str, solutions: list[dict], device_type: s
         "Ne donne pas de longue liste de conseils génériques : propose au plus deux vérifications directement "
         "liées au symptôme, non destructives et conformes aux procédures constructeur, ou pose une question ciblée. "
         "N'invente ni code de maintenance ni contournement des sécurités. "
-        "Reste sous 100 mots, avec du Markdown simple et sans détails superflus."
+        "Chaque action de la liste a réglé le problème à elle seule : présente-les comme des options à essayer "
+        "l'une après l'autre (la plus fiable d'abord), pas comme des étapes à enchaîner. "
+        "Les marqueurs [image:N] illustrent un symptôme ou une action : recopie chaque marqueur utile tel quel, "
+        "seul sur sa ligne, juste après la phrase qui parle de ce qu'il montre, sans le décrire ni l'annoncer. "
+        "Reste sous 100 mots (marqueurs non comptés), avec du Markdown simple et sans détails superflus."
     )
 
     # Pas de cache_history : un seul message et une consigne courte, donc rien
