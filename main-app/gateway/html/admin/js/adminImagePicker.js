@@ -10,6 +10,7 @@
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { openCamera, usesTouchCamera } from "/shared/js/cameraCapture.js";
 import { openImageEditor } from "./adminImageEditor.js";
 import { imageApi } from "./atmChatbotAdminApi.js";
 
@@ -73,14 +74,23 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   input.accept = "image/*";
   input.multiple = true;
   addButton.append(input, createIcon("image"), createElementWithText("span", "", label));
-  root.append(list, addButton, message);
+  // Filmer sur place : appareil photo du téléphone, ou caméra de l'ordinateur dans une fenêtre.
+  const shootButton = createElementWithText("label", "button button-add admin-image-picker-add");
+  const shootInput = document.createElement("input");
+  shootInput.type = "file";
+  shootInput.accept = "image/*";
+  shootInput.setAttribute("capture", "environment");
+  shootButton.append(shootInput, createIcon("camera"), createElementWithText("span", "", "Prendre une photo"));
+  const actions = createElementWithText("div", "admin-image-picker-actions");
+  actions.append(addButton, shootButton);
+  root.append(list, actions, message);
 
   /** @type {Array<{imageId: number|null, element: HTMLElement, link: HTMLAnchorElement, caption: object}>} */
   let items = [];
   let pendingUploads = 0;
 
   function refresh() {
-    addButton.hidden = items.length >= MAX_IMAGES_PER_ITEM;
+    actions.hidden = items.length >= MAX_IMAGES_PER_ITEM;
   }
 
   function showMessage(text) {
@@ -123,9 +133,31 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
     return item;
   }
 
-  input.addEventListener("change", async () => {
-    const files = [...input.files].filter((file) => file.type.startsWith("image/"));
+  shootButton.addEventListener("click", async (event) => {
+    if (usesTouchCamera()) return; // téléphone : l'appareil photo s'ouvre tout seul
+    event.preventDefault();
+    try {
+      const photo = await openCamera();
+      if (photo) await addFiles([photo]);
+    } catch (error) {
+      console.warn("Caméra indisponible, choix de fichier :", error);
+      showMessage("Caméra indisponible : choisissez une image.");
+      input.click();
+    }
+  });
+  shootInput.addEventListener("change", () => {
+    const files = [...shootInput.files];
+    shootInput.value = "";
+    addFiles(files);
+  });
+  input.addEventListener("change", () => {
+    const files = [...input.files];
     input.value = "";
+    addFiles(files);
+  });
+
+  async function addFiles(chosen) {
+    const files = chosen.filter((file) => file.type.startsWith("image/"));
     showMessage("");
     const room = MAX_IMAGES_PER_ITEM - items.length;
     if (files.length > room) showMessage(`Au plus ${MAX_IMAGES_PER_ITEM} photos : les suivantes sont ignorées.`);
@@ -158,7 +190,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
         pendingUploads -= 1;
       }
     }
-  });
+  }
 
   return {
     element: root,

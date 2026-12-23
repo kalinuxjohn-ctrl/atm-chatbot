@@ -25,6 +25,7 @@ import {
   listen,
 } from "../services/speech/speechRecognitionService.js";
 import { isSpeechSynthesisSupported, speak, stopSpeaking } from "../services/speech/speechSynthesisService.js";
+import { messageMarkdownToText } from "../utils/messageMarkdown.js";
 import { renderAvatar } from "./avatar.js";
 import { setIcon } from "./icons.js";
 
@@ -227,7 +228,8 @@ export function createVoiceMode({ dialog, askAtmChatbot, getPreferences, getCont
     }
     if (token !== turnToken || !dialog.open) return;
     lastReply = reply;
-    replyElement.textContent = reply;
+    // Texte affiché sans Markdown ni marqueurs d'image (la voix lit le même texte, nettoyé par speak()).
+    replyElement.textContent = messageMarkdownToText(reply);
     await readReply(token);
   }
 

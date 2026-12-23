@@ -137,10 +137,10 @@
                 <button class="button button-add" type="button" data-admin-add-action><span data-icon="plus"></span>Ajouter une action</button>
               </fieldset>
               <fieldset class="admin-intervention-group">
-                <legend>Pièces et où les trouver</legend>
-                <p class="muted form-hint">Facultatif. Pour chaque pièce utile (à changer ou à vérifier), dites où la trouver : magasin, stock, emplacement dans l'appareil… Le chatbot l'indiquera au technicien.</p>
+                <legend>Composant en cause</legend>
+                <p class="muted form-hint">Facultatif. Le composant en faute et où il se trouve dans l'appareil (module, côté, capot…). Importez ou prenez une photo de son emplacement : le chatbot montrera au technicien où le trouver dans la machine.</p>
                 <div class="admin-intervention-rows" data-admin-parts></div>
-                <button class="button button-add" type="button" data-admin-add-part><span data-icon="plus"></span>Ajouter une pièce</button>
+                <button class="button button-add" type="button" data-admin-add-part><span data-icon="plus"></span>Ajouter un composant</button>
               </fieldset>
               <div class="form-grid">
                 <label class="form-field">État final
@@ -150,9 +150,7 @@
                 </label>
                 <label class="form-field">Résumé (facultatif)<textarea name="summary_text" maxlength="2000" rows="3" placeholder="Décrivez l'intervention en une ou deux phrases, ex. Carte bloquée dans le lecteur, lecteur nettoyé puis redémarré."></textarea></label>
                 <label class="form-field">Diagnostic (facultatif)<textarea name="diagnosis" maxlength="2000" rows="3" placeholder="Cause identifiée du problème, ex. Capteur d'entrée du lecteur de carte encrassé."></textarea></label>
-                <label class="form-field">Composant en cause (facultatif)<input name="root_cause_component_text" maxlength="200" placeholder="Pièce en cause, ex. Lecteur de carte"></label>
               </div>
-              <label class="admin-intervention-checkbox"><input type="checkbox" name="diagnosis_confirmed">Diagnostic confirmé</label>
               <p class="form-error" data-admin-intervention-error role="alert" hidden></p>
               <div class="form-actions">
                 <button class="button button-secondary" type="button" data-admin-intervention-cancel>Annuler</button>
@@ -308,7 +306,7 @@
                   <h3 id="acces-claude-test-title">Tester la connexion</h3>
                   <p class="muted">Envoie une vraie petite question à Claude avec le mode actif et affiche sa réponse.</p>
                 </div>
-                <button class="button" type="button" data-claude-access-test>Lancer le test</button>
+                <button class="button button-info" type="button" data-claude-access-test><span data-icon="plugZap"></span><span class="button-label">Lancer le test</span></button>
               </div>
               <div class="claude-access-test-result" data-claude-access-test-result data-state="idle" role="status" aria-live="polite" hidden>
                 <span class="claude-access-test-symbol" aria-hidden="true" data-claude-access-test-symbol></span>
@@ -322,7 +320,7 @@
                 <button class="button button-secondary" type="button" data-claude-access-custom-toggle aria-expanded="false" aria-controls="acces-claude-message-form">Message personnalisé</button>
                 <form class="claude-access-custom-form" id="acces-claude-message-form" data-claude-access-custom-form hidden>
                   <label class="form-field">Message à envoyer à Claude<input name="message" type="text" maxlength="1000" autocomplete="off" required></label>
-                  <button class="button" type="submit" data-claude-access-custom-send>Envoyer</button>
+                  <button class="button button-info" type="submit" data-claude-access-custom-send><span data-icon="send"></span><span class="button-label">Envoyer</span></button>
                 </form>
               </div>
             </section>
@@ -332,7 +330,7 @@
                   <h3 id="acces-claude-cle-title">Clé Claude Code</h3>
                   <p class="muted" data-claude-access-token-expiration></p>
                 </div>
-                <button class="button" type="button" data-claude-access-token-sync disabled>Synchroniser la clé</button>
+                <button class="button button-sync" type="button" data-claude-access-token-sync disabled><span data-icon="refresh"></span><span class="button-label">Synchroniser la clé</span></button>
               </div>
               <p class="form-error" data-claude-access-token-error role="alert" hidden></p>
               <p class="section-status" data-claude-access-token-status role="status" hidden></p>

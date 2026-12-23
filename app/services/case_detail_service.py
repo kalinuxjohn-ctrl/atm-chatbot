@@ -236,13 +236,12 @@ def _format_dossier(dossier: dict) -> str:
         )
 
     if dossier["diagnosis"]:
-        status = "confirmée" if dossier["diagnosis_confirmed"] else "non confirmée"
-        lines.append(f"- Cause identifiée ({status}) : {dossier['diagnosis']}")
+        lines.append(f"- Cause identifiée : {dossier['diagnosis']}")
     else:
         lines.append("- Cause identifiée : non renseignée")
-    lines.append(f"- Pièce en cause : {dossier['root_cause_component'] or 'non renseignée'}")
+    lines.append(f"- Composant en cause : {dossier['root_cause_component'] or 'non renseigné'}")
     for part in dossier.get("parts") or []:
-        lines.append(f"- Pièce « {part['name']} » : elle se trouve dans l'appareil : {part['location']}")
+        lines.append(f"- Composant « {part['name']} » : il se trouve dans l'appareil : {part['location']}")
     if dossier["confidence"]:
         lines.append(
             f"- Fiabilité connue de la solution : {dossier['confidence']['accuracy_score']:.0%} "

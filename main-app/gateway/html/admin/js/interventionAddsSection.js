@@ -205,7 +205,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         createTextBlock(
           "Diagnostic",
           content.diagnosis.description,
-          [content.diagnosis.confirmed ? "Cause confirmée" : "Cause supposée", content.diagnosis.root_cause_component_text].filter(Boolean).join(" · "),
+          content.diagnosis.root_cause_component_text ? `Composant en cause : ${content.diagnosis.root_cause_component_text}` : "",
         ),
       );
     }

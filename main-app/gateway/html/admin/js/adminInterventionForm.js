@@ -122,7 +122,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       row.querySelector("[data-remove-row]").disabled = symptoms.length === 1;
     }
     for (const [index, row] of [...partList.children].entries()) {
-      row.querySelector("legend").textContent = `Pièce ${index + 1}`;
+      row.querySelector("legend").textContent = `Composant ${index + 1}`;
     }
     for (const [index, row] of actions.entries()) {
       row.querySelector("legend").textContent = `Action ${index + 1}`;
@@ -213,21 +213,21 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     return row;
   }
 
-  /** Une pièce et l'endroit où la trouver (facultatif, 10 au plus). */
+  /** Un composant en cause et où il se trouve dans l'appareil, avec photos (facultatif, 10 au plus). */
   function appendPart(part = null) {
     const row = createElementWithText("fieldset", "admin-intervention-row");
     const name = document.createElement("input");
     name.maxLength = 200;
     name.required = true;
-    name.placeholder = "La pièce, ex. Courroie du lecteur de carte";
+    name.placeholder = "Le composant en faute, ex. Courroie du lecteur de carte";
     name.dataset.partName = "";
-    const location = textarea(500, "Où elle se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche, sous les rouleaux.");
+    const location = textarea(500, "Où il se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche, sous les rouleaux.");
     location.rows = 2;
     location.dataset.partLocation = "";
     name.value = part?.name ?? "";
     location.value = part?.location ?? "";
-    row.append(document.createElement("legend"), field("Pièce", name), field("Où elle se trouve dans l'appareil", location),
-      photosField(row, "Photos de l'emplacement"), removeButton(row, "Retirer cette pièce"));
+    row.append(document.createElement("legend"), field("Composant", name), field("Où il se trouve dans l'appareil", location),
+      photosField(row, "Photos de l'emplacement"), removeButton(row, "Retirer ce composant"));
     imagePickers.get(row)?.setImageIds(part?.image_ids ?? []);
     partList.append(row);
     addPart.hidden = partList.children.length >= 10;
@@ -263,8 +263,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     selectValue(form.elements.namedItem("final_outcome_status"), content.final_outcome_status);
     form.elements.namedItem("summary_text").value = content.summary_text ?? "";
     form.elements.namedItem("diagnosis").value = content.diagnosis?.description ?? "";
-    form.elements.namedItem("root_cause_component_text").value = content.diagnosis?.root_cause_component_text ?? "";
-    form.elements.namedItem("diagnosis_confirmed").checked = Boolean(content.diagnosis?.confirmed);
 
     symptomList.replaceChildren();
     actionList.replaceChildren();
@@ -371,21 +369,20 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       diagnosis: value("diagnosis") ? {
         ...(baseContent?.diagnosis?.root_cause_component_id ? { root_cause_component_id: baseContent.diagnosis.root_cause_component_id } : {}),
         description: value("diagnosis"),
-        confirmed: form.elements.namedItem("diagnosis_confirmed").checked,
-        root_cause_component_text: value("root_cause_component_text") || null,
+        // Plus de case « Diagnostic confirmé » : la valeur déjà enregistrée est gardée telle quelle.
+        confirmed: Boolean(baseContent?.diagnosis?.confirmed),
+        // Composant en cause : le premier de la section « Composant en cause ».
+        root_cause_component_text: partList.querySelector("[data-part-name]")?.value.trim()
+          || baseContent?.diagnosis?.root_cause_component_text || null,
       } : null,
     };
     if (body.parts.some((part) => !part.name || !part.location)) {
-      showError("Pour chaque pièce, indiquez son nom et où la trouver (ou retirez la pièce).");
+      showError("Pour chaque composant, indiquez son nom et où il se trouve dans l'appareil (ou retirez-le).");
       return;
     }
     if (body.symptoms.some((symptom) => !symptom.text)
       || actions.some((action) => !action.text || !action.result_description)) {
       showError("Renseignez le texte de chaque symptôme, action et résultat ; les espaces seuls ne suffisent pas.");
-      return;
-    }
-    if (!body.diagnosis && (value("root_cause_component_text") || form.elements.namedItem("diagnosis_confirmed").checked)) {
-      showError("Renseignez le diagnostic avant d'indiquer sa confirmation ou le composant en cause.");
       return;
     }
     busy = true;

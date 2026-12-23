@@ -13,6 +13,13 @@
 import { claudeAccessApi } from "./atmChatbotAdminApi.js";
 import { showSectionStatus } from "./administrationWidgets.js";
 
+/** Change le texte d'un bouton sans effacer son icône. */
+function setButtonLabel(button, text) {
+  const label = button.querySelector(".button-label");
+  if (label) label.textContent = text;
+  else button.textContent = text;
+}
+
 const ACCESS_MODE_LABELS = { api: "API Anthropic", claude_code: "Abonnement Claude (Claude Code)" };
 
 function formatSeconds(milliseconds) {
@@ -110,7 +117,7 @@ export function connectClaudeAccessSection(section) {
     try {
       renderAccess(await claudeAccessApi.change(requestedMode));
       testResult.hidden = true;  // l'ancien résultat concernait l'autre mode
-      testButton.textContent = "Lancer le test";
+      setButtonLabel(testButton, "Lancer le test");
       showSectionStatus(statusLine, `Claude est maintenant utilisé par « ${ACCESS_MODE_LABELS[requestedMode]} ».`);
     } catch (error) {
       // Mode refusé par le serveur (non configuré) : l'interrupteur reste sur le mode actif.
@@ -147,7 +154,7 @@ export function connectClaudeAccessSection(section) {
     const modeLabel = currentAccess ? ACCESS_MODE_LABELS[currentAccess.access_mode] : "mode actif";
     errorLine.hidden = true;
     setBusy(true);
-    testButton.textContent = "Test en cours…";
+    setButtonLabel(testButton, "Test en cours…");
     showTestResult("running", "Test en cours…", `Question envoyée à Claude par « ${modeLabel} ». Cela prend quelques secondes.`);
     try {
       const result = await claudeAccessApi.test(customMessage);
@@ -169,7 +176,7 @@ export function connectClaudeAccessSection(section) {
     } catch (error) {
       showTestResult("failure", "Échec : test impossible", "Le serveur de l’ATM-Chatbot n’a pas pu lancer le test.", [["Cause", error.message]]);
     } finally {
-      testButton.textContent = "Relancer le test";
+      setButtonLabel(testButton, "Relancer le test");
       setBusy(false);
     }
   }
@@ -193,7 +200,7 @@ export function connectClaudeAccessSection(section) {
     tokenErrorLine.hidden = true;
     showSectionStatus(tokenStatusLine, "");
     setBusy(true);
-    tokenSyncButton.textContent = "Synchronisation…";
+    setButtonLabel(tokenSyncButton, "Synchronisation…");
     try {
       const result = await claudeAccessApi.synchronizeToken();
       renderAccess(await claudeAccessApi.read());
@@ -207,7 +214,7 @@ export function connectClaudeAccessSection(section) {
       tokenErrorLine.textContent = error.message;
       tokenErrorLine.hidden = false;
     } finally {
-      tokenSyncButton.textContent = "Synchroniser la clé";
+      setButtonLabel(tokenSyncButton, "Synchroniser la clé");
       setBusy(false);
     }
   });

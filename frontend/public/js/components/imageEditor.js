@@ -4,7 +4,7 @@
  * l'administration (main-app/gateway/html/admin/js/adminImageEditor.js) :
  * garder les deux copies identiques, aux imports près.
  * - Déplacer : choisir un élément pour le déplacer, l'agrandir, le tourner ;
- * - Crayon (main levée), Rectangle, Carré, Cercle, Flèche ;
+ * - Crayon (main levée), Rectangle, Cercle, Flèche ;
  * - Texte : toucher l'image, écrire ; la zone prend la taille de son texte
  *   et se déplace / s'agrandit comme un texte de statut WhatsApp ;
  * - Recadrer, Pivoter, Supprimer l'élément, Annuler, Tout effacer.
@@ -33,12 +33,11 @@ const COLORS = [
 ];
 // Épaisseur des traits (pixels à l'écran) et taille du texte (part de la hauteur de l'image).
 const SIZES = { fin: [2, 0.04], moyen: [4, 0.06], epais: [7, 0.09] };
-const SHAPE_TOOLS = ["rect", "square", "ellipse", "arrow"];
+const SHAPE_TOOLS = ["rect", "ellipse", "arrow"];
 const TOOLS = [
   ["select", "Déplacer", "pointer", "Touchez un élément pour le déplacer, l'agrandir ou le tourner."],
   ["draw", "Crayon", "edit", "Dessinez à main levée."],
   ["rect", "Rectangle", "rectangle", "Faites glisser pour tracer un rectangle."],
-  ["square", "Carré", "square", "Faites glisser pour tracer un carré."],
   ["ellipse", "Cercle", "circle", "Faites glisser pour entourer une zone."],
   ["arrow", "Flèche", "arrowUpRight", "Faites glisser du début de la flèche jusqu'à sa pointe."],
   ["text", "Texte", "text", "Touchez l'image à l'endroit du texte, puis écrivez."],
@@ -51,6 +50,13 @@ function toolButton(label, iconName, title) {
   button.append(createIcon(iconName), createElementWithText("span", "", label));
   button.title = title;
   return button;
+}
+
+/** Section titrée du panneau d'outils (« Outils », « Couleur »…). */
+function panelSection(title, ...content) {
+  const section = createElementWithText("section", "image-editor-section");
+  section.append(createElementWithText("h3", "image-editor-section-title", title), ...content);
+  return section;
 }
 
 /** Image du fichier, réduite à MAX_SIDE_PX, dans un canevas (la « base » des retouches). */
@@ -91,8 +97,8 @@ export function openImageEditor(file, label = "") {
     const toolbar = createElementWithText("div", "image-editor-toolbar");
     toolbar.setAttribute("role", "toolbar");
     const toolButtons = new Map(TOOLS.map(([name, text, icon, title]) => [name, toolButton(text, icon, title)]));
-    const toolGroup = createElementWithText("div", "image-editor-group");
-    toolGroup.append(...toolButtons.values());
+    const toolGroup = createElementWithText("div", "image-editor-tools");
+    toolGroup.append(...[...toolButtons].filter(([name]) => name !== "crop").map(([, button]) => button));
 
     const colorGroup = createElementWithText("div", "image-editor-colors");
     colorGroup.setAttribute("role", "radiogroup");
@@ -108,11 +114,20 @@ export function openImageEditor(file, label = "") {
       colorGroup.append(swatch);
       return swatch;
     });
-    const sizeSelect = document.createElement("select");
-    sizeSelect.className = "image-editor-size";
+    // Taille : trois boutons (Fin / Moyen / Épais) ; sizeSelect.value garde le choix.
+    const sizeSelect = createElementWithText("div", "image-editor-sizes");
+    sizeSelect.setAttribute("role", "radiogroup");
     sizeSelect.setAttribute("aria-label", "Épaisseur du trait et taille du texte");
-    for (const [value, text] of [["fin", "Fin"], ["moyen", "Moyen"], ["epais", "Épais"]]) sizeSelect.add(new Option(text, value));
     sizeSelect.value = "moyen";
+    const sizeButtons = [["fin", "Fin"], ["moyen", "Moyen"], ["epais", "Épais"]].map(([value, text]) => {
+      const button = createElementWithText("button", "image-editor-size", text);
+      button.type = "button";
+      button.dataset.size = value;
+      button.setAttribute("role", "radio");
+      button.setAttribute("aria-checked", String(value === sizeSelect.value));
+      sizeSelect.append(button);
+      return button;
+    });
 
     const rotateButton = toolButton("Pivoter", "rotate", "Pivoter d'un quart de tour");
     const deleteButton = toolButton("Supprimer", "trash", "Supprimer l'élément choisi (touche Suppr)");
@@ -121,13 +136,29 @@ export function openImageEditor(file, label = "") {
     const applyCropButton = createElementWithText("button", "button button-add image-editor-apply", "Appliquer le recadrage");
     applyCropButton.type = "button";
     applyCropButton.hidden = true;
-    const actionGroup = createElementWithText("div", "image-editor-group");
-    actionGroup.append(rotateButton, deleteButton, undoButton, resetButton);
-    toolbar.append(toolGroup, colorGroup, sizeSelect, actionGroup, applyCropButton);
+    const imageGroup = createElementWithText("div", "image-editor-tools");
+    imageGroup.append(toolButtons.get("crop"), rotateButton, applyCropButton);
+    const editGroup = createElementWithText("div", "image-editor-tools");
+    editGroup.append(undoButton, deleteButton, resetButton);
+    toolbar.append(
+      panelSection("Dessiner", toolGroup),
+      panelSection("Couleur", colorGroup),
+      panelSection("Taille", sizeSelect),
+      panelSection("Image", imageGroup),
+      panelSection("Corriger", editGroup),
+    );
 
     const stage = createElementWithText("div", "image-editor-stage");
     const canvasElement = document.createElement("canvas");
     stage.append(canvasElement);
+    // L'image tient toujours dans la zone : le champ caché où l'on tape un texte ne doit pas
+    // la faire défiler quand le curseur s'approche d'un bord.
+    stage.addEventListener("scroll", () => {
+      stage.scrollLeft = 0;
+      stage.scrollTop = 0;
+    });
+    const body = createElementWithText("div", "image-editor-body");
+    body.append(toolbar, stage);
 
     const footer = createElementWithText("footer", "image-editor-footer");
     const cancelButton = createElementWithText("button", "button button-secondary", "Annuler");
@@ -136,7 +167,7 @@ export function openImageEditor(file, label = "") {
     validateButton.type = "button";
     validateButton.disabled = true;
     footer.append(cancelButton, validateButton);
-    dialog.append(header, toolbar, stage, footer);
+    dialog.append(header, body, footer);
     document.body.append(dialog);
     dialog.showModal();
 
@@ -172,10 +203,11 @@ export function openImageEditor(file, label = "") {
       }
     }
 
-    /** Échelle d'affichage : l'image entière tient dans la fenêtre. */
+    /** Échelle d'affichage : l'image entière tient dans la zone à droite du panneau d'outils. */
     function displayScale(source) {
-      const maxWidth = Math.min(1040, window.innerWidth * 0.92 - 40);
-      const maxHeight = Math.max(240, window.innerHeight - 330);
+      // La fenêtre a une hauteur fixe (CSS) : la zone de l'image a donc une taille connue.
+      const maxWidth = Math.max(160, stage.clientWidth - 28);
+      const maxHeight = Math.max(160, stage.clientHeight - 28);
       return Math.min(1, maxWidth / source.width, maxHeight / source.height);
     }
 
@@ -365,9 +397,11 @@ export function openImageEditor(file, label = "") {
 
     toolButtons.forEach((button, name) => button.addEventListener("click", () => setTool(name)));
     colorButtons.forEach((swatch) => swatch.addEventListener("click", () => setColor(swatch.dataset.color)));
-    sizeSelect.addEventListener("change", () => {
+    sizeButtons.forEach((button) => button.addEventListener("click", () => {
+      sizeSelect.value = button.dataset.size;
+      sizeButtons.forEach((other) => other.setAttribute("aria-checked", String(other === button)));
       if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.width = strokeWidth();
-    });
+    }));
     deleteButton.addEventListener("click", deleteSelection);
     dialog.addEventListener("keydown", (event) => {
       const editingText = canvas?.getActiveObject()?.isEditing;
@@ -464,7 +498,7 @@ export function openImageEditor(file, label = "") {
       undoButton.disabled = true;
       setColor(COLORS[0][0]);
       setTool("select");
-      hint.textContent = "Choisissez un outil : crayon, rectangle, carré, cercle, flèche, texte ou recadrage.";
+      hint.textContent = "Choisissez un outil à gauche : crayon, rectangle, cercle, flèche, texte ou recadrage.";
       validateButton.disabled = false;
     }).catch(() => {
       hint.textContent = "Cette image ne peut pas être ouverte. Essayez une autre photo (JPEG ou PNG).";

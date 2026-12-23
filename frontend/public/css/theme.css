@@ -4415,3 +4415,26 @@ body:has(.error-code-dialog[open]) {
     padding-inline: 6px;
   }
 }
+
+/* ---------- Texte du chat plus grand, barre du haut retirée dans l'app ----------
+   Le texte des messages passe de 16 à 17,5 px (la police du chat paraît plus
+   petite que celle du menu de l'app à taille égale). Dans l'Espace
+   techniciens (chat intégré), la barre du haut avec « Chat vocal » est
+   retirée pour gagner de la hauteur : le Chat vocal reste dans la zone de
+   saisie (bouton « Vocal »). Tous les thèmes. */
+.atm-chatbot-page .message .message-bubble {
+  font-size: 17.5px;
+  line-height: 1.65;
+}
+
+.atm-chatbot-page .message .message-bubble :is(figcaption, .reply-image-caption, small) {
+  font-size: 14px;
+}
+
+.atm-chatbot-page #message-input {
+  font-size: 17px;
+}
+
+:root[data-embedded] .atm-chatbot-page .workspace-header {
+  display: none;
+}
