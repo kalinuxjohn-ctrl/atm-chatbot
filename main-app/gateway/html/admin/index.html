@@ -296,8 +296,6 @@
                 <div class="claude-access-detail" data-claude-access-detail="claude_code">
                   <dt>Abonnement Claude</dt>
                   <dd data-claude-access-configuration="claude_code">…</dd>
-                  <dd data-claude-access-token-expiration hidden></dd>
-                  <dd><button class="button" type="button" data-claude-access-token-sync disabled>Synchroniser la clé</button></dd>
                 </div>
               </dl>
               <p class="muted claude-access-history" data-claude-access-history></p>
@@ -305,11 +303,13 @@
               <p class="section-status" data-claude-access-status role="status"></p>
             </section>
             <section class="card claude-access-test-panel" aria-labelledby="acces-claude-test-title">
-              <h3 id="acces-claude-test-title">Tester la connexion</h3>
-              <form class="claude-access-test-form" data-claude-access-test-form>
-                <label class="form-field">Message à envoyer à Claude<input name="message" type="text" maxlength="1000" value="Bonjour, est-ce que tu me reçois ?" autocomplete="off" required></label>
-                <button class="button" type="submit" data-claude-access-test>Envoyer</button>
-              </form>
+              <div class="claude-access-test-header">
+                <div>
+                  <h3 id="acces-claude-test-title">Tester la connexion</h3>
+                  <p class="muted">Envoie une vraie petite question à Claude avec le mode actif et affiche sa réponse.</p>
+                </div>
+                <button class="button" type="button" data-claude-access-test>Lancer le test</button>
+              </div>
               <div class="claude-access-test-result" data-claude-access-test-result data-state="idle" role="status" aria-live="polite" hidden>
                 <span class="claude-access-test-symbol" aria-hidden="true" data-claude-access-test-symbol></span>
                 <div class="claude-access-test-body">
@@ -318,6 +318,24 @@
                   <dl class="claude-access-test-facts" data-claude-access-test-facts></dl>
                 </div>
               </div>
+              <div class="claude-access-custom-test">
+                <button class="button button-secondary" type="button" data-claude-access-custom-toggle aria-expanded="false" aria-controls="acces-claude-message-form">Message personnalisé</button>
+                <form class="claude-access-custom-form" id="acces-claude-message-form" data-claude-access-custom-form hidden>
+                  <label class="form-field">Message à envoyer à Claude<input name="message" type="text" maxlength="1000" autocomplete="off" required></label>
+                  <button class="button" type="submit" data-claude-access-custom-send>Envoyer</button>
+                </form>
+              </div>
+            </section>
+            <section class="card claude-access-test-panel" aria-labelledby="acces-claude-cle-title">
+              <div class="claude-access-test-header">
+                <div>
+                  <h3 id="acces-claude-cle-title">Clé Claude Code</h3>
+                  <p class="muted" data-claude-access-token-expiration></p>
+                </div>
+                <button class="button" type="button" data-claude-access-token-sync disabled>Synchroniser la clé</button>
+              </div>
+              <p class="form-error" data-claude-access-token-error role="alert" hidden></p>
+              <p class="section-status" data-claude-access-token-status role="status" hidden></p>
             </section>
           </section>
 
