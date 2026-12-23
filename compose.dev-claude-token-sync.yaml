@@ -1,9 +1,11 @@
 # DÉVELOPPEMENT SEULEMENT (amovible) : le backend relit le jeton Claude Code dans .claude_token_sync/, que le script
 # Windows dev_tools/claude_token_sync/ recopie depuis la session Claude Code du développeur à chaque expiration.
+# CLAUDE_TOKEN_SYNC_HOST_DIRECTORY (.env) : dossier où le script écrit, si le projet est lancé depuis une autre copie
+# (ex. /root/atm-chatbot sous WSL -> /mnt/c/.../atm-chatbot/.claude_token_sync).
 # Activé par la ligne COMPOSE_FILE du .env (voir dev_tools/claude_token_sync/README.md). Jamais en production.
 services:
   chatbot-backend:
     environment:
       CLAUDE_CODE_DEV_TOKEN_SYNC_DIRECTORY: /run/claude_token_sync
     volumes:
-      - ./.claude_token_sync:/run/claude_token_sync
+      - ${CLAUDE_TOKEN_SYNC_HOST_DIRECTORY:-./.claude_token_sync}:/run/claude_token_sync

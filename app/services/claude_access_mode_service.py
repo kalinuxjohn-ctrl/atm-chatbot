@@ -27,7 +27,11 @@ from app.core.database import SessionLocal
 from app.core.errors import StateConflictError
 from app.core.tracing import trace
 from app.models.claude_access_setting import ClaudeAccessSetting
-from app.services.claude_code_token_source import is_claude_code_configured
+from app.services.claude_code_token_source import (
+    TokenSyncResult,
+    build_manual_token_sync_source,
+    is_claude_code_configured,
+)
 
 ClaudeAccessMode = Literal["api", "claude_code"]
 ACCESS_MODES: tuple[ClaudeAccessMode, ...] = ("api", "claude_code")
@@ -48,9 +52,14 @@ class ClaudeAccessStatus:
     is_claude_code_configured: bool
     api_model: str
     claude_code_model: str
+    # Copie de la clé depuis le poste Windows (développement) : activée ou non, et fin de validité de la clé copiée.
+    is_token_sync_enabled: bool
+    token_expires_at: datetime | None
 
 
 CONNECTION_TEST_QUESTION = "Réponds seulement par le mot : OK"
+# Un test doit rester lisible dans la page : la réponse affichée est coupée au-delà.
+MAXIMUM_DISPLAYED_ANSWER_LENGTH = 2000
 
 
 @dataclass(frozen=True)
@@ -64,26 +73,41 @@ class ClaudeConnectionTestResult:
     tested_at: datetime
 
 
-def run_connection_test() -> ClaudeConnectionTestResult:
+def run_connection_test(message: str | None = None) -> ClaudeConnectionTestResult:
     """
-    Pose une vraie petite question à Claude avec le mode actif (consomme très peu).
+    Envoie à Claude, avec le mode actif, le message de l'administrateur (ou une petite question par défaut).
     Ne lève jamais : un échec est renvoyé avec sa cause, lisible par un administrateur.
     """
     from app.services import claude_service  # import local : claude_service importe ce module
 
+    question = message or CONNECTION_TEST_QUESTION
     access_mode = read_current_access_mode()
     started = monotonic()
     answer, cause = "", ""
     try:
-        answer = claude_service.generate_reply(CONNECTION_TEST_QUESTION).strip()
+        answer = claude_service.generate_reply(question).strip()
     except claude_service.LLMUnavailableError as error:
         cause = str(error) or "Claude n'a pas répondu."
     elapsed_ms = round((monotonic() - started) * 1000)
     trace("LLM", "Test de connexion à Claude", access_mode=access_mode, is_answering=not cause, elapsed_ms=elapsed_ms)
     return ClaudeConnectionTestResult(
         access_mode=access_mode, is_answering=not cause, elapsed_ms=elapsed_ms,
-        question=CONNECTION_TEST_QUESTION, answer=answer[:200], cause=cause, tested_at=datetime.now(timezone.utc),
+        question=question, answer=answer[:MAXIMUM_DISPLAYED_ANSWER_LENGTH], cause=cause,
+        tested_at=datetime.now(timezone.utc),
     )
+
+
+def synchronize_claude_code_token(administrator_name: str | None) -> TokenSyncResult:
+    """Recopie tout de suite la clé depuis le poste Windows. StateConflictError (409) si la copie n'est pas activée."""
+    token_source = build_manual_token_sync_source()
+    if token_source is None:
+        raise StateConflictError(
+            "La copie automatique de la clé n'est pas activée sur ce serveur : il utilise la clé fixe de son fichier .env."
+        )
+    result = token_source.synchronize_now()
+    trace("LLM", "Synchronisation de la clé Claude Code demandée", is_synchronized=result.is_synchronized,
+          administrator=administrator_name, cause=result.cause)
+    return result
 
 
 def is_api_configured() -> bool:
@@ -116,6 +140,7 @@ def read_current_access_mode() -> ClaudeAccessMode:
 def describe_access(db: Session) -> ClaudeAccessStatus:
     """État affiché dans l'administration : mode actif, qui l'a choisi, ce qui est configuré côté serveur."""
     setting = db.get(ClaudeAccessSetting, 1)
+    token_sync_source = build_manual_token_sync_source()
     return ClaudeAccessStatus(
         access_mode=setting.access_mode if setting is not None else settings.claude_access_mode,
         is_chosen_by_administrator=setting is not None,
@@ -125,6 +150,8 @@ def describe_access(db: Session) -> ClaudeAccessStatus:
         is_claude_code_configured=is_claude_code_configured(),
         api_model=settings.claude_model,
         claude_code_model=claude_code_model(),
+        is_token_sync_enabled=token_sync_source is not None,
+        token_expires_at=token_sync_source.read_expiration() if token_sync_source is not None else None,
     )
 
 

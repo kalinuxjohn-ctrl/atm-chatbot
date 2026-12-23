@@ -128,7 +128,8 @@ export const actionCatalogApi = {
 export const claudeAccessApi = {
   read: () => requestAtmChatbotAdmin("/claude-access"),
   change: (accessMode) => requestAtmChatbotAdmin("/claude-access", { method: "PUT", body: { access_mode: accessMode } }),
-  test: () => requestAtmChatbotAdmin("/claude-access/test", { method: "POST" }),
+  test: (message) => requestAtmChatbotAdmin("/claude-access/test", { method: "POST", body: { message } }),
+  synchronizeToken: () => requestAtmChatbotAdmin("/claude-access/token-sync", { method: "POST" }),
 };
 
 export const deviceModelCatalogApi = {

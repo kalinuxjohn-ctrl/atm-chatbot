@@ -15,11 +15,16 @@ quelques heures ; ce mécanisme le recopie tout seul :
 3. Le script voit le signal, recopie le jeton à jour et efface le signal. Si le jeton de Windows a lui-même expiré, il
    lance une petite commande `claude -p` pour que Claude Code renouvelle sa session.
 
+Bouton **« Synchroniser la clé »** (Administration > Accès à Claude) : dépose le même signal tout de suite, sans attendre
+l'expiration, puis affiche le résultat. Si le script Windows ne tourne pas, la page le dit au bout de 45 secondes.
+
 Le jeton n'est jamais affiché ni écrit dans un journal.
 
 ## Mise en route
 
 1. Dans le `.env` : `COMPOSE_FILE=compose.yaml:compose.dev-claude-token-sync.yaml`
+   Si le projet est lancé depuis une copie dans WSL (`/root/atm-chatbot`), ajouter aussi le dossier où écrit le script :
+   `CLAUDE_TOKEN_SYNC_HOST_DIRECTORY=/mnt/c/Users/<compte>/folder/atm-chatbot/.claude_token_sync`
 2. `powershell -ExecutionPolicy Bypass -File dev_tools\claude_token_sync\start_claude_token_sync.ps1`
    (à relancer après chaque redémarrage du PC ; arrêt : même commande avec `-Stop`).
 3. `wsl docker compose up -d chatbot-backend`, puis choisir « Abonnement Claude » dans Administration > Accès à Claude.

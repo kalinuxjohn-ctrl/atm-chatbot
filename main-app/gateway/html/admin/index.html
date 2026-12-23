@@ -19,7 +19,6 @@
       <div class="page-heading administration-heading">
         <p class="page-eyebrow">Administration</p>
         <h1>Pilotage de l'application</h1>
-        <p>Comptes, modèles d’équipement, interventions, catalogue d’actions et réponses de l’ATM-Chatbot au même endroit.</p>
       </div>
 
       <!-- Affiché à la place des rubriques si l'utilisateur n'est pas administrateur. -->
@@ -291,6 +290,8 @@
                 <div class="claude-access-detail" data-claude-access-detail="claude_code">
                   <dt>Abonnement Claude</dt>
                   <dd data-claude-access-configuration="claude_code">…</dd>
+                  <dd data-claude-access-token-expiration hidden></dd>
+                  <dd><button class="button" type="button" data-claude-access-token-sync disabled>Synchroniser la clé</button></dd>
                 </div>
               </dl>
               <p class="muted claude-access-history" data-claude-access-history></p>
@@ -298,13 +299,11 @@
               <p class="section-status" data-claude-access-status role="status"></p>
             </section>
             <section class="card claude-access-test-panel" aria-labelledby="acces-claude-test-title">
-              <div class="claude-access-test-header">
-                <div>
-                  <h3 id="acces-claude-test-title">Tester la connexion</h3>
-                  <p class="muted">Envoie une vraie petite question à Claude avec le mode actif et affiche sa réponse.</p>
-                </div>
-                <button class="button" type="button" data-claude-access-test>Lancer le test</button>
-              </div>
+              <h3 id="acces-claude-test-title">Tester la connexion</h3>
+              <form class="claude-access-test-form" data-claude-access-test-form>
+                <label class="form-field">Message à envoyer à Claude<input name="message" type="text" maxlength="1000" value="Bonjour, est-ce que tu me reçois ?" autocomplete="off" required></label>
+                <button class="button" type="submit" data-claude-access-test>Envoyer</button>
+              </form>
               <div class="claude-access-test-result" data-claude-access-test-result data-state="idle" role="status" aria-live="polite" hidden>
                 <span class="claude-access-test-symbol" aria-hidden="true" data-claude-access-test-symbol></span>
                 <div class="claude-access-test-body">

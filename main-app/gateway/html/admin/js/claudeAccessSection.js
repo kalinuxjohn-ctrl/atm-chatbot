@@ -4,7 +4,8 @@
  *
  * Le serveur décide de tout : il refuse un mode qui n'y est pas configuré (clé ou jeton absent) et c'est lui
  * qui applique le choix à toutes les conversations. La page ne fait qu'afficher l'état et envoyer le choix.
- * « Tester la connexion » pose une vraie petite question à Claude avec le mode actif ; le résultat s'affiche dans
+ * « Synchroniser la clé » recopie tout de suite la clé Claude Code du poste Windows, sans attendre la copie automatique.
+ * « Tester la connexion » envoie à Claude le message tapé par l'administrateur, avec le mode actif ; le résultat s'affiche dans
  * une carte bien visible (en cours / réussi / échec), avec la question, la réponse, la durée ou la cause.
  */
 
@@ -29,6 +30,9 @@ function formatDateTime(isoText) {
 export function connectClaudeAccessSection(section) {
   const switchButton = section.querySelector("[data-claude-access-switch]");
   const testButton = section.querySelector("[data-claude-access-test]");
+  const testForm = section.querySelector("[data-claude-access-test-form]");
+  const tokenSyncButton = section.querySelector("[data-claude-access-token-sync]");
+  const tokenExpirationLine = section.querySelector("[data-claude-access-token-expiration]");
   const errorLine = section.querySelector("[data-claude-access-error]");
   const statusLine = section.querySelector("[data-claude-access-status]");
   const historyLine = section.querySelector("[data-claude-access-history]");
@@ -52,6 +56,13 @@ export function connectClaudeAccessSection(section) {
     section.querySelector('[data-claude-access-configuration="claude_code"]').textContent = access.is_claude_code_configured
       ? `Jeton d’abonnement configuré sur le serveur · modèle ${access.claude_code_model}`
       : "Aucun jeton d’abonnement configuré sur le serveur.";
+    tokenExpirationLine.hidden = !access.token_expires_at;
+    if (access.token_expires_at) {
+      const isExpired = new Date(access.token_expires_at) <= new Date();
+      tokenExpirationLine.textContent = `${isExpired ? "Clé expirée depuis le" : "Clé valable jusqu’au"} ${formatDateTime(access.token_expires_at)}`;
+    }
+    tokenSyncButton.disabled = isBusy || !access.is_token_sync_enabled;
+    tokenSyncButton.title = access.is_token_sync_enabled ? "" : "Ce serveur utilise une clé fixe : il n’y a rien à synchroniser.";
     historyLine.textContent = access.is_chosen_by_administrator
       ? `Mode actif : ${ACCESS_MODE_LABELS[access.access_mode]}, choisi le ${formatDateTime(access.updated_at)}${access.updated_by ? ` par ${access.updated_by}` : ""}.`
       : `Mode actif : ${ACCESS_MODE_LABELS[access.access_mode]} (réglage par défaut du serveur).`;
@@ -62,6 +73,7 @@ export function connectClaudeAccessSection(section) {
     isBusy = busy;
     switchButton.disabled = busy || !currentAccess;
     testButton.disabled = busy;
+    tokenSyncButton.disabled = busy || !currentAccess?.is_token_sync_enabled;
   }
 
   async function load() {
@@ -87,7 +99,6 @@ export function connectClaudeAccessSection(section) {
     try {
       renderAccess(await claudeAccessApi.change(requestedMode));
       testResult.hidden = true;  // l'ancien résultat concernait l'autre mode
-      testButton.textContent = "Lancer le test";
       showSectionStatus(statusLine, `Claude est maintenant utilisé par « ${ACCESS_MODE_LABELS[requestedMode]} ».`);
     } catch (error) {
       // Mode refusé par le serveur (non configuré) : l'interrupteur reste sur le mode actif.
@@ -96,6 +107,30 @@ export function connectClaudeAccessSection(section) {
       showSectionStatus(statusLine, "");
       if (currentAccess) renderAccess(currentAccess);
     } finally {
+      setBusy(false);
+    }
+  });
+
+  tokenSyncButton.addEventListener("click", async () => {
+    if (isBusy) return;
+    errorLine.hidden = true;
+    setBusy(true);
+    tokenSyncButton.textContent = "Synchronisation…";
+    showSectionStatus(statusLine, "");
+    try {
+      const result = await claudeAccessApi.synchronizeToken();
+      renderAccess(await claudeAccessApi.read());
+      if (result.is_synchronized) {
+        showSectionStatus(statusLine, "Clé synchronisée.");
+      } else {
+        errorLine.textContent = `Clé non synchronisée. ${result.cause}`;
+        errorLine.hidden = false;
+      }
+    } catch (error) {
+      errorLine.textContent = error.message;
+      errorLine.hidden = false;
+    } finally {
+      tokenSyncButton.textContent = "Synchroniser la clé";
       setBusy(false);
     }
   });
@@ -119,18 +154,21 @@ export function connectClaudeAccessSection(section) {
     }
   }
 
-  testButton.addEventListener("click", async () => {
+  testForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const message = testForm.elements.message.value.trim();
+    if (isBusy || !message) return;
     const modeLabel = currentAccess ? ACCESS_MODE_LABELS[currentAccess.access_mode] : "mode actif";
     errorLine.hidden = true;
     setBusy(true);
-    testButton.textContent = "Test en cours…";
-    showTestResult("running", "Test en cours…", `Question envoyée à Claude par « ${modeLabel} ». Cela prend quelques secondes.`);
+    testButton.textContent = "Envoi…";
+    showTestResult("running", "Test en cours…", `Message envoyé à Claude par « ${modeLabel} ». Cela prend quelques secondes.`);
     try {
-      const result = await claudeAccessApi.test();
+      const result = await claudeAccessApi.test(message);
       const testedMode = ACCESS_MODE_LABELS[result.access_mode];
       if (result.is_answering) {
         showTestResult("success", "Connexion réussie : Claude répond", `L’ATM-Chatbot peut utiliser « ${testedMode} ».`, [
-          ["Question", `« ${result.question} »`],
+          ["Message", `« ${result.question} »`],
           ["Réponse de Claude", `« ${result.answer} »`],
           ["Temps de réponse", formatSeconds(result.elapsed_ms)],
           ["Testé à", formatTime(result.tested_at)],
@@ -145,7 +183,7 @@ export function connectClaudeAccessSection(section) {
     } catch (error) {
       showTestResult("failure", "Échec : test impossible", "Le serveur de l’ATM-Chatbot n’a pas pu lancer le test.", [["Cause", error.message]]);
     } finally {
-      testButton.textContent = "Relancer le test";
+      testButton.textContent = "Envoyer";
       setBusy(false);
     }
   });
