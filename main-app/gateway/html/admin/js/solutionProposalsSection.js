@@ -54,7 +54,7 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
       proposal.error_code ? `code ${proposal.error_code}` : null,
     ].filter(Boolean).join(" · ");
     titleBlock.append(
-      createElementWithText("h3", "", `Proposition de ${proposal.technician_name || `Technicien ${proposal.technician_id}`}`),
+      createElementWithText("h3", "", `Proposition du technicien ${proposal.technician_name || `n° ${proposal.technician_id}`}`),
       createElementWithText("p", "muted", [formatDateTime(proposal.created_at), equipment].filter(Boolean).join(" · ")),
     );
     header.append(titleBlock, createStatusPill(proposal.status));

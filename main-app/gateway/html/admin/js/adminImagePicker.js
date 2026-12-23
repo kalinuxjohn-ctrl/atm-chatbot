@@ -66,7 +66,8 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   const list = createElementWithText("div", "admin-image-picker-list");
   const message = createElementWithText("p", "admin-image-picker-message");
   message.hidden = true;
-  const addButton = createElementWithText("label", "admin-image-picker-add");
+  // Bouton d'ajout : vert, comme tous les boutons qui ajoutent quelque chose.
+  const addButton = createElementWithText("label", "button button-add admin-image-picker-add");
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/*";

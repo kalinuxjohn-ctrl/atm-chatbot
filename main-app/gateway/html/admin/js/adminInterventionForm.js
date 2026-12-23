@@ -74,6 +74,36 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     return input;
   }
 
+  /**
+   * Liste déroulante précédée d'une zone de recherche : taper quelques mots
+   * ne garde que les choix qui les contiennent (le choix en cours reste
+   * toujours visible). Évite de faire défiler tout le catalogue.
+   */
+  function searchableSelect(selectElement, placeholder) {
+    const wrapper = createElementWithText("div", "searchable-select");
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = placeholder;
+    search.setAttribute("aria-label", placeholder);
+    const count = createElementWithText("small", "muted searchable-select-count");
+    search.addEventListener("input", () => {
+      const words = search.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const option of selectElement.options) {
+        const visible = !option.value || option.selected || words.every((word) => option.text.toLocaleLowerCase().includes(word));
+        option.hidden = !visible;
+        if (visible && option.value) shown += 1;
+      }
+      count.textContent = words.length ? `${shown} action${shown > 1 ? "s" : ""} trouvée${shown > 1 ? "s" : ""}` : "";
+      const firstMatch = [...selectElement.options].find((option) => option.value && !option.hidden);
+      if (words.length && firstMatch && !selectElement.value) selectElement.size = Math.min(6, shown + 1);
+      if (!words.length) selectElement.size = 0;
+    });
+    selectElement.addEventListener("change", () => { selectElement.size = 0; });
+    wrapper.append(search, selectElement, count);
+    return wrapper;
+  }
+
   /** Sélectionne `value`, en l'ajoutant si c'est une ancienne valeur absente des choix. */
   function selectValue(selectElement, value) {
     if (value && ![...selectElement.options].some((option) => option.value === value)) {
@@ -151,10 +181,11 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     const row = createElementWithText("fieldset", "admin-intervention-row");
     const text = textarea(1000, "Décrivez l'action réalisée, ex. Nettoyage du lecteur de carte puis redémarrage.");
     text.dataset.actionText = "";
-    const result = textarea(2000, "Ce qui s'est passé après l'action, ex. Les cartes sont de nouveau lues normalement.");
+    const result = textarea(2000, "Ce que vous avez diagnostiqué et constaté après l'action, ex. Courroie usée ; après remplacement, les cartes sont de nouveau lues.");
     result.dataset.actionResult = "";
     const catalogAction = select([]);
     catalogAction.dataset.actionCatalog = "";
+    const catalogSearch = searchableSelect(catalogAction, "Rechercher une action du catalogue…");
     const outcome = select(ACTION_OUTCOMES);
     outcome.value = "resolved";
     outcome.dataset.actionOutcome = "";
@@ -168,8 +199,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     const confirmedLabel = createElementWithText("label", "admin-intervention-checkbox");
     confirmedLabel.append(confirmed, "Cette action est une solution confirmée");
     row.append(document.createElement("legend"), field("Action effectuée", text),
-      field("Rattacher à une action du catalogue", catalogAction),
-      field("Résultat observé", result), field("Effet de l'action", outcome),
+      field("Rattacher à une action du catalogue", catalogSearch),
+      field("Diagnostic et résultat observé", result), field("Effet de l'action", outcome),
       field("Symptôme visé", target), confirmedLabel, photosField(row, "Photos de la solution"),
       removeButton(row, "Retirer cette action"));
     actionList.append(row);

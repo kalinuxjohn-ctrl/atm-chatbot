@@ -63,6 +63,16 @@ const ICON_SHAPES = {
   search: [["path", {"d": "m21 21-4.34-4.34"}], ["circle", {"cx": "11", "cy": "11", "r": "8"}]], // lucide: search
   filter: [["path", {"d": "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"}]], // lucide: funnel
   edit: [["path", {"d": "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}], ["path", {"d": "m15 5 4 4"}]], // lucide: pencil
+  // Fenêtre de retouche d'image (admin/js/adminImageEditor.js).
+  pointer: [["path", {"d": "M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"}]], // lucide: mouse-pointer-2
+  crop: [["path", {"d": "M6 2v14a2 2 0 0 0 2 2h14"}], ["path", {"d": "M18 22V8a2 2 0 0 0-2-2H2"}]], // lucide: crop
+  rectangle: [["rect", {"x": "2", "y": "6", "width": "20", "height": "12", "rx": "2"}]], // lucide: rectangle-horizontal
+  square: [["rect", {"x": "3", "y": "3", "width": "18", "height": "18", "rx": "2"}]], // lucide: square
+  circle: [["circle", {"cx": "12", "cy": "12", "r": "10"}]], // lucide: circle
+  arrowUpRight: [["path", {"d": "M7 7h10v10"}], ["path", {"d": "M7 17 17 7"}]], // lucide: arrow-up-right
+  text: [["path", {"d": "M12 4v16"}], ["path", {"d": "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"}], ["path", {"d": "M9 20h6"}]], // lucide: type
+  undo: [["path", {"d": "M9 14 4 9l5-5"}], ["path", {"d": "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"}]], // lucide: undo-2
+  rotate: [["path", {"d": "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"}], ["path", {"d": "M21 3v5h-5"}]], // lucide: rotate-cw
   trash: [["path", {"d": "M10 11v6"}], ["path", {"d": "M14 11v6"}], ["path", {"d": "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"}], ["path", {"d": "M3 6h18"}], ["path", {"d": "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"}]], // lucide: trash
   refresh: [["path", {"d": "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"}], ["path", {"d": "M21 3v5h-5"}], ["path", {"d": "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"}], ["path", {"d": "M8 16H3v5"}]], // lucide: refresh-cw
   key: [["path", {"d": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"}], ["circle", {"cx": "16.5", "cy": "7.5", "r": ".5", "fill": "currentColor"}]], // lucide: key-round

@@ -1,406 +1,471 @@
 /**
- * Retouche d'une image avant son envoi (administration) : recadrer, faire
- * pivoter, dessiner à main levée, écrire du texte, annuler.
+ * Retouche d'une image avant son envoi (administration), avec la
+ * bibliothèque Fabric.js (shared/vendor/fabric, licence MIT) :
+ * - Déplacer : choisir un élément pour le déplacer, l'agrandir, le tourner ;
+ * - Crayon (main levée), Rectangle, Carré, Cercle, Flèche ;
+ * - Texte : toucher l'image, écrire ; la zone prend la taille de son texte
+ *   et se déplace / s'agrandit comme un texte de statut WhatsApp ;
+ * - Recadrer, Pivoter, Supprimer l'élément, Annuler, Tout effacer.
  *
- * openImageEditor(file) ouvre la fenêtre et rend une promesse :
+ * openImageEditor(file, label) ouvre la fenêtre et rend une promesse :
  *   { dataBase64, previewUrl }  image retouchée (JPEG, 1600 px au plus)
  *   null                        fenêtre fermée sans valider
  *
- * L'image est retouchée en pleine définition dans un canevas de travail ;
- * l'écran n'en montre qu'une version réduite (les coordonnées du pointeur
- * sont ramenées à l'échelle de l'image).
+ * L'écran montre l'image réduite ; l'export repasse en pleine définition
+ * (multiplier = 1 / échelle). Les coordonnées du pointeur sont gérées par
+ * Fabric : un trait arrive exactement sous le doigt.
  */
 
+import {
+  Canvas, Ellipse, FabricImage, IText, Path, PencilBrush, Rect, util,
+} from "/shared/vendor/fabric/fabric.min.js";
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 
 const MAX_SIDE_PX = 1600;
 const JPEG_QUALITY = 0.85;
-const MAX_UNDO = 25;
+const MAX_UNDO = 30;
 const COLORS = [
   ["#e53935", "Rouge"], ["#fdd835", "Jaune"], ["#43a047", "Vert"],
   ["#1e88e5", "Bleu"], ["#ffffff", "Blanc"], ["#111111", "Noir"],
 ];
-const SIZES = [["fin", "Fin", 0.004], ["moyen", "Moyen", 0.008], ["epais", "Épais", 0.016]];
-
-let editor = null;
-
-function copyCanvas(source) {
-  const copy = document.createElement("canvas");
-  copy.width = source.width;
-  copy.height = source.height;
-  copy.getContext("2d").drawImage(source, 0, 0);
-  return copy;
-}
+// Épaisseur des traits (pixels à l'écran) et taille du texte (part de la hauteur de l'image).
+const SIZES = { fin: [2, 0.04], moyen: [4, 0.06], epais: [7, 0.09] };
+const SHAPE_TOOLS = ["rect", "square", "ellipse", "arrow"];
+const TOOLS = [
+  ["select", "Déplacer", "pointer", "Touchez un élément pour le déplacer, l'agrandir ou le tourner."],
+  ["draw", "Crayon", "edit", "Dessinez à main levée."],
+  ["rect", "Rectangle", "rectangle", "Faites glisser pour tracer un rectangle."],
+  ["square", "Carré", "square", "Faites glisser pour tracer un carré."],
+  ["ellipse", "Cercle", "circle", "Faites glisser pour entourer une zone."],
+  ["arrow", "Flèche", "arrowUpRight", "Faites glisser du début de la flèche jusqu'à sa pointe."],
+  ["text", "Texte", "text", "Touchez l'image à l'endroit du texte, puis écrivez."],
+  ["crop", "Recadrer", "crop", "Ajustez le cadre blanc, puis « Appliquer le recadrage »."],
+];
 
 function toolButton(label, iconName, title) {
   const button = createElementWithText("button", "image-editor-tool");
   button.type = "button";
-  if (iconName) button.append(createIcon(iconName));
-  button.append(createElementWithText("span", "", label));
-  button.title = title ?? label;
+  button.append(createIcon(iconName), createElementWithText("span", "", label));
+  button.title = title;
   return button;
 }
 
-function buildEditor() {
-  const dialog = createElementWithText("dialog", "image-editor");
-  dialog.setAttribute("aria-label", "Retoucher l'image");
-  const header = createElementWithText("header", "image-editor-header");
-  const title = createElementWithText("h2", "", "Retoucher l'image");
-  const hint = createElementWithText("p", "image-editor-hint", "");
-  header.append(title, hint);
-
-  const toolbar = createElementWithText("div", "image-editor-toolbar");
-  toolbar.setAttribute("role", "toolbar");
-  const modeButtons = {
-    crop: toolButton("Recadrer", "image", "Tracez le cadre à garder"),
-    draw: toolButton("Dessiner", "edit", "Dessinez à main levée"),
-    text: toolButton("Texte", "clipboardList", "Touchez l'image à l'endroit du texte"),
-  };
-  const rotateButton = toolButton("Pivoter", "refresh", "Pivoter d'un quart de tour");
-  const undoButton = toolButton("Annuler", "arrowLeft", "Annuler la dernière retouche");
-  const resetButton = toolButton("Tout effacer", "trash", "Revenir à l'image d'origine");
-  const colorGroup = createElementWithText("div", "image-editor-colors");
-  colorGroup.setAttribute("role", "radiogroup");
-  colorGroup.setAttribute("aria-label", "Couleur");
-  const colorButtons = COLORS.map(([value, label]) => {
-    const swatch = createElementWithText("button", "image-editor-swatch");
-    swatch.type = "button";
-    swatch.style.setProperty("--swatch", value);
-    swatch.title = label;
-    swatch.setAttribute("aria-label", label);
-    swatch.dataset.color = value;
-    colorGroup.append(swatch);
-    return swatch;
-  });
-  const sizeSelect = document.createElement("select");
-  sizeSelect.className = "image-editor-size";
-  sizeSelect.setAttribute("aria-label", "Épaisseur et taille du texte");
-  for (const [value, label] of SIZES) sizeSelect.add(new Option(label, value));
-  sizeSelect.value = "moyen";
-  const applyCropButton = createElementWithText("button", "button button-add button-small", "Appliquer le recadrage");
-  applyCropButton.type = "button";
-  applyCropButton.hidden = true;
-  toolbar.append(...Object.values(modeButtons), rotateButton, colorGroup, sizeSelect, undoButton, resetButton, applyCropButton);
-
-  const stage = createElementWithText("div", "image-editor-stage");
-  const frame = createElementWithText("div", "image-editor-frame");
-  const view = document.createElement("canvas");
-  view.className = "image-editor-view";
-  const overlay = document.createElement("canvas");
-  overlay.className = "image-editor-overlay";
-  const textInput = document.createElement("input");
-  textInput.type = "text";
-  textInput.className = "image-editor-text-input";
-  textInput.maxLength = 120;
-  textInput.placeholder = "Tapez le texte puis Entrée";
-  textInput.hidden = true;
-  frame.append(view, overlay, textInput);
-  stage.append(frame);
-
-  const footer = createElementWithText("footer", "image-editor-footer");
-  const cancelButton = createElementWithText("button", "button button-secondary", "Annuler");
-  cancelButton.type = "button";
-  const validateButton = createElementWithText("button", "button button-add", "Valider l'image");
-  validateButton.type = "button";
-  footer.append(cancelButton, validateButton);
-
-  dialog.append(header, toolbar, stage, footer);
-  document.body.append(dialog);
-
-  // ---- état ---------------------------------------------------------------
-  let work = null; // canevas de l'image retouchée, en pleine définition
-  let original = null;
-  let history = [];
-  let mode = "draw";
-  let color = COLORS[0][0];
-  let crop = null; // { x, y, w, h } en pixels de l'image
-  let drag = null;
-  let pendingText = null; // { x, y } en pixels de l'image
-  let resolveCurrent = null;
-
-  const HINTS = {
-    crop: "Tracez le cadre à garder, puis « Appliquer le recadrage ».",
-    draw: "Dessinez sur l'image pour entourer ou montrer une pièce.",
-    text: "Touchez l'image là où le texte doit apparaître, tapez-le puis Entrée.",
-  };
-
-  function render() {
-    view.width = work.width;
-    view.height = work.height;
-    overlay.width = work.width;
-    overlay.height = work.height;
-    view.getContext("2d").drawImage(work, 0, 0);
-    drawOverlay();
-    undoButton.disabled = history.length === 0;
+/** Image du fichier, réduite à MAX_SIDE_PX, dans un canevas (la « base » des retouches). */
+async function loadBase(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const picture = new Image();
+    picture.src = url;
+    await picture.decode();
+    const ratio = Math.min(1, MAX_SIDE_PX / Math.max(picture.naturalWidth, picture.naturalHeight));
+    const base = document.createElement("canvas");
+    base.width = Math.max(1, Math.round(picture.naturalWidth * ratio));
+    base.height = Math.max(1, Math.round(picture.naturalHeight * ratio));
+    base.getContext("2d").drawImage(picture, 0, 0, base.width, base.height);
+    return base;
+  } finally {
+    URL.revokeObjectURL(url);
   }
-
-  function drawOverlay() {
-    const context = overlay.getContext("2d");
-    context.clearRect(0, 0, overlay.width, overlay.height);
-    if (mode !== "crop" || !crop || crop.w < 2 || crop.h < 2) return;
-    context.fillStyle = "rgb(0 0 0 / 55%)";
-    context.fillRect(0, 0, overlay.width, overlay.height);
-    context.clearRect(crop.x, crop.y, crop.w, crop.h);
-    context.strokeStyle = "#ffffff";
-    context.lineWidth = Math.max(2, work.width / 400);
-    context.setLineDash([context.lineWidth * 4, context.lineWidth * 3]);
-    context.strokeRect(crop.x, crop.y, crop.w, crop.h);
-  }
-
-  function setMode(nextMode) {
-    mode = nextMode;
-    crop = null;
-    commitText(false);
-    for (const [name, button] of Object.entries(modeButtons)) {
-      button.setAttribute("aria-pressed", String(name === mode));
-    }
-    applyCropButton.hidden = true;
-    overlay.style.cursor = mode === "text" ? "text" : "crosshair";
-    hint.textContent = HINTS[mode];
-    drawOverlay();
-  }
-
-  function setColor(nextColor) {
-    color = nextColor;
-    for (const swatch of colorButtons) {
-      swatch.setAttribute("aria-checked", String(swatch.dataset.color === color));
-      swatch.setAttribute("role", "radio");
-    }
-    if (!textInput.hidden) textInput.style.color = color;
-  }
-
-  function sizeRatio() {
-    return SIZES.find(([value]) => value === sizeSelect.value)[2];
-  }
-
-  function remember() {
-    history.push(copyCanvas(work));
-    if (history.length > MAX_UNDO) history.shift();
-  }
-
-  /** Position du pointeur en pixels de l'image. */
-  function imagePoint(event) {
-    const box = overlay.getBoundingClientRect();
-    return {
-      x: Math.min(work.width, Math.max(0, ((event.clientX - box.left) / box.width) * work.width)),
-      y: Math.min(work.height, Math.max(0, ((event.clientY - box.top) / box.height) * work.height)),
-    };
-  }
-
-  function strokeWidth() {
-    return Math.max(2, Math.max(work.width, work.height) * sizeRatio());
-  }
-
-  function fontSize() {
-    return Math.max(14, Math.max(work.width, work.height) * sizeRatio() * 4.5);
-  }
-
-  function commitText(keep = true) {
-    if (!pendingText) return;
-    const value = textInput.value.trim();
-    if (keep && value) {
-      remember();
-      const context = work.getContext("2d");
-      const size = fontSize();
-      context.font = `700 ${size}px system-ui, sans-serif`;
-      context.textBaseline = "top";
-      context.lineJoin = "round";
-      context.lineWidth = size / 6;
-      // Contour clair ou sombre : le texte reste lisible sur toute photo.
-      context.strokeStyle = color === "#ffffff" || color === "#fdd835" ? "#111111" : "#ffffff";
-      context.strokeText(value, pendingText.x, pendingText.y);
-      context.fillStyle = color;
-      context.fillText(value, pendingText.x, pendingText.y);
-      render();
-    }
-    pendingText = null;
-    textInput.value = "";
-    textInput.hidden = true;
-  }
-
-  // ---- pointeur -------------------------------------------------------------
-  overlay.addEventListener("pointerdown", (event) => {
-    if (!work) return;
-    event.preventDefault();
-    const point = imagePoint(event);
-    if (mode === "text") {
-      commitText(true);
-      pendingText = point;
-      const box = overlay.getBoundingClientRect();
-      textInput.style.left = `${event.clientX - box.left}px`;
-      textInput.style.top = `${event.clientY - box.top}px`;
-      textInput.style.color = color;
-      textInput.hidden = false;
-      textInput.focus();
-      return;
-    }
-    overlay.setPointerCapture(event.pointerId);
-    if (mode === "draw") {
-      remember();
-      const context = work.getContext("2d");
-      context.strokeStyle = color;
-      context.lineWidth = strokeWidth();
-      context.lineCap = "round";
-      context.lineJoin = "round";
-      context.beginPath();
-      context.moveTo(point.x, point.y);
-      context.lineTo(point.x + 0.01, point.y + 0.01);
-      context.stroke();
-      drag = point;
-      view.getContext("2d").drawImage(work, 0, 0);
-    } else if (mode === "crop") {
-      drag = point;
-      crop = { x: point.x, y: point.y, w: 0, h: 0 };
-      applyCropButton.hidden = true;
-    }
-  });
-
-  overlay.addEventListener("pointermove", (event) => {
-    if (!drag) return;
-    const point = imagePoint(event);
-    if (mode === "draw") {
-      const context = work.getContext("2d");
-      context.lineTo(point.x, point.y);
-      context.stroke();
-      view.getContext("2d").drawImage(work, 0, 0);
-    } else if (mode === "crop") {
-      crop = {
-        x: Math.min(drag.x, point.x), y: Math.min(drag.y, point.y),
-        w: Math.abs(point.x - drag.x), h: Math.abs(point.y - drag.y),
-      };
-      drawOverlay();
-    }
-  });
-
-  function endDrag() {
-    if (!drag) return;
-    drag = null;
-    if (mode === "draw") render();
-    if (mode === "crop") applyCropButton.hidden = !(crop && crop.w > 10 && crop.h > 10);
-  }
-  overlay.addEventListener("pointerup", endDrag);
-  overlay.addEventListener("pointercancel", endDrag);
-
-  // ---- boutons --------------------------------------------------------------
-  for (const [name, button] of Object.entries(modeButtons)) {
-    button.addEventListener("click", () => setMode(name));
-  }
-  for (const swatch of colorButtons) {
-    swatch.addEventListener("click", () => setColor(swatch.dataset.color));
-  }
-  applyCropButton.addEventListener("click", () => {
-    if (!crop) return;
-    remember();
-    const cropped = document.createElement("canvas");
-    cropped.width = Math.round(crop.w);
-    cropped.height = Math.round(crop.h);
-    cropped.getContext("2d").drawImage(work, crop.x, crop.y, crop.w, crop.h, 0, 0, cropped.width, cropped.height);
-    work = cropped;
-    crop = null;
-    applyCropButton.hidden = true;
-    render();
-  });
-  rotateButton.addEventListener("click", () => {
-    commitText(true);
-    remember();
-    const rotated = document.createElement("canvas");
-    rotated.width = work.height;
-    rotated.height = work.width;
-    const context = rotated.getContext("2d");
-    context.translate(rotated.width, 0);
-    context.rotate(Math.PI / 2);
-    context.drawImage(work, 0, 0);
-    work = rotated;
-    crop = null;
-    render();
-  });
-  undoButton.addEventListener("click", () => {
-    commitText(false);
-    const previous = history.pop();
-    if (!previous) return;
-    work = previous;
-    crop = null;
-    applyCropButton.hidden = true;
-    render();
-  });
-  resetButton.addEventListener("click", () => {
-    commitText(false);
-    remember();
-    work = copyCanvas(original);
-    crop = null;
-    applyCropButton.hidden = true;
-    render();
-  });
-  textInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      commitText(true);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      commitText(false);
-    }
-  });
-
-  function finish(result) {
-    const resolve = resolveCurrent;
-    resolveCurrent = null;
-    if (dialog.open) dialog.close();
-    work = null;
-    original = null;
-    history = [];
-    resolve?.(result);
-  }
-  cancelButton.addEventListener("click", () => finish(null));
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    if (!textInput.hidden) return;
-    finish(null);
-  });
-  validateButton.addEventListener("click", () => {
-    commitText(true);
-    const output = document.createElement("canvas");
-    const scale = Math.min(1, MAX_SIDE_PX / Math.max(work.width, work.height));
-    output.width = Math.round(work.width * scale);
-    output.height = Math.round(work.height * scale);
-    const context = output.getContext("2d");
-    context.fillStyle = "#ffffff"; // JPEG sans transparence
-    context.fillRect(0, 0, output.width, output.height);
-    context.drawImage(work, 0, 0, output.width, output.height);
-    const dataUrl = output.toDataURL("image/jpeg", JPEG_QUALITY);
-    finish({ dataBase64: dataUrl.split(",")[1], previewUrl: dataUrl });
-  });
-
-  return {
-    async open(file, label) {
-      if (resolveCurrent) finish(null);
-      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-      const scale = Math.min(1, MAX_SIDE_PX / Math.max(bitmap.width, bitmap.height));
-      original = document.createElement("canvas");
-      original.width = Math.round(bitmap.width * scale);
-      original.height = Math.round(bitmap.height * scale);
-      original.getContext("2d").drawImage(bitmap, 0, 0, original.width, original.height);
-      bitmap.close();
-      work = copyCanvas(original);
-      history = [];
-      title.textContent = label ? `Retoucher l'image — ${label}` : "Retoucher l'image";
-      setColor(color);
-      setMode("draw");
-      render();
-      dialog.showModal();
-      validateButton.focus();
-      return new Promise((resolve) => { resolveCurrent = resolve; });
-    },
-  };
 }
 
-/**
- * @param {File} file image choisie
- * @param {string} [label] précision dans le titre, ex. « image 2 sur 3 »
- * @returns {Promise<{dataBase64: string, previewUrl: string} | null>}
- */
-export function openImageEditor(file, label) {
-  editor ??= buildEditor();
-  return editor.open(file, label);
+/** Chemin d'une flèche de (x1, y1) à (x2, y2), pointe comprise. */
+function arrowPath(x1, y1, x2, y2, width) {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const head = Math.max(12, width * 4);
+  const left = [x2 - head * Math.cos(angle - Math.PI / 7), y2 - head * Math.sin(angle - Math.PI / 7)];
+  const right = [x2 - head * Math.cos(angle + Math.PI / 7), y2 - head * Math.sin(angle + Math.PI / 7)];
+  return `M ${x1} ${y1} L ${x2} ${y2} M ${left[0]} ${left[1]} L ${x2} ${y2} L ${right[0]} ${right[1]}`;
+}
+
+export function openImageEditor(file, label = "") {
+  return new Promise((resolve) => {
+    const dialog = createElementWithText("dialog", "image-editor");
+    dialog.setAttribute("aria-label", "Retoucher l'image");
+    const header = createElementWithText("header", "image-editor-header");
+    const hint = createElementWithText("p", "image-editor-hint", "Chargement de l'image…");
+    header.append(createElementWithText("h2", "", label ? `Retoucher l'image (${label})` : "Retoucher l'image"), hint);
+
+    const toolbar = createElementWithText("div", "image-editor-toolbar");
+    toolbar.setAttribute("role", "toolbar");
+    const toolButtons = new Map(TOOLS.map(([name, text, icon, title]) => [name, toolButton(text, icon, title)]));
+    const toolGroup = createElementWithText("div", "image-editor-group");
+    toolGroup.append(...toolButtons.values());
+
+    const colorGroup = createElementWithText("div", "image-editor-colors");
+    colorGroup.setAttribute("role", "radiogroup");
+    colorGroup.setAttribute("aria-label", "Couleur");
+    const colorButtons = COLORS.map(([value, name]) => {
+      const swatch = createElementWithText("button", "image-editor-swatch");
+      swatch.type = "button";
+      swatch.style.setProperty("--swatch", value);
+      swatch.title = name;
+      swatch.setAttribute("aria-label", name);
+      swatch.setAttribute("role", "radio");
+      swatch.dataset.color = value;
+      colorGroup.append(swatch);
+      return swatch;
+    });
+    const sizeSelect = document.createElement("select");
+    sizeSelect.className = "image-editor-size";
+    sizeSelect.setAttribute("aria-label", "Épaisseur du trait et taille du texte");
+    for (const [value, text] of [["fin", "Fin"], ["moyen", "Moyen"], ["epais", "Épais"]]) sizeSelect.add(new Option(text, value));
+    sizeSelect.value = "moyen";
+
+    const rotateButton = toolButton("Pivoter", "rotate", "Pivoter d'un quart de tour");
+    const deleteButton = toolButton("Supprimer", "trash", "Supprimer l'élément choisi (touche Suppr)");
+    const undoButton = toolButton("Annuler", "undo", "Annuler la dernière retouche");
+    const resetButton = toolButton("Tout effacer", "close", "Revenir à l'image d'origine");
+    const applyCropButton = createElementWithText("button", "button button-add image-editor-apply", "Appliquer le recadrage");
+    applyCropButton.type = "button";
+    applyCropButton.hidden = true;
+    const actionGroup = createElementWithText("div", "image-editor-group");
+    actionGroup.append(rotateButton, deleteButton, undoButton, resetButton);
+    toolbar.append(toolGroup, colorGroup, sizeSelect, actionGroup, applyCropButton);
+
+    const stage = createElementWithText("div", "image-editor-stage");
+    const canvasElement = document.createElement("canvas");
+    stage.append(canvasElement);
+
+    const footer = createElementWithText("footer", "image-editor-footer");
+    const cancelButton = createElementWithText("button", "button button-secondary", "Annuler");
+    cancelButton.type = "button";
+    const validateButton = createElementWithText("button", "button button-add", "Valider l'image");
+    validateButton.type = "button";
+    validateButton.disabled = true;
+    footer.append(cancelButton, validateButton);
+    dialog.append(header, toolbar, stage, footer);
+    document.body.append(dialog);
+    dialog.showModal();
+
+    let canvas = null;
+    let original = null; // base d'origine (pour « Tout effacer »)
+    let base = null; // base actuelle (après recadrages et rotations)
+    let scale = 1;
+    let tool = "select";
+    let color = COLORS[0][0];
+    let history = [];
+    let quiet = false; // vrai pendant les changements qui ne vont pas dans l'historique
+    let cropFrame = null;
+    let drawing = null; // forme en cours de tracé : { start, shape }
+    let finished = false;
+
+    function finish(result) {
+      if (finished) return;
+      finished = true;
+      canvas?.dispose();
+      dialog.close();
+      dialog.remove();
+      resolve(result);
+    }
+
+    const strokeWidth = () => SIZES[sizeSelect.value][0];
+
+    function silently(change) {
+      quiet = true;
+      try {
+        change();
+      } finally {
+        quiet = false;
+      }
+    }
+
+    /** Échelle d'affichage : l'image entière tient dans la fenêtre. */
+    function displayScale(source) {
+      const maxWidth = Math.min(1040, window.innerWidth * 0.92 - 40);
+      const maxHeight = Math.max(240, window.innerHeight - 330);
+      return Math.min(1, maxWidth / source.width, maxHeight / source.height);
+    }
+
+    function setBase(nextBase) {
+      base = nextBase;
+      scale = displayScale(base);
+      canvas.setDimensions({ width: Math.round(base.width * scale), height: Math.round(base.height * scale) });
+      canvas.backgroundImage = new FabricImage(base, { scaleX: scale, scaleY: scale, originX: "left", originY: "top" });
+      canvas.requestRenderAll();
+    }
+
+    function snapshot() {
+      return { base, objects: canvas.getObjects().filter((object) => object !== cropFrame).map((object) => object.toObject()) };
+    }
+
+    function remember() {
+      if (quiet || !canvas) return;
+      history.push(snapshot());
+      if (history.length > MAX_UNDO) history.shift();
+      undoButton.disabled = history.length < 2;
+    }
+
+    async function restore(state) {
+      quiet = true;
+      try {
+        canvas.discardActiveObject();
+        canvas.remove(...canvas.getObjects());
+        if (state.base !== base) setBase(state.base);
+        canvas.add(...await util.enlivenObjects(state.objects));
+        canvas.requestRenderAll();
+      } finally {
+        quiet = false;
+      }
+      undoButton.disabled = history.length < 2;
+    }
+
+    function removeCropFrame() {
+      if (!cropFrame) return;
+      const frame = cropFrame;
+      cropFrame = null;
+      silently(() => canvas.remove(frame));
+    }
+
+    /** Fusionne les retouches dans l'image en pleine définition (sur une zone si `region`). */
+    function flatten(region = {}) {
+      removeCropFrame();
+      canvas.discardActiveObject();
+      canvas.renderAll();
+      return canvas.toCanvasElement(1 / scale, region);
+    }
+
+    function replaceBase(nextBase) {
+      silently(() => canvas.remove(...canvas.getObjects()));
+      setBase(nextBase);
+      remember();
+      setTool("select");
+    }
+
+    function setTool(name) {
+      if (tool === "crop" && name !== "crop") removeCropFrame();
+      tool = name;
+      for (const [toolName, button] of toolButtons) button.setAttribute("aria-pressed", String(toolName === name));
+      canvas.isDrawingMode = name === "draw";
+      if (canvas.isDrawingMode) {
+        canvas.freeDrawingBrush = new PencilBrush(canvas);
+        canvas.freeDrawingBrush.color = color;
+        canvas.freeDrawingBrush.width = strokeWidth();
+      }
+      // Hors « Déplacer » et « Recadrer », toucher l'image dessine au lieu d'attraper un élément.
+      canvas.skipTargetFind = name !== "select" && name !== "crop";
+      canvas.selection = name === "select";
+      if (name !== "select") canvas.discardActiveObject();
+      applyCropButton.hidden = name !== "crop";
+      hint.textContent = TOOLS.find(([toolName]) => toolName === name)[3];
+      if (name === "crop") {
+        const width = canvas.getWidth();
+        const height = canvas.getHeight();
+        cropFrame = new Rect({
+          left: width * 0.1, top: height * 0.1, width: width * 0.8, height: height * 0.8,
+          fill: "rgba(255,255,255,0.08)", stroke: "#ffffff", strokeWidth: 2, strokeDashArray: [8, 6],
+          cornerColor: "#ffffff", cornerStrokeColor: "#333333", transparentCorners: false,
+          lockRotation: true, objectCaching: false,
+        });
+        cropFrame.setControlsVisibility({ mtr: false });
+        silently(() => canvas.add(cropFrame));
+        canvas.setActiveObject(cropFrame);
+      }
+      canvas.requestRenderAll();
+    }
+
+    function setColor(value) {
+      color = value;
+      for (const swatch of colorButtons) swatch.setAttribute("aria-checked", String(swatch.dataset.color === value));
+      if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.color = value;
+      // Changer de couleur recolore aussi l'élément choisi.
+      const active = canvas?.getActiveObject();
+      if (active && active !== cropFrame) {
+        if (active instanceof IText) active.set({ fill: value, stroke: value === "#111111" ? "#ffffff" : "#111111" });
+        else active.set({ stroke: value });
+        canvas.requestRenderAll();
+        remember();
+      }
+    }
+
+    function arrowShape(start, end) {
+      return new Path(arrowPath(start.x, start.y, end.x, end.y, strokeWidth()), {
+        fill: "", stroke: color, strokeWidth: strokeWidth(), strokeLineCap: "round", strokeLineJoin: "round", objectCaching: false,
+      });
+    }
+
+    function startShape(point) {
+      const common = {
+        left: point.x, top: point.y, fill: "transparent", stroke: color, strokeWidth: strokeWidth(),
+        strokeUniform: true, objectCaching: false,
+      };
+      const shape = tool === "ellipse" ? new Ellipse({ ...common, rx: 1, ry: 1 })
+        : tool === "arrow" ? arrowShape(point, { x: point.x + 1, y: point.y + 1 })
+          : new Rect({ ...common, width: 1, height: 1 });
+      drawing = { start: point, shape };
+      silently(() => canvas.add(shape)); // dans l'historique seulement une fois tracée
+    }
+
+    function updateShape(point) {
+      const { start, shape } = drawing;
+      let width = point.x - start.x;
+      let height = point.y - start.y;
+      if (tool === "square") {
+        const side = Math.max(Math.abs(width), Math.abs(height));
+        width = Math.sign(width || 1) * side;
+        height = Math.sign(height || 1) * side;
+      }
+      const left = Math.min(start.x, start.x + width);
+      const top = Math.min(start.y, start.y + height);
+      if (tool === "arrow") {
+        drawing.shape = arrowShape(start, point);
+        silently(() => {
+          canvas.remove(shape);
+          canvas.add(drawing.shape);
+        });
+      } else if (tool === "ellipse") {
+        shape.set({ left, top, rx: Math.abs(width) / 2, ry: Math.abs(height) / 2 });
+      } else {
+        shape.set({ left, top, width: Math.abs(width), height: Math.abs(height) });
+      }
+      canvas.requestRenderAll();
+    }
+
+    function endShape(point) {
+      const { start, shape } = drawing;
+      drawing = null;
+      if (Math.hypot(point.x - start.x, point.y - start.y) < 6) {
+        silently(() => canvas.remove(shape)); // simple toucher : pas de forme minuscule
+        return;
+      }
+      shape.setCoords();
+      remember();
+    }
+
+    function addText(point) {
+      const fontSize = Math.round(canvas.getHeight() * SIZES[sizeSelect.value][1]);
+      const text = new IText("Texte", {
+        left: point.x, top: point.y, originX: "left", originY: "center",
+        fontFamily: "system-ui, sans-serif", fontWeight: "700", fontSize,
+        fill: color, stroke: color === "#111111" ? "#ffffff" : "#111111", strokeWidth: Math.max(1, fontSize / 14),
+        paintFirst: "stroke", editingBorderColor: "#c0532a",
+        // La fenêtre est modale : le champ caché où l'on tape doit être DANS la fenêtre.
+        hiddenTextareaContainer: stage,
+      });
+      silently(() => canvas.add(text)); // enregistré à la fin de l'écriture
+      setTool("select");
+      canvas.setActiveObject(text);
+      text.enterEditing();
+      text.selectAll();
+      hint.textContent = "Écrivez votre texte. Ensuite, faites-le glisser pour le déplacer ; tirez un coin pour l'agrandir.";
+    }
+
+    function deleteSelection() {
+      const selected = canvas.getActiveObjects().filter((object) => object !== cropFrame);
+      if (!selected.length) {
+        hint.textContent = "Choisissez d'abord un élément avec « Déplacer ».";
+        return;
+      }
+      canvas.discardActiveObject();
+      canvas.remove(...selected);
+      canvas.requestRenderAll();
+    }
+
+    toolButtons.forEach((button, name) => button.addEventListener("click", () => setTool(name)));
+    colorButtons.forEach((swatch) => swatch.addEventListener("click", () => setColor(swatch.dataset.color)));
+    sizeSelect.addEventListener("change", () => {
+      if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.width = strokeWidth();
+    });
+    deleteButton.addEventListener("click", deleteSelection);
+    dialog.addEventListener("keydown", (event) => {
+      const editingText = canvas?.getActiveObject()?.isEditing;
+      const inField = ["select", "input", "textarea"].includes(event.target.localName);
+      if (!editingText && !inField && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        deleteSelection();
+      }
+    });
+    undoButton.addEventListener("click", async () => {
+      if (history.length < 2) return;
+      removeCropFrame();
+      history.pop();
+      await restore(history[history.length - 1]);
+      setTool("select");
+    });
+    resetButton.addEventListener("click", async () => {
+      removeCropFrame();
+      await restore({ base: original, objects: [] });
+      remember();
+      setTool("select");
+    });
+    rotateButton.addEventListener("click", () => {
+      const flat = flatten();
+      const turned = document.createElement("canvas");
+      turned.width = flat.height;
+      turned.height = flat.width;
+      const context = turned.getContext("2d");
+      context.translate(turned.width, 0);
+      context.rotate(Math.PI / 2);
+      context.drawImage(flat, 0, 0);
+      replaceBase(turned);
+    });
+    applyCropButton.addEventListener("click", () => {
+      if (!cropFrame) return;
+      const box = cropFrame.getBoundingRect();
+      const left = Math.max(0, box.left);
+      const top = Math.max(0, box.top);
+      const width = Math.min(canvas.getWidth(), box.left + box.width) - left;
+      const height = Math.min(canvas.getHeight(), box.top + box.height) - top;
+      if (width < 10 || height < 10) return;
+      replaceBase(flatten({ left, top, width, height }));
+      hint.textContent = "Image recadrée. « Annuler » revient en arrière.";
+    });
+
+    cancelButton.addEventListener("click", () => finish(null));
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      // Échap pendant l'écriture d'un texte : quitte seulement l'écriture.
+      const active = canvas?.getActiveObject();
+      if (active?.isEditing) active.exitEditing();
+      else finish(null);
+    });
+    validateButton.addEventListener("click", () => {
+      const active = canvas.getActiveObject();
+      if (active?.isEditing) active.exitEditing();
+      removeCropFrame();
+      canvas.discardActiveObject();
+      canvas.renderAll();
+      const dataUrl = canvas.toDataURL({ format: "jpeg", quality: JPEG_QUALITY, multiplier: 1 / scale });
+      finish({ dataBase64: dataUrl.slice(dataUrl.indexOf(",") + 1), previewUrl: dataUrl });
+    });
+
+    loadBase(file).then((loaded) => {
+      if (finished) return;
+      original = loaded;
+      canvas = new Canvas(canvasElement, { backgroundColor: "#ffffff", preserveObjectStacking: true });
+      setBase(loaded);
+      canvas.on("object:added", (event) => {
+        // Texte recréé par « Annuler » : même règle que dans addText.
+        if (event.target instanceof IText) event.target.hiddenTextareaContainer = stage;
+        remember();
+      });
+      canvas.on("object:removed", remember);
+      canvas.on("object:modified", (event) => {
+        if (event.target !== cropFrame) remember();
+      });
+      canvas.on("text:editing:exited", (event) => {
+        // Texte vidé : il disparaît au lieu de laisser un cadre vide.
+        if (!event.target.text.trim()) canvas.remove(event.target);
+        else remember();
+      });
+      canvas.on("mouse:down", (event) => {
+        if (tool === "text") addText(canvas.getScenePoint(event.e));
+        else if (SHAPE_TOOLS.includes(tool)) startShape(canvas.getScenePoint(event.e));
+      });
+      canvas.on("mouse:move", (event) => {
+        if (drawing) updateShape(canvas.getScenePoint(event.e));
+      });
+      canvas.on("mouse:up", (event) => {
+        if (drawing) endShape(canvas.getScenePoint(event.e));
+      });
+      history = [snapshot()];
+      undoButton.disabled = true;
+      setColor(COLORS[0][0]);
+      setTool("select");
+      hint.textContent = "Choisissez un outil : crayon, rectangle, carré, cercle, flèche, texte ou recadrage.";
+      validateButton.disabled = false;
+    }).catch(() => {
+      hint.textContent = "Cette image ne peut pas être ouverte. Essayez une autre photo (JPEG ou PNG).";
+    });
+  });
 }

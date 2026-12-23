@@ -126,7 +126,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     const row = createRow(actions, "action");
     row.append(
       field("Action réalisée *", "textarea", "text", { required: true, maxLength: 1000 }),
-      field("Résultat observé après cette action *", "textarea", "result", { required: true, maxLength: 2000 }),
+      field("Diagnostic et résultat observé après cette action *", "textarea", "result", { required: true, maxLength: 2000 }),
     );
     const grid = createElement("div", "intervention-grid");
     grid.append(
