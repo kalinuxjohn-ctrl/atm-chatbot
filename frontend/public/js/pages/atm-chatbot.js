@@ -16,6 +16,7 @@ import { createComposerDictation } from "../components/composerDictation.js";
 import { createComposerPhoto } from "../components/composerPhoto.js";
 import { DEVICE_OPTIONS, createDevicePicker } from "../components/devicePicker.js";
 import { hydrateIcons } from "../components/icons.js";
+import { startButtonIcons } from "../components/buttonIcons.js";
 import { createSettingsPanel } from "../components/settingsPanel.js";
 import { createSuggestionMenus } from "../components/suggestions.js";
 import { createSolutionProposalDialog } from "../components/solutionProposalDialog.js";
@@ -46,6 +47,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   hydrateIcons(document);
+  startButtonIcons(); // une icône sur chaque bouton (choisie d'après son texte s'il n'en a pas)
 
   const elements = {
     technicianAvatar: $("#technician-avatar"),

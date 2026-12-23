@@ -2407,3 +2407,105 @@
   max-width: 1px;
   max-height: 1px;
 }
+
+/* ---------------------------------------------------------------------------
+   Accès à Claude : chaque mode a sa couleur (API = bleu, abonnement Claude =
+   orange Claude) ; l'interrupteur prend la couleur du mode choisi, l'option
+   choisie devient une pastille pleine et sa carte de détails est teintée.
+   Boutons de même taille, chacun avec son icône.
+   --------------------------------------------------------------------------- */
+.claude-access-panel {
+  --mode-api: #2563eb;
+  --mode-api-fill: rgb(37 99 235 / 10%);
+  --mode-code: #d4693b;
+  --mode-code-fill: rgb(212 105 59 / 12%);
+}
+
+.claude-access-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.claude-access-option svg {
+  width: 18px;
+  height: 18px;
+}
+
+.claude-access-option[data-claude-access-option="api"].is-active {
+  border-color: var(--mode-api);
+  background: var(--mode-api);
+  color: #ffffff;
+}
+
+.claude-access-option[data-claude-access-option="claude_code"].is-active {
+  border-color: var(--mode-code);
+  background: var(--mode-code);
+  color: #ffffff;
+}
+
+.claude-access-switch,
+.claude-access-switch[aria-checked="false"] {
+  border-color: var(--mode-api);
+  background: var(--mode-api);
+}
+
+.claude-access-switch[aria-checked="true"] {
+  border-color: var(--mode-code);
+  background: var(--mode-code);
+}
+
+.claude-access-switch-thumb {
+  background: #ffffff;
+}
+
+.claude-access-detail[data-claude-access-detail="api"].is-active {
+  border: 2px solid var(--mode-api);
+  background: var(--mode-api-fill);
+}
+
+.claude-access-detail[data-claude-access-detail="claude_code"].is-active {
+  border: 2px solid var(--mode-code);
+  background: var(--mode-code-fill);
+}
+
+.claude-access-detail[data-claude-access-detail="api"].is-active dt { color: var(--mode-api); }
+.claude-access-detail[data-claude-access-detail="claude_code"].is-active dt { color: var(--mode-code); }
+
+/* Les deux boutons d'action (Lancer le test, Synchroniser la clé) : même taille. */
+.claude-access-test-header > .button {
+  flex: none;
+  justify-content: center;
+  min-width: 230px;
+  min-height: 44px;
+}
+
+.button-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #0f766e;
+  background: rgb(15 118 110 / 10%);
+  color: #0f766e;
+  box-shadow: none;
+}
+
+.button-message:hover:not(:disabled),
+.button-message[aria-expanded="true"] {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .button-message {
+  border-color: #2dd4bf;
+  color: #5eead4;
+}
+
+.button-message svg {
+  width: 17px;
+  height: 17px;
+}

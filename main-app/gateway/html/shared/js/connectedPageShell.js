@@ -23,6 +23,7 @@ import { startIncomingCallListener } from "./incomingCallListener.js";
 import { createAppSettings } from "./appSettings.js";
 import { confirmAction } from "./confirmationDialog.js";
 import { startMessageNotifications } from "./messageNotifications.js";
+import { startButtonIcons } from "./buttonIcons.js";
 
 // iconImage : icône illustrée de shared/images/icons/<nom>.png (à la place de l'icône au trait).
 const NAVIGATION_LINKS = [
@@ -505,6 +506,8 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
 export const currentUserPromise = loadCurrentUser();
 
 replaceIconPlaceholders();
+// Une icône sur chaque bouton (choisie d'après son texte s'il n'en a pas).
+startButtonIcons();
 // Page intégrée dans une autre (ex. rapport affiché dans le chat) : ni barre latérale, ni notifications,
 // ni écoute des appels (la page qui l'affiche s'en charge déjà).
 const isEmbeddedPage = document.documentElement.classList.contains("is-embedded-page");

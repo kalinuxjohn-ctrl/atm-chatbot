@@ -2926,3 +2926,16 @@ html.is-embedded-page body { padding: 0 !important; }
   }
 }
 /* ===================== FIN BARRE LATÉRALE MARRON ===================== */
+
+/* Icône ajoutée automatiquement aux boutons (shared/js/buttonIcons.js). */
+.button-auto-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.signature-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

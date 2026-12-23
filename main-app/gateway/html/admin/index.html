@@ -280,11 +280,11 @@
             </header>
             <section class="card claude-access-panel" aria-label="Mode d’accès à Claude">
               <div class="claude-access-switch-row">
-                <span class="claude-access-option" data-claude-access-option="api">API Anthropic</span>
+                <span class="claude-access-option" data-claude-access-option="api"><span data-icon="key"></span>API Anthropic</span>
                 <button type="button" class="claude-access-switch" role="switch" aria-checked="false" aria-label="Utiliser l’abonnement Claude (Claude Code) au lieu de l’API" data-claude-access-switch disabled>
                   <span class="claude-access-switch-thumb" aria-hidden="true"></span>
                 </button>
-                <span class="claude-access-option" data-claude-access-option="claude_code">Abonnement Claude (Claude Code)</span>
+                <span class="claude-access-option" data-claude-access-option="claude_code"><span data-icon="claude"></span>Abonnement Claude (Claude Code)</span>
               </div>
               <dl class="claude-access-details">
                 <div class="claude-access-detail" data-claude-access-detail="api">
@@ -317,7 +317,7 @@
                 </div>
               </div>
               <div class="claude-access-custom-test">
-                <button class="button button-secondary" type="button" data-claude-access-custom-toggle aria-expanded="false" aria-controls="acces-claude-message-form">Message personnalisé</button>
+                <button class="button button-message" type="button" data-claude-access-custom-toggle aria-expanded="false" aria-controls="acces-claude-message-form"><span data-icon="message"></span><span class="button-label">Message personnalisé</span></button>
                 <form class="claude-access-custom-form" id="acces-claude-message-form" data-claude-access-custom-form hidden>
                   <label class="form-field">Message à envoyer à Claude<input name="message" type="text" maxlength="1000" autocomplete="off" required></label>
                   <button class="button button-info" type="submit" data-claude-access-custom-send><span data-icon="send"></span><span class="button-label">Envoyer</span></button>

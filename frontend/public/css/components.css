@@ -1078,3 +1078,16 @@
   max-width: 1px;
   max-height: 1px;
 }
+
+/* Icône ajoutée automatiquement aux boutons (buttonIcons.js). */
+.button-auto-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.button:has(> .button-auto-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

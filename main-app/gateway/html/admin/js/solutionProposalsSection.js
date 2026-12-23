@@ -85,11 +85,11 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
     return card;
   }
 
-  /** Pièces citées par le technicien : où elles se trouvent dans l'appareil, avec les photos de l'emplacement. */
+  /** Composants en cause cités par le technicien : où ils se trouvent dans l'appareil, avec les photos. */
   function createPartsZone(parts) {
     const zone = createElementWithText("section", "proposal-zone proposal-zone-parts");
-    const heading = createElementWithText("h4", "", "Pièces");
-    heading.append(createElementWithText("span", "proposal-zone-explanation", " (où elles se trouvent dans l'appareil)"));
+    const heading = createElementWithText("h4", "", "Composant en cause");
+    heading.append(createElementWithText("span", "proposal-zone-explanation", " (où il se trouve dans l'appareil)"));
     const list = createElementWithText("ol", "numbered-list");
     for (const part of parts) {
       const item = createElementWithText("li");

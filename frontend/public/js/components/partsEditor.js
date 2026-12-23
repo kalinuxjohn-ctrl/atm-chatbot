@@ -1,6 +1,6 @@
 /**
- * « Pièces et où elles se trouvent » (formulaire « Proposer une solution ») :
- * pour chaque pièce utilisée, son nom, son emplacement dans l'appareil et
+ * « Composant en cause » (formulaire « Proposer une solution ») :
+ * pour chaque composant en faute, son nom, son emplacement dans l'appareil et
  * des photos de cet emplacement (prises puis retouchées : entourer, flécher,
  * écrire). Le chatbot les montre quand il donne la procédure.
  *
@@ -22,7 +22,7 @@ export function createPartsEditor({ getTechnicianId }) {
   const list = createElement("div", "parts-editor-list");
   const addButton = createElement("button", "button parts-editor-add");
   addButton.type = "button";
-  addButton.append(createIcon("plus"), createElement("span", "", "Ajouter une pièce"));
+  addButton.append(createIcon("plus"), createElement("span", "", "Ajouter un composant"));
   root.append(list, addButton);
 
   /** @type {Array<{ row: HTMLElement, name: HTMLInputElement, location: HTMLTextAreaElement, picker: ReturnType<typeof createImagePicker> }>} */
@@ -30,7 +30,7 @@ export function createPartsEditor({ getTechnicianId }) {
 
   function refresh() {
     rows.forEach((entry, index) => {
-      entry.row.querySelector("legend").textContent = `Pièce ${index + 1}`;
+      entry.row.querySelector("legend").textContent = `Composant ${index + 1}`;
     });
     addButton.hidden = rows.length >= MAX_PARTS;
   }
@@ -41,17 +41,17 @@ export function createPartsEditor({ getTechnicianId }) {
     row.append(createElement("legend"));
     const remove = createElement("button", "parts-editor-remove");
     remove.type = "button";
-    remove.append(createIcon("trash"), createElement("span", "", "Retirer cette pièce"));
+    remove.append(createIcon("trash"), createElement("span", "", "Retirer ce composant"));
 
     const nameLabel = createElement("label", "field");
-    nameLabel.append(createElement("span", "", "Pièce"));
+    nameLabel.append(createElement("span", "", "Composant"));
     const name = createElement("input");
     name.maxLength = 200;
     name.placeholder = "Ex. support des feuillets";
     nameLabel.append(name);
 
     const locationLabel = createElement("label", "field");
-    locationLabel.append(createElement("span", "", "Où elle se trouve dans l’appareil"));
+    locationLabel.append(createElement("span", "", "Où il se trouve dans l’appareil"));
     const location = createElement("textarea");
     location.rows = 2;
     location.maxLength = 500;
@@ -90,8 +90,8 @@ export function createPartsEditor({ getTechnicianId }) {
         const hasLocation = entry.location.value.trim() !== "";
         const hasPhotos = entry.picker.getImageIds().length > 0;
         if (!hasName && !hasLocation && !hasPhotos) continue;
-        if (!hasName) return { error: `Pièce ${index + 1} : indiquez son nom.`, control: entry.name };
-        if (!hasLocation) return { error: `Pièce ${index + 1} : indiquez où elle se trouve.`, control: entry.location };
+        if (!hasName) return { error: `Composant ${index + 1} : indiquez son nom.`, control: entry.name };
+        if (!hasLocation) return { error: `Composant ${index + 1} : indiquez où il se trouve.`, control: entry.location };
       }
       return null;
     },
