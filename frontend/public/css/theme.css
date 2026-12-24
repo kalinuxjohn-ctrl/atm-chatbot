@@ -3812,7 +3812,7 @@ body:has(.error-code-dialog[open]) {
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  box-shadow: 0 2px 5px rgb(60 40 20 / 28%);
+  box-shadow: 0 2px 5px rgb(15 23 42 / 16%);
   transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
 }
 
@@ -3820,9 +3820,10 @@ body:has(.error-code-dialog[open]) {
   display: none;
 }
 
-#message-form #photo-button#photo-button { background-image: url("../assets/images/icons/photo.png"); }
-#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { background-image: url("../assets/images/icons/micro.png"); }
-#message-form #mic-button ~ .composer-voice-button { background-image: url("../assets/images/icons/ondes.png"); }
+/* Versions à fond clair (couleur des bulles) des images marron d'origine, gardées à côté (photo.png…). */
+#message-form #photo-button#photo-button { background-image: url("../assets/images/icons/photo-fond-clair.png"); }
+#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { background-image: url("../assets/images/icons/micro-fond-clair.png"); }
+#message-form #mic-button ~ .composer-voice-button { background-image: url("../assets/images/icons/ondes-fond-clair.png"); }
 #message-form #send-button#send-button { background-image: url("../assets/images/icons/envoyer.png"); }
 
 #message-form :is(#photo-button, #mic-button, .composer-voice-button, #send-button):hover:not(:disabled) {
@@ -4439,25 +4440,3 @@ body:has(.error-code-dialog[open]) {
   display: none;
 }
 
-/* Boutons photo, micro et vocal de la saisie (thèmes Clair, Sombre, GAB) :
-   sphère claire de la couleur des bulles, icône au trait colorée, au lieu des
-   images marron. Envoyer garde son image ; Ardoise a ses propres règles.
-   Deux identifiants de plus que les règles d'images, pour passer devant elles. */
-:root:not([data-theme="ardoise"]) #message-form#message-form :is(#photo-button#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button) {
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--border);
-  background: var(--button-gloss);
-  box-shadow: 0 2px 6px rgb(15 23 42 / 14%);
-}
-:root:not([data-theme="ardoise"]) #message-form#message-form :is(#photo-button#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button) > [data-icon] {
-  display: inline-grid;
-  place-items: center;
-  color: inherit;
-}
-:root:not([data-theme="ardoise"]) #message-form#message-form #photo-button#photo-button { color: #1f6fd1; }
-:root:not([data-theme="ardoise"]) #message-form#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { color: #12805f; }
-:root:not([data-theme="ardoise"]) #message-form#message-form .composer-voice-button { color: #6d4fc2; }
-:root[data-theme="dark"] #message-form#message-form #photo-button#photo-button { color: #7fb2ff; }
-:root[data-theme="dark"] #message-form#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { color: #4fd1a5; }
-:root[data-theme="dark"] #message-form#message-form .composer-voice-button { color: #b9a3ff; }
