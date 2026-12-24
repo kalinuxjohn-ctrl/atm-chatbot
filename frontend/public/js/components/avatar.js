@@ -110,9 +110,13 @@ function buildSvg({ skin, hairColor, hairShade = hairColor, hairBack, hairLocks 
       <circle cx="53.5" cy="73" r="2.6" fill="#168b87"/>
       </g>
       <g class="avatar-thinking-arm">
-        <path d="M87 109 Q95 99 83 87" fill="none" stroke="#183a55" stroke-width="15" stroke-linecap="round"/>
-        <path d="M83 87 L72 73" fill="none" stroke="${skin}" stroke-width="10" stroke-linecap="round"/>
-        <path d="M72 74 Q66 77 59 73 L57 70 Q57 67 60 68 L66 70 L66 63 Q66 60 69 61 L74 69 Z" fill="${skin}" stroke="#b77e61" stroke-width="0.8" stroke-linejoin="round"/>
+        <!-- Pose « je réfléchis » : poing sous le menton, index le long de la joue. -->
+        <path d="M90 112 Q99 98 85 89" fill="none" stroke="#183a55" stroke-width="15" stroke-linecap="round"/>
+        <path d="M85 89 L75 83" fill="none" stroke="${skin}" stroke-width="9" stroke-linecap="round"/>
+        <path d="M72 78 Q75 72 73.5 65" fill="none" stroke="#b77e61" stroke-width="5.4" stroke-linecap="round"/>
+        <path d="M72 78 Q75 72 73.5 65" fill="none" stroke="${skin}" stroke-width="3.8" stroke-linecap="round"/>
+        <ellipse cx="67.5" cy="81" rx="8" ry="5.6" fill="${skin}" stroke="#b77e61" stroke-width="0.8"/>
+        <path d="M62.5 79 Q61.8 81 62.5 83 M66 78.2 Q65.3 80.5 66 83.4" fill="none" stroke="#b77e61" stroke-width="0.7" stroke-linecap="round" opacity="0.7"/>
       </g>
     </svg>`;
 }

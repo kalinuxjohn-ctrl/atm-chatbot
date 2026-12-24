@@ -182,11 +182,12 @@
   92%, 100% { opacity: 0; transform: rotate(65deg) translateY(12px); }
 }
 
+/* Inclinaison légère : au-delà, le menton quitte la main posée dessous. */
 @keyframes avatar-think-head {
   0%, 10%, 90%, 100% { transform: translateY(0) rotate(0deg); }
-  28% { transform: translateY(-2px) rotate(-8deg); }
-  50% { transform: translateY(-1.6px) rotate(-6deg); }
-  72% { transform: translateY(-2px) rotate(-8deg); }
+  28% { transform: translateY(-1px) rotate(-4deg); }
+  50% { transform: translateY(-0.8px) rotate(-3deg); }
+  72% { transform: translateY(-1px) rotate(-4deg); }
 }
 
 @keyframes avatar-think-eyes {

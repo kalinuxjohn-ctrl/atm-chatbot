@@ -3654,12 +3654,12 @@ body:has(.error-code-dialog[open]) {
 }
 
 /* Conversation : bulles distinctes et lisibles, comme dans les assistants modernes.
-   Technicien : fond marron plein, texte blanc. ATM-Chatbot : gris neutre, texte foncé. */
+   Technicien : fond caramel clair, texte brun foncé. ATM-Chatbot : gris neutre, texte foncé. */
 :root,
 :root .atm-chatbot-page {
-  --conversation-user-fill: #805333;
-  --conversation-user-border: #70452d;
-  --conversation-user-text: #ffffff;
+  --conversation-user-fill: #d6b896;
+  --conversation-user-border: #c4a27d;
+  --conversation-user-text: #2b1d12;
   --conversation-assistant-fill: #eef0f2;
   --conversation-assistant-border: #dfe2e5;
   --conversation-assistant-text: #16191c;
@@ -4438,3 +4438,26 @@ body:has(.error-code-dialog[open]) {
 :root[data-embedded] .atm-chatbot-page .workspace-header {
   display: none;
 }
+
+/* Boutons photo, micro et vocal de la saisie (thèmes Clair, Sombre, GAB) :
+   sphère claire de la couleur des bulles, icône au trait colorée, au lieu des
+   images marron. Envoyer garde son image ; Ardoise a ses propres règles.
+   Deux identifiants de plus que les règles d'images, pour passer devant elles. */
+:root:not([data-theme="ardoise"]) #message-form#message-form :is(#photo-button#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button) {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  background: var(--button-gloss);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 14%);
+}
+:root:not([data-theme="ardoise"]) #message-form#message-form :is(#photo-button#photo-button, #mic-button:not(.is-listening, [aria-pressed="true"]), .composer-voice-button) > [data-icon] {
+  display: inline-grid;
+  place-items: center;
+  color: inherit;
+}
+:root:not([data-theme="ardoise"]) #message-form#message-form #photo-button#photo-button { color: #1f6fd1; }
+:root:not([data-theme="ardoise"]) #message-form#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { color: #12805f; }
+:root:not([data-theme="ardoise"]) #message-form#message-form .composer-voice-button { color: #6d4fc2; }
+:root[data-theme="dark"] #message-form#message-form #photo-button#photo-button { color: #7fb2ff; }
+:root[data-theme="dark"] #message-form#message-form #mic-button:not(.is-listening, [aria-pressed="true"]) { color: #4fd1a5; }
+:root[data-theme="dark"] #message-form#message-form .composer-voice-button { color: #b9a3ff; }
