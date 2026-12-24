@@ -111,6 +111,8 @@ def find_similar_cases(
             matched_symptoms=matched_symptoms,
         )
         if case is not None:
+            # Dit à Claude que la photo du technicien montre le même écran que ce cas.
+            case["screen_confirmed"] = intervention_id in confirmed_ids
             cases.append(case)
     trace(
         "SEARCH",

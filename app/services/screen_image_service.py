@@ -50,7 +50,7 @@ MAX_SCREEN_TEXT = 2000
 # Ressemblance minimale par trigrammes (0 à 1) pour qu'un écran connu soit
 # un candidat : volontairement basse, Claude écarte ensuite les faux amis.
 CANDIDATE_THRESHOLD = 0.3
-MAX_CANDIDATES = 5
+MAX_CANDIDATES = 4
 MAX_MATCHES = 3
 # La vérification par Claude a un repli (meilleurs scores) : on ne l'attend
 # pas plus longtemps que ça, pour ne pas bloquer la réponse au technicien.

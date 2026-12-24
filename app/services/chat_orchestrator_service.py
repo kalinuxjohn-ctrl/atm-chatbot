@@ -340,13 +340,23 @@ def _route_message(
             found=record is not None, has_reply=bool(record and record.reply),
         )
         _record_error_code_context(context, code, record)
+        # La photo montre un écran déjà connu (image de symptôme) : la recherche
+        # par l'image passe d'abord ; la consigne du code, s'il y en a une,
+        # vient ensuite.
+        if understood.photo_text and screen_image_service.find_screen_symptoms(db, understood.photo_text):
+            trace("ROUTING", "Écran reconnu sur la photo : recherche par l'image, puis consigne du code",
+                  code_has_reply=bool(record and record.reply))
+            reply = _handle_symptom_search(db, context, understood, message)
+            # _handle_symptom_search oublie le code : on le remet, sans toucher
+            # aux résultats de la recherche (pas de _record_error_code_context).
+            context["error_code"] = code
+            if record is not None:
+                context["error_code_id"] = record.error_code_id
+            if record is not None and record.reply:
+                reply = f"{reply}\n\n**Consigne pour le code {code}** : {record.reply}"
+            return reply
         if record is not None and record.reply:
             return record.reply
-        # Code sans consigne, mais la photo montre un écran déjà connu (image
-        # de symptôme) : on cherche les interventions de ce symptôme.
-        if understood.photo_text and screen_image_service.find_screen_symptoms(db, understood.photo_text):
-            trace("ROUTING", "Code inconnu, écran reconnu sur la photo : recherche du symptôme")
-            return _handle_symptom_search(db, context, understood, message)
         # Code sans consigne dans un vrai diagnostic (photo d'écran, panne
         # décrite) : le code n'est qu'un indice parmi d'autres, la recherche
         # des interventions continue avec le reste du message.
@@ -804,6 +814,8 @@ def _summarize_cases(
         "panne générique ou une action générique comme un reset ne suffisent pas. "
         "Si le technicien ne précise pas le composant (ex. « trop de rejets » sans dire de quoi), n'écarte pas "
         "un cas qui décrit le même symptôme sur un composant précis : garde-le et nomme ce composant dans ta réponse. "
+        "Un cas marqué « ÉCRAN IDENTIQUE » montre le même message à l'écran que la photo du technicien (comparaison "
+        "déjà vérifiée) : garde-le, même si sa description emploie d'autres mots ou un autre nom de module. "
         "Commence OBLIGATOIREMENT ta réponse par une seule ligne, invisible pour le technicien : "
         "<tri>{\"retenus\": [numéros des cas retenus], \"ecartes\": [{\"cas\": numéro, \"raison\": \"une phrase\"}]}</tri> "
         "(JSON valide, numéros de la liste fournie). Ensuite, écris la réponse au technicien avec les seuls "
@@ -929,11 +941,15 @@ def _format_case(case: dict, index: int | None = None) -> str:
         for a in validated_additions
     )
     prefixe = f"Cas {index}" if index is not None else "Cas"
+    screen_txt = (
+        " ÉCRAN IDENTIQUE : la photo du technicien montre le même écran que celui enregistré pour ce cas."
+        if case.get("screen_confirmed") else ""
+    )
     author = "origine admin, ajout direct" if case.get("origin") == "admin" else case["technician_name"]
     return (
         f"{prefixe} ({author}, {case['device_label']}{date_txt}) : {_format_matched_symptoms(case)}. "
         f"Bilan : {_FINAL_OUTCOME_LABELS.get(case.get('final_outcome_status'), 'non renseigné')}{fiabilite}."
-        f"{diagnostic_txt}{parts_txt}"
+        f"{screen_txt}{diagnostic_txt}{parts_txt}"
         f"\n  Actions qui ont marché :{actions_txt}{additions_txt}"
     )
 
