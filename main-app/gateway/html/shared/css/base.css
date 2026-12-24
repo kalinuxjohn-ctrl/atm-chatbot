@@ -2939,3 +2939,23 @@ html.is-embedded-page body { padding: 0 !important; }
   align-items: center;
   gap: 6px;
 }
+
+/* ---------- Thème Clair : barre latérale aussi large qu'en Ardoise ---------- */
+:root[data-theme="light"] {
+  --sidebar-width: 280px;
+}
+
+:root[data-theme="light"][data-user-role="admin"] {
+  --sidebar-width: 320px;
+}
+
+@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
+  :root[data-theme="light"][data-user-role="admin"] .app-sidebar .app-navigation-link-label { white-space: nowrap; }
+}
+
+/* En-tête « Pilotage de l'application » : largeur de son contenu, pas toute la page. */
+.administration-heading {
+  width: fit-content;
+  max-width: 100%;
+  padding-inline: 24px 40px;
+}

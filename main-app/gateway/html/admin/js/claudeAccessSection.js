@@ -20,7 +20,7 @@ function setButtonLabel(button, text) {
   else button.textContent = text;
 }
 
-const ACCESS_MODE_LABELS = { api: "API Anthropic", claude_code: "Abonnement Claude (Claude Code)" };
+const ACCESS_MODE_LABELS = { api: "API Anthropic", claude_code: "Claude Code" };
 
 function formatSeconds(milliseconds) {
   return `${(milliseconds / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
