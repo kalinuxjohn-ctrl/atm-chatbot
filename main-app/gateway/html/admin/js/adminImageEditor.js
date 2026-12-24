@@ -5,7 +5,10 @@
  * - Crayon (main levée), Rectangle, Cercle, Flèche ;
  * - Texte : toucher l'image, écrire ; la zone prend la taille de son texte
  *   et se déplace / s'agrandit comme un texte de statut WhatsApp ;
- * - Recadrer, Pivoter, Supprimer l'élément, Annuler, Tout effacer.
+ * - avec n'importe quel outil, attraper une forme déjà dessinée la déplace ;
+ *   toucher ailleurs dessine ;
+ * - Recadrer, Pivoter, Supprimer l'élément, Annuler (Ctrl+Z), Refaire
+ *   (Ctrl+Y ou Ctrl+Maj+Z), Tout effacer.
  *
  * openImageEditor(file, label) ouvre la fenêtre et rend une promesse :
  *   { dataBase64, previewUrl }  image retouchée (JPEG, 1600 px au plus)
@@ -35,10 +38,10 @@ const SHAPE_TOOLS = ["rect", "ellipse", "arrow"];
 const TOOLS = [
   ["select", "Déplacer", "pointer", "Touchez un élément pour le déplacer, l'agrandir ou le tourner."],
   ["draw", "Crayon", "edit", "Dessinez à main levée."],
-  ["rect", "Rectangle", "rectangle", "Faites glisser pour tracer un rectangle."],
-  ["ellipse", "Cercle", "circle", "Faites glisser pour entourer une zone."],
-  ["arrow", "Flèche", "arrowUpRight", "Faites glisser du début de la flèche jusqu'à sa pointe."],
-  ["text", "Texte", "text", "Touchez l'image à l'endroit du texte, puis écrivez."],
+  ["rect", "Rectangle", "rectangle", "Faites glisser pour tracer un rectangle. Attrapez une forme pour la déplacer."],
+  ["ellipse", "Cercle", "circle", "Faites glisser pour entourer une zone. Attrapez une forme pour la déplacer."],
+  ["arrow", "Flèche", "arrowUpRight", "Faites glisser du début de la flèche jusqu'à sa pointe. Attrapez une forme pour la déplacer."],
+  ["text", "Texte", "text", "Touchez l'image à l'endroit du texte, puis écrivez. Touchez un texte existant pour le modifier."],
   ["crop", "Recadrer", "crop", "Ajustez le cadre blanc, puis « Appliquer le recadrage »."],
 ];
 
@@ -129,7 +132,7 @@ export function openImageEditor(file, label = "") {
 
     const rotateButton = toolButton("Pivoter", "rotate", "Pivoter d'un quart de tour");
     const deleteButton = toolButton("Supprimer", "trash", "Supprimer l'élément choisi (touche Suppr)");
-    const undoButton = toolButton("Annuler", "undo", "Annuler la dernière retouche");
+    const undoButton = toolButton("Annuler", "undo", "Annuler la dernière retouche (Ctrl+Z)");
     const resetButton = toolButton("Tout effacer", "close", "Revenir à l'image d'origine");
     const applyCropButton = createElementWithText("button", "button button-add image-editor-apply", "Appliquer le recadrage");
     applyCropButton.type = "button";
@@ -176,6 +179,7 @@ export function openImageEditor(file, label = "") {
     let tool = "select";
     let color = COLORS[0][0];
     let history = [];
+    let redoStack = []; // états annulés, pour « Refaire » (Ctrl+Y)
     let quiet = false; // vrai pendant les changements qui ne vont pas dans l'historique
     let cropFrame = null;
     let drawing = null; // forme en cours de tracé : { start, shape }
@@ -224,6 +228,7 @@ export function openImageEditor(file, label = "") {
     function remember() {
       if (quiet || !canvas) return;
       history.push(snapshot());
+      redoStack = [];
       if (history.length > MAX_UNDO) history.shift();
       undoButton.disabled = history.length < 2;
     }
@@ -274,8 +279,9 @@ export function openImageEditor(file, label = "") {
         canvas.freeDrawingBrush.color = color;
         canvas.freeDrawingBrush.width = strokeWidth();
       }
-      // Hors « Déplacer » et « Recadrer », toucher l'image dessine au lieu d'attraper un élément.
-      canvas.skipTargetFind = name !== "select" && name !== "crop";
+      // Avec un outil de dessin, toucher une forme existante l'attrape (pour la
+      // déplacer) ; toucher ailleurs dessine. Seul le crayon ignore les formes.
+      canvas.skipTargetFind = name === "draw";
       canvas.selection = name === "select";
       if (name !== "select") canvas.discardActiveObject();
       applyCropButton.hidden = name !== "crop";
@@ -404,18 +410,39 @@ export function openImageEditor(file, label = "") {
     dialog.addEventListener("keydown", (event) => {
       const editingText = canvas?.getActiveObject()?.isEditing;
       const inField = ["select", "input", "textarea"].includes(event.target.localName);
-      if (!editingText && !inField && (event.key === "Delete" || event.key === "Backspace")) {
+      if (editingText || inField) return; // Ctrl+Z dans un texte : annule la frappe, pas la retouche
+      if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         deleteSelection();
+      } else if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+        const key = event.key.toLowerCase();
+        if (key === "z" && !event.shiftKey) {
+          event.preventDefault();
+          undo();
+        } else if (key === "y" || (key === "z" && event.shiftKey)) {
+          event.preventDefault();
+          redo();
+        }
       }
     });
-    undoButton.addEventListener("click", async () => {
+    async function undo() {
       if (history.length < 2) return;
       removeCropFrame();
-      history.pop();
+      redoStack.push(history.pop());
       await restore(history[history.length - 1]);
-      setTool("select");
-    });
+      setTool(tool === "crop" ? "select" : tool);
+    }
+
+    async function redo() {
+      if (!redoStack.length) return;
+      removeCropFrame();
+      const state = redoStack.pop();
+      history.push(state);
+      await restore(state);
+      setTool(tool === "crop" ? "select" : tool);
+    }
+
+    undoButton.addEventListener("click", undo);
     resetButton.addEventListener("click", async () => {
       removeCropFrame();
       await restore({ base: original, objects: [] });
@@ -466,11 +493,14 @@ export function openImageEditor(file, label = "") {
     loadBase(file).then((loaded) => {
       if (finished) return;
       original = loaded;
-      canvas = new Canvas(canvasElement, { backgroundColor: "#ffffff", preserveObjectStacking: true });
+      // targetFindTolerance : un trait fin s'attrape sans viser au pixel près.
+      canvas = new Canvas(canvasElement, { backgroundColor: "#ffffff", preserveObjectStacking: true, targetFindTolerance: 8 });
       setBase(loaded);
       canvas.on("object:added", (event) => {
         // Texte recréé par « Annuler » : même règle que dans addText.
         if (event.target instanceof IText) event.target.hiddenTextareaContainer = stage;
+        // Formes et traits : seul le trait s'attrape (on peut dessiner à l'intérieur d'un rectangle).
+        else if (event.target !== cropFrame) event.target.perPixelTargetFind = true;
         remember();
       });
       canvas.on("object:removed", remember);
@@ -483,6 +513,11 @@ export function openImageEditor(file, label = "") {
         else remember();
       });
       canvas.on("mouse:down", (event) => {
+        // Une forme ou un texte a été attrapé : Fabric le déplace, on ne dessine pas.
+        if (event.target && event.target !== cropFrame) {
+          if (tool !== "select" && tool !== "crop") canvas.setActiveObject(event.target);
+          return;
+        }
         if (tool === "text") addText(canvas.getScenePoint(event.e));
         else if (SHAPE_TOOLS.includes(tool)) startShape(canvas.getScenePoint(event.e));
       });
