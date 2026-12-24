@@ -1091,3 +1091,26 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Photo envoyée par le technicien : vignette au-dessus de son texte, à droite. */
+.user-message-photos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.user-message-photos .reply-inline-image {
+  margin: 0;
+  max-width: min(280px, 70vw);
+}
+
+.user-message-photos .reply-inline-image img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgb(0 0 0 / 10%);
+}

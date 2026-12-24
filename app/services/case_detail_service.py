@@ -26,7 +26,7 @@ from app.core.tracing import trace
 from app.models.catalog import Component
 from app.models.device import DeviceModel, Manufacturer
 from app.models.intervention import Diagnosis, Intervention
-from app.services import case_retrieval_service, claude_service
+from app.services import case_retrieval_service, claude_service, part_service
 
 _INTERVENTION_OUTCOME_LABELS = {
     "resolved": "résolue",
@@ -241,7 +241,7 @@ def _format_dossier(dossier: dict) -> str:
         lines.append("- Cause identifiée : non renseignée")
     lines.append(f"- Composant en cause : {dossier['root_cause_component'] or 'non renseigné'}")
     for part in dossier.get("parts") or []:
-        lines.append(f"- Composant « {part['name']} » : il se trouve dans l'appareil : {part['location']}")
+        lines.append(f"- {part_service.describe_part(part)}")
     if dossier["confidence"]:
         lines.append(
             f"- Fiabilité connue de la solution : {dossier['confidence']['accuracy_score']:.0%} "

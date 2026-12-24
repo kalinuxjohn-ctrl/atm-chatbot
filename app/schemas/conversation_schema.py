@@ -25,7 +25,8 @@ class ChatRequest(BaseModel):
     message: str = ""
     device_type: Optional[DeviceType] = None  # "gab" ou "tpe" uniquement ; requis par retrieval_service pour chercher ;
     # facultatif ici car mémorisé dans le contexte dès qu'il est fourni une première fois.
-    # Photo de l'appareil, lue par Claude (photo_ocr_service.py). Jamais enregistrée.
+    # Photo de l'appareil, lue par Claude (photo_ocr_service.py), puis gardée
+    # avec le message pour que le technicien la revoie dans l'historique.
     photo: Optional[PhotoAttachment] = None
 
     @model_validator(mode="after")
@@ -53,6 +54,8 @@ class ChatResponse(BaseModel):
     solution_proposal_draft: Optional["SolutionProposalDraftOut"] = None
     # Images des symptômes et solutions du catalogue liés au diagnostic (vide sinon).
     images: list[ReplyImage] = Field(default_factory=list)
+    # Photo envoyée par le technicien avec CE message, gardée pour l'historique (vide sinon).
+    user_images: list[ReplyImage] = Field(default_factory=list)
 
 
 class SolutionProposalDraftOut(BaseModel):

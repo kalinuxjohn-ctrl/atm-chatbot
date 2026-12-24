@@ -34,6 +34,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   let catalogActions = [];
   let baseContent = null; // contenu d'origine : garde les champs absents du formulaire (dates, ticket…)
   let nextSymptomId = 0;
+  let nextActionId = 0;
   let busy = false;
   // Photos de chaque symptôme et de chaque action (ligne -> sélecteur).
   const imagePickers = new WeakMap();
@@ -123,6 +124,20 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     }
     for (const [index, row] of [...partList.children].entries()) {
       row.querySelector("legend").textContent = `Composant ${index + 1}`;
+      // Action concernée : liste des actions du formulaire (une action retirée
+      // ramène le composant sur « Toute l'intervention »).
+      const actionSelect = row.querySelector("[data-part-action]");
+      const chosen = actionSelect.value || actionSelect.dataset.pending || "";
+      actionSelect.replaceChildren(...[
+        ["", "Toute l'intervention (aucune action précise)"],
+        ...actions.map((action, number) => {
+          const excerpt = action.querySelector("[data-action-text]")?.value.trim() ?? "";
+          const label = excerpt ? `Action ${number + 1} : ${excerpt.length > 60 ? `${excerpt.slice(0, 60)}…` : excerpt}` : `Action ${number + 1}`;
+          return [action.dataset.actionId, label];
+        }),
+      ].map(([value, label]) => new Option(label, value)));
+      actionSelect.value = actions.some((action) => action.dataset.actionId === chosen) ? chosen : "";
+      delete actionSelect.dataset.pending;
     }
     for (const [index, row] of actions.entries()) {
       row.querySelector("legend").textContent = `Action ${index + 1}`;
@@ -184,8 +199,11 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
 
   function appendAction() {
     const row = createElementWithText("fieldset", "admin-intervention-row");
+    row.dataset.actionId = String(++nextActionId);
     const text = textarea(1000, "Décrivez l'action réalisée, ex. Nettoyage du lecteur de carte puis redémarrage.");
     text.dataset.actionText = "";
+    // Le libellé de l'action suit son texte dans la liste « Action concernée » des composants.
+    text.addEventListener("change", () => refreshRows());
     const result = textarea(2000, "Ce que vous avez diagnostiqué et constaté après l'action, ex. Courroie usée ; après remplacement, les cartes sont de nouveau lues.");
     result.dataset.actionResult = "";
     const catalogAction = select([]);
@@ -213,20 +231,30 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     return row;
   }
 
-  /** Un composant en cause et où il se trouve dans l'appareil, avec photos (facultatif, 10 au plus). */
-  function appendPart(part = null) {
+  /**
+   * Un composant en cause, l'action qu'il concerne et où il se trouve dans
+   * l'appareil, avec photos. Tout est facultatif (10 composants au plus) ;
+   * un composant laissé vide n'est pas enregistré.
+   */
+  function appendPart(part = null, actionRows = []) {
     const row = createElementWithText("fieldset", "admin-intervention-row");
     const name = document.createElement("input");
     name.maxLength = 200;
-    name.required = true;
     name.placeholder = "Le composant en faute, ex. Courroie du lecteur de carte";
     name.dataset.partName = "";
     const location = textarea(500, "Où il se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche, sous les rouleaux.");
     location.rows = 2;
+    location.required = false; // facultatif, comme tout le composant
     location.dataset.partLocation = "";
+    const action = select([]);
+    action.dataset.partAction = "";
+    // Action choisie à l'enregistrement : appliquée par refreshRows() une fois la liste remplie.
+    action.dataset.pending = part?.action_number ? actionRows[part.action_number - 1]?.dataset.actionId ?? "" : "";
     name.value = part?.name ?? "";
     location.value = part?.location ?? "";
-    row.append(document.createElement("legend"), field("Composant", name), field("Où il se trouve dans l'appareil", location),
+    row.append(document.createElement("legend"), field("Composant (facultatif)", name),
+      field("Action concernée (facultatif)", action),
+      field("Où il se trouve dans l'appareil (facultatif)", location),
       photosField(row, "Photos de l'emplacement"), removeButton(row, "Retirer ce composant"));
     imagePickers.get(row)?.setImageIds(part?.image_ids ?? []);
     partList.append(row);
@@ -268,7 +296,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     actionList.replaceChildren();
     partList.replaceChildren();
     addPart.hidden = false;
-    for (const part of content.parts ?? []) appendPart(part);
     const symptomRows = content.symptoms.map((symptom) => {
       const row = appendSymptom();
       row.querySelector("textarea").value = symptom.text;
@@ -292,6 +319,9 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         ? String(action.catalog_action_id)
         : "";
     }
+    // Composants après les actions : leur liste « Action concernée » en a besoin.
+    for (const part of content.parts ?? []) appendPart(part, actionRows);
+    refreshRows();
   }
 
   function readDevice(value) {
@@ -361,11 +391,17 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         image_ids: imageIdsOf(row),
       })),
       actions,
-      parts: [...partList.children].map((row) => ({
-        name: row.querySelector("[data-part-name]").value.trim(),
-        location: row.querySelector("[data-part-location]").value.trim(),
-        image_ids: imageIdsOf(row),
-      })),
+      // Composants : tout est facultatif ; un composant entièrement vide est ignoré.
+      parts: [...partList.children].map((row) => {
+        const actionId = row.querySelector("[data-part-action]").value;
+        const actionIndex = actionId ? [...actionList.children].findIndex((action) => action.dataset.actionId === actionId) : -1;
+        return {
+          name: row.querySelector("[data-part-name]").value.trim() || null,
+          location: row.querySelector("[data-part-location]").value.trim() || null,
+          action_number: actionIndex >= 0 ? actionIndex + 1 : null,
+          image_ids: imageIdsOf(row),
+        };
+      }).filter((part) => part.name || part.location || part.image_ids.length),
       diagnosis: value("diagnosis") ? {
         ...(baseContent?.diagnosis?.root_cause_component_id ? { root_cause_component_id: baseContent.diagnosis.root_cause_component_id } : {}),
         description: value("diagnosis"),
@@ -376,10 +412,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
           || baseContent?.diagnosis?.root_cause_component_text || null,
       } : null,
     };
-    if (body.parts.some((part) => !part.name || !part.location)) {
-      showError("Pour chaque composant, indiquez son nom et où il se trouve dans l'appareil (ou retirez-le).");
-      return;
-    }
     if (body.symptoms.some((symptom) => !symptom.text)
       || actions.some((action) => !action.text || !action.result_description)) {
       showError("Renseignez le texte de chaque symptôme, action et résultat ; les espaces seuls ne suffisent pas.");

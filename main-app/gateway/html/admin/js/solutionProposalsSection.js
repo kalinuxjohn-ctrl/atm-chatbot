@@ -93,7 +93,8 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
     const list = createElementWithText("ol", "numbered-list");
     for (const part of parts) {
       const item = createElementWithText("li");
-      item.append(createElementWithText("span", "numbered-list-title", part.name), createElementWithText("span", "", part.location));
+      item.append(createElementWithText("span", "numbered-list-title", part.name || "Composant sans nom"));
+      if (part.location) item.append(createElementWithText("span", "", part.location));
       if (part.image_ids?.length) item.append(createImageStrip(part.image_ids));
       list.append(item);
     }

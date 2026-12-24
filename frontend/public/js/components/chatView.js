@@ -195,20 +195,26 @@ export function createChatView({
   }
 
   /** animation : "up" (envoi classique) | "landing" (après la montée d'une bulle) | false */
-  function appendUser({ text, channel, time }, { animate = "up" } = {}) {
+  function appendUser({ text, channel, time, images = [] }, { animate = "up" } = {}) {
     const animationClass = animate ? ` message-enter-${animate}` : "";
     const message = createElement("article", `message user-message${animationClass}`);
     const body = createElement("div", "message-body");
-    body.append(
-      createAuthor(channel === "voice" ? "Vous · vocal" : "Vous", time, channel === "voice" ? "mic" : null),
-      createTextBubble(text),
-    );
+    body.append(createAuthor(channel === "voice" ? "Vous · vocal" : "Vous", time, channel === "voice" ? "mic" : null));
+    // Photo envoyée : vignette au-dessus du texte, en grand au toucher (comme ChatGPT).
+    const photos = (Array.isArray(images) ? images : []).filter((image) => image?.url);
+    if (photos.length) {
+      const strip = createElement("div", "user-message-photos");
+      strip.append(...photos.map((image) => createInlineReplyImage(image, photos)));
+      body.append(strip);
+    }
+    if (text || !photos.length) body.append(createTextBubble(text));
     message.append(body);
     conversationElement.append(message);
 
     const launchOrigin = pendingLaunch;
     pendingLaunch = null;
-    if (animate && launchOrigin && !prefersReducedMotion()) {
+    // Photo seule (sans texte) : pas de bulle à faire voler, simple apparition.
+    if (animate && launchOrigin && message.querySelector(".message-bubble") && !prefersReducedMotion()) {
       message.classList.remove(`message-enter-${animate}`);
       // Défilement immédiat : la bulle doit être à sa place définitive avant l'envol.
       conversationElement.scrollTop = conversationElement.scrollHeight;

@@ -13,7 +13,7 @@ export function catalogImageUrl(imageId) {
 export function readReplyImages(images) {
   if (!Array.isArray(images)) return [];
   return images
-    .filter((image) => Number.isInteger(image?.image_id) && (image.kind === "symptom" || image.kind === "solution"))
+    .filter((image) => Number.isInteger(image?.image_id) && ["symptom", "solution", "part", "photo"].includes(image.kind))
     .map((image) => ({
       imageId: image.image_id,
       url: catalogImageUrl(image.image_id),

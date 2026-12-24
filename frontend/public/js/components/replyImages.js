@@ -8,7 +8,7 @@
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
 
-const KIND_LABELS = { symptom: "Symptôme", solution: "Solution", part: "Emplacement de la pièce" };
+const KIND_LABELS = { symptom: "Symptôme", solution: "Solution", part: "Emplacement du composant", photo: "Vous" };
 
 let viewer = null;
 

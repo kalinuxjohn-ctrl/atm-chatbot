@@ -2462,6 +2462,8 @@ html[data-embedded] .technician-card {
 }
 
 .reply-image-viewer-picture {
+  grid-column: 2; /* toujours au milieu, même seule (flèches cachées) */
+  grid-row: 1;
   justify-self: center;
   max-width: 100%;
   max-height: calc(100dvh - 120px);
@@ -2508,3 +2510,6 @@ html[data-embedded] .technician-card {
   opacity: 0.7;
   font-size: 0.8rem;
 }
+
+.reply-image-viewer-nav.is-previous { grid-column: 1; grid-row: 1; }
+.reply-image-viewer-nav.is-next { grid-column: 3; grid-row: 1; }

@@ -4,8 +4,8 @@
  * des photos de cet emplacement (prises puis retouchées : entourer, flécher,
  * écrire). Le chatbot les montre quand il donne la procédure.
  *
- * getParts() rend [{ name, location, image_ids }] ; les lignes à moitié
- * remplies sont signalées par validate().
+ * getParts() rend [{ name, location, image_ids }]. Tout est facultatif :
+ * un composant entièrement vide est ignoré.
  */
 
 import { createElement } from "../utils/dom.js";
@@ -44,14 +44,14 @@ export function createPartsEditor({ getTechnicianId }) {
     remove.append(createIcon("trash"), createElement("span", "", "Retirer ce composant"));
 
     const nameLabel = createElement("label", "field");
-    nameLabel.append(createElement("span", "", "Composant"));
+    nameLabel.append(createElement("span", "", "Composant (facultatif)"));
     const name = createElement("input");
     name.maxLength = 200;
     name.placeholder = "Ex. support des feuillets";
     nameLabel.append(name);
 
     const locationLabel = createElement("label", "field");
-    locationLabel.append(createElement("span", "", "Où il se trouve dans l’appareil"));
+    locationLabel.append(createElement("span", "", "Où il se trouve dans l’appareil (facultatif)"));
     const location = createElement("textarea");
     location.rows = 2;
     location.maxLength = 500;
@@ -83,25 +83,15 @@ export function createPartsEditor({ getTechnicianId }) {
   return {
     element: root,
     isBusy: () => rows.some((entry) => entry.picker.isBusy()),
-    /** Message d'erreur et champ à corriger, ou null si tout va bien. */
-    validate() {
-      for (const [index, entry] of rows.entries()) {
-        const hasName = entry.name.value.trim() !== "";
-        const hasLocation = entry.location.value.trim() !== "";
-        const hasPhotos = entry.picker.getImageIds().length > 0;
-        if (!hasName && !hasLocation && !hasPhotos) continue;
-        if (!hasName) return { error: `Composant ${index + 1} : indiquez son nom.`, control: entry.name };
-        if (!hasLocation) return { error: `Composant ${index + 1} : indiquez où il se trouve.`, control: entry.location };
-      }
-      return null;
-    },
+    /** Rien d'obligatoire dans un composant : aucune erreur possible (gardé pour l'appelant). */
+    validate: () => null,
     getParts: () => rows
-      .filter((entry) => entry.name.value.trim() && entry.location.value.trim())
       .map((entry) => ({
-        name: entry.name.value.trim(),
-        location: entry.location.value.trim(),
+        name: entry.name.value.trim() || null,
+        location: entry.location.value.trim() || null,
         image_ids: entry.picker.getImageIds(),
-      })),
+      }))
+      .filter((part) => part.name || part.location || part.image_ids.length),
     setDisabled(isDisabled) {
       addButton.disabled = isDisabled;
       rows.forEach((entry) => entry.picker.setDisabled(isDisabled));

@@ -62,9 +62,10 @@ class ReplyImage(BaseModel):
 
     image_id: int
     caption: Optional[str] = None
-    # Ce que l'image illustre : un symptôme, une solution du catalogue, ou
-    # l'emplacement d'une pièce dans l'appareil.
-    kind: Literal["symptom", "solution", "part"]
+    # Ce que l'image illustre : un symptôme, une solution du catalogue,
+    # l'emplacement d'une pièce dans l'appareil, ou (message du technicien)
+    # la photo qu'il a envoyée.
+    kind: Literal["symptom", "solution", "part", "photo"]
     label: str
 
 

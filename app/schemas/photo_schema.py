@@ -1,9 +1,10 @@
 """
 Photo jointe à un message du chat (POST /api/chat, champ "photo").
 
-Elle sert UNIQUEMENT à lire le texte affiché sur l'appareil (OCR fait par
-Claude, voir photo_ocr_service.py). Elle n'est jamais enregistrée : seul le
-texte lu est conservé dans la conversation.
+Claude y lit le texte affiché sur l'appareil (photo_ocr_service.py). La photo
+est aussi gardée avec le message (image « en attente », visible seulement par
+son auteur et les administrateurs) pour que le technicien la revoie dans
+l'historique.
 """
 
 from __future__ import annotations

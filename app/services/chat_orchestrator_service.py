@@ -30,6 +30,7 @@ from app.core.errors import ReferenceNotFoundError
 from app.core.tracing import trace
 from app.models.fault import ErrorCode
 from app.schemas.message_understanding_schema import UnderstoodMessage
+from app.schemas.image_schema import ImageUpload
 from app.schemas.photo_schema import PhotoAttachment
 from app.services import (
     case_detail_service,
@@ -126,6 +127,7 @@ def handle_chat_message(
     # Comparé après le routage : record_last_search remplace l'objet, donc une
     # identité différente = une nouvelle recherche a eu lieu pendant CE message.
     search_before = context.get("last_search")
+    user_images: list[dict] = []  # photo du technicien gardée avec son message
     proposal_changed = False
     detected_error_code = None
     detected_error_code_id = None
@@ -161,9 +163,13 @@ def handle_chat_message(
             # Nouvelle panne : une proposition à moitié racontée ne concerne plus ce problème.
             solution_proposal_draft_service.clear(context)
         # Enregistré après la compréhension : avec une photo, le texte lu
-        # dessus est gardé avec le message (la photo, elle, ne l'est pas).
+        # dessus est gardé avec le message, et la photo aussi (le technicien
+        # la revoit dans l'historique, voir _keep_photo).
         technician_text = photo_ocr_service.add_reading_to_message(technician_text, photo, understood)
         user_message = conversation_service.save_message(db, conversation.conversation_id, "user", technician_text)
+        if photo is not None:
+            _keep_photo(db, user_message, photo, conversation.technician_id)
+            user_images = list(user_message.images or [])
         trace(
             "ROUTING",
             "Orientation du message selon son intention",
@@ -241,6 +247,7 @@ def handle_chat_message(
         "intervention_add_problem": search_after.get("query") if intervention_add_available else None,
         "solution_proposal_draft": proposal_draft,
         "images": reply_images,
+        "user_images": user_images,
     }
 
 
@@ -278,6 +285,24 @@ def handle_error_code_selection(
         "conversation_id": conversation.conversation_id, "reply": record.reply,
         "detected_error_code": record.code, "error_code_id": record.error_code_id,
     }
+
+
+def _keep_photo(db: Session, user_message, photo: PhotoAttachment, technician_id: int) -> None:
+    """
+    Garde la photo du technicien avec son message, pour qu'il la revoie dans
+    l'historique (comme sur ChatGPT). Image « en attente » : seuls lui et les
+    administrateurs peuvent l'ouvrir (image_service.get_viewable_image).
+    Un échec ne bloque jamais la réponse : le message reste sans photo.
+    """
+    try:
+        upload = ImageUpload(content_type=photo.media_type, data_base64=photo.data_base64, technician_id=technician_id)
+        with db.begin_nested():  # un échec n'annule que la photo, pas le message
+            image = image_service.store_upload(db, upload, technician_id=technician_id, commit=False)
+    except Exception as error:  # noqa: BLE001 - format refusé (GIF), trop lourde, disque plein…
+        trace("PHOTO", "Photo du message non gardée", error_type=type(error).__name__)
+        return
+    user_message.images = [{"image_id": image.image_id, "caption": None, "kind": "photo", "label": "Photo envoyée"}]
+    trace("PHOTO", "Photo du message gardée pour l'historique", image_id=image.image_id)
 
 
 def _route_message(
@@ -821,9 +846,10 @@ def _summarize_cases(
         "l'annonce pas (« voici l'image… ») : le technicien voit directement l'image à cet endroit.\n"
         "- Si tu as écarté au moins un cas candidat, ajoute juste après la première ligne : « J'ai compris : … », "
         "une phrase qui reformule le problème tel que tu l'as compris.\n"
-        "- Pièces : si une étape utilise une pièce dont le cas dit où elle se trouve dans l'appareil, ajoute à "
-        "cette étape « (elle se trouve : …) », sans rien inventer, et recopie juste après, seuls sur leur ligne, "
-        "les marqueurs [image:N] de cette pièce : ils montrent son emplacement.\n"
+        "- Composants en cause : un composant « pour l'action … » concerne cette action-là (cite-le à cette "
+        "option ou étape, pas ailleurs) ; sans action précisée, il vaut pour tout le cas. Si le cas dit où il se "
+        "trouve dans l'appareil, ajoute à l'étape « (il se trouve : …) », sans rien inventer, et recopie juste "
+        "après, seuls sur leur ligne, les marqueurs [image:N] de ce composant : ils montrent son emplacement.\n"
         "- Au plus une question courte à la fin, seulement si une précision manque vraiment.\n"
         "3. Interdits. Ne parle jamais d'essais sans effet, de résultats négatifs, de numéros de symptômes, "
         "de « recoupements », de fiabilité ni de doutes sur le lien entre les cas. Ne mentionne jamais la "
@@ -877,7 +903,7 @@ def _format_case(case: dict, index: int | None = None) -> str:
     diagnostic_txt = f" Diagnostic : {case['diagnosis']}." if case.get("diagnosis") else ""
     # Où trouver les pièces (saisi dans l'ajout d'intervention).
     parts_txt = "".join(
-        f" Pièce « {part['name']} » : elle se trouve : {part['location']}.{image_service.markers_for(part.get('images'))}"
+        f" {part_service.describe_part(part)}.{image_service.markers_for(part.get('images'))}"
         for part in case.get("parts") or []
     )
     fiabilite = (

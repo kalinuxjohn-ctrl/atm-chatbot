@@ -108,5 +108,6 @@ function readChatResponse(payload) {
     interventionAddProblem: payload.intervention_add_problem ?? null,
     solutionProposalDraft: readProposalDraft(payload.solution_proposal_draft),
     images: readReplyImages(payload.images),
+    userImages: readReplyImages(payload.user_images),
   };
 }

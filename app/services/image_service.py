@@ -97,8 +97,13 @@ def _write_atomically(path: Path, content: bytes) -> None:
 
 def store_upload(
     db: Session, upload: ImageUpload, *, technician_id: int | None = None, admin_username: str | None = None,
+    commit: bool = True,
 ) -> Image:
-    """Enregistre le fichier (s'il est nouveau) et sa ligne « pending »."""
+    """
+    Enregistre le fichier (s'il est nouveau) et sa ligne « pending ».
+    commit=False : la ligne est seulement préparée (flush), validée avec le
+    reste de la requête (photo d'un message du chat).
+    """
     data = base64.b64decode(upload.data_base64)
     content_type = detect_content_type(data)
     file_name = f"{hashlib.sha256(data).hexdigest()}.{_EXTENSIONS[content_type]}"
@@ -108,7 +113,7 @@ def store_upload(
         # Même fichier déjà connu : on le réutilise (sa légende est gardée si la nouvelle est vide).
         if upload.caption and existing.status == "pending":
             existing.caption = upload.caption
-            db.commit()
+            db.commit() if commit else db.flush()
         return existing
 
     path = directory() / file_name
@@ -124,8 +129,11 @@ def store_upload(
         uploaded_by_admin=admin_username,
     )
     db.add(image)
-    db.commit()
-    db.refresh(image)
+    if commit:
+        db.commit()
+        db.refresh(image)
+    else:
+        db.flush()
     trace("IMAGES", "Image reçue", image_id=image.image_id, byte_size=image.byte_size, by_admin=admin_username is not None)
     return image
 
@@ -382,7 +390,7 @@ def images_for_search(db: Session, last_search: dict | None) -> list[dict]:
     from app.services import part_service  # import tardif : part_service lit les modèles des ajouts
     parts_by_case = part_service.parts_of_interventions(db, intervention_ids) if intervention_ids else {}
     part_entries = [
-        {**image, "kind": "part", "label": part["name"]}
+        {**image, "kind": "part", "label": part.get("name") or "Composant en cause"}
         for intervention_id in intervention_ids
         for part in parts_by_case.get(intervention_id, [])
         for image in part["images"]

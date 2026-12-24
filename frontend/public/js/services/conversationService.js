@@ -74,9 +74,13 @@ export function createConversationService({ technicianId }) {
      *        onDelta = morceaux provisoires, sans sauvegarde avant la réponse finale
      */
     async ask(text, { channel = "text", silent = false, photo = null, onDelta = null, signal = null } = {}) {
-      // Seule une mention de la photo est affichée et gardée (sessionStorage trop petit pour l'image).
-      const shownText = photo ? [text, "📷 Photo jointe"].filter(Boolean).join("\n") : text;
-      if (!silent) addMessage("user", shownText, channel);
+      // La photo s'affiche tout de suite (copie locale) ; une fois gardée par le
+      // serveur, son adresse remplace la copie locale (seule l'adresse est mémorisée).
+      const localPhoto = photo ? [{
+        imageId: null, kind: "photo", label: "Photo envoyée", caption: "",
+        url: URL.createObjectURL(new Blob([Uint8Array.from(atob(photo.data_base64), (char) => char.charCodeAt(0))], { type: photo.media_type })),
+      }] : [];
+      const userMessage = silent ? null : addMessage("user", text, channel, localPhoto.length ? { images: localPhoto } : {});
 
       const request = { technicianId, conversationId: state.conversationId, deviceType: state.deviceType };
       const result =
@@ -89,6 +93,11 @@ export function createConversationService({ technicianId }) {
             }));
 
       state.conversationId = result.conversationId;
+      if (userMessage && localPhoto.length) {
+        // Photo gardée par le serveur : son adresse remplace la copie locale dans l'historique mémorisé.
+        state = { ...state, messages: state.messages.map((message) => (message === userMessage ? { ...message, images: result.userImages ?? [] } : message)) };
+        saveConversation(state, technicianId);
+      }
       addMessage("assistant", result.text, channel, {
         canProposeSolution: result.solutionProposalAvailable === true,
         canAddIntervention: result.interventionAddAvailable === true,

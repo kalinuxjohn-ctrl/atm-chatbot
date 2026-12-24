@@ -72,20 +72,33 @@ class SubmittedDiagnosis(BaseModel):
 
 class SubmittedPart(BaseModel):
     """
-    Une pièce utile à l'intervention et où elle se trouve DANS l'appareil
-    (module, côté, derrière quel capot...), avec des photos qui montrent son
-    emplacement. Gardée dans le contenu de l'ajout (ou de la proposition) :
-    le chatbot la cite, photos à l'appui, quand la procédure en a besoin ou
-    quand on la demande.
+    Un composant en cause et où il se trouve DANS l'appareil (module, côté,
+    derrière quel capot...), avec des photos qui montrent son emplacement.
+    Gardé dans le contenu de l'ajout (ou de la proposition) : le chatbot le
+    cite, photos à l'appui, quand la procédure en a besoin ou quand on le demande.
+    Tout est facultatif (les techniciens savent où sont les pièces), mais un
+    composant doit dire au moins quelque chose : un nom, un emplacement ou une photo.
     """
 
-    name: NonEmptyStr = Field(..., max_length=200, description="La pièce, ex. courroie du lecteur de carte.")
-    location: NonEmptyStr = Field(
-        ..., max_length=500,
-        description="Où elle se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche.",
+    name: Optional[str] = Field(None, max_length=200, description="Le composant, ex. courroie du lecteur de carte.")
+    location: Optional[str] = Field(
+        None, max_length=500,
+        description="Où il se trouve dans l'appareil, ex. module distributeur, derrière le capot gauche.",
     )
+    # Action de l'intervention que ce composant concerne (1 = la première de la
+    # liste `actions`). Vide = le composant vaut pour toute l'intervention.
+    # Plusieurs actions peuvent régler la panne : chacune a alors son composant.
+    action_number: Optional[int] = Field(None, ge=1)
     # Photos de l'emplacement (POST /api/images), publiées à l'enregistrement.
     image_ids: list[int] = Field(default_factory=list, max_length=MAX_IMAGES_PER_ITEM)
+
+    @model_validator(mode="after")
+    def check_not_empty(self):
+        self.name = (self.name or "").strip() or None
+        self.location = (self.location or "").strip() or None
+        if not (self.name or self.location or self.image_ids):
+            raise ValueError("Composant vide : indiquez au moins son nom, son emplacement ou une photo.")
+        return self
 
 
 class SubmittedDevice(BaseModel):
@@ -214,6 +227,10 @@ def _check_intervention_consistency(content: SubmittedInterventionContent) -> No
             raise ValueError(f"Action {number} : le symptôme n° {target} n'existe pas dans la liste.")
         if action.is_confirmed_solution and action.outcome_status != "resolved":
             raise ValueError(f"Action {number} : une solution confirmée doit avoir outcome_status = resolved.")
+
+    for number, part in enumerate(content.parts, start=1):
+        if part.action_number is not None and part.action_number > len(content.actions):
+            raise ValueError(f"Composant {number} : l'action n° {part.action_number} n'existe pas dans la liste.")
 
     has_confirmed_solution = any(action.is_confirmed_solution for action in content.actions)
     if content.final_outcome_status == "resolved" and not has_confirmed_solution:

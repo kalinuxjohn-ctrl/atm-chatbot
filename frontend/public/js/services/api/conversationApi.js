@@ -44,7 +44,8 @@ export async function readConversation(conversationId, technicianId) {
     deviceType: history.device_type,
     messages: history.messages.map((message) => ({
       role: message.role,
-      text: message.content,
+      // Texte lu sur la photo : gardé pour le chatbot, pas montré (la photo l'est).
+      text: message.role === "user" ? message.content.replace(/\n?\[Photo jointe, texte lu : [\s\S]*\]\s*$/, "") : message.content,
       detectedErrorCode: message.detected_error_code ?? null,
       errorCodeId: message.error_code_id ?? null,
       images: readReplyImages(message.images),
