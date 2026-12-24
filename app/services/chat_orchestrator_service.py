@@ -516,28 +516,39 @@ def _handle_symptom_search(
     # Un modèle lu seulement sur la photo (pas écrit par le technicien) ne
     # filtre pas : sur un écran de maintenance, c'est souvent le nom d'un
     # module (« RM4H Rearload » = recycleur), pas le modèle de l'appareil.
-    if model_name and understood.photo_text and model_name.casefold() not in (message or "").casefold():
+    # Les mots du technicien seulement : le message enregistré contient aussi
+    # le texte lu sur la photo (« [Photo jointe, texte lu : …] »).
+    own_words = (message or "").split("\n[Photo jointe", 1)[0]
+    if model_name and understood.photo_text and model_name.casefold() not in own_words.casefold():
         trace("CONTEXT", "Modèle lu sur la photo seulement : pas de filtre modèle")
         model_name = None
 
     # Photo d'écran du technicien : si son texte ressemble à celui d'un écran
     # connu (image de symptôme), le symptôme de cet écran est cherché aussi.
+    # Écran confirmé : ses interventions passent en tête (confirmed_symptoms).
+    confirmed_symptoms: dict[int, int] = {}
     if understood.photo_text:
         screen_matches = screen_image_service.find_screen_symptoms(db, understood.photo_text)
         if screen_matches and not query_symptoms and search_text:
             query_symptoms = [{"number": 1, "text": search_text}]
-        known_texts = {" ".join(symptom["text"].split()).casefold() for symptom in query_symptoms}
+        known_numbers = {" ".join(symptom["text"].split()).casefold(): symptom["number"] for symptom in query_symptoms}
         for match in screen_matches:
+            known = known_numbers.get(" ".join(match["text"].split()).casefold())
+            if known is not None:
+                confirmed_symptoms[match["symptom_id"]] = known
+                continue
             if len(query_symptoms) >= settings.max_symptoms_per_message:
-                break
-            if " ".join(match["text"].split()).casefold() in known_texts:
+                # Plus de place pour son texte : il compte quand même, rattaché au premier symptôme.
+                confirmed_symptoms[match["symptom_id"]] = query_symptoms[0]["number"]
                 continue
             query_symptoms.append({"number": len(query_symptoms) + 1, "text": match["text"]})
+            confirmed_symptoms[match["symptom_id"]] = query_symptoms[-1]["number"]
             trace("IMAGES", "Écran reconnu sur la photo : son symptôme est ajouté à la recherche",
                   symptom_id=match["symptom_id"], score=match["score"])
 
     cases = case_retrieval_service.find_similar_cases(
-        db, search_text=search_text, device_type=device_type, model_name=model_name, symptoms=query_symptoms
+        db, search_text=search_text, device_type=device_type, model_name=model_name, symptoms=query_symptoms,
+        confirmed_symptoms=confirmed_symptoms,
     )
     if cases:
         # Images des symptômes et des actions, données à Claude sous forme de

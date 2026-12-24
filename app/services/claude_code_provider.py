@@ -85,7 +85,10 @@ class ClaudeCodeProvider:
         self, system: str | None, messages: list[dict], cache_history: bool = False,
         response_schema: dict | None = None, vision: bool = False,
     ) -> str:
-        from app.services.claude_service import LLMUnavailableError, current_reply_callback
+        from app.services.claude_service import LLMUnavailableError, current_reply_callback, current_time_limit
+
+        # Appel avec repli (claude_service.quick_call) : délai plus court que d'habitude.
+        time_limit = min(self.timeout_seconds, current_time_limit() or self.timeout_seconds)
 
         token = self.token_source.read_token()
         if not token:
@@ -102,7 +105,7 @@ class ClaudeCodeProvider:
         )
         try:
             outcome = _run_in_own_event_loop(
-                self._collect_reply(token, system, user_content, response_schema, stream_callback)
+                self._collect_reply(token, system, user_content, response_schema, stream_callback, time_limit)
             )
         finally:
             trace("LLM", "Appel Claude Code terminé", model=self.model, elapsed_ms=round((monotonic() - started) * 1000))
@@ -121,8 +124,9 @@ class ClaudeCodeProvider:
 
     async def _collect_reply(
         self, token: str, system: str | None, user_content: list[dict], response_schema: dict | None,
-        stream_callback: Callable[[str], None] | None,
+        stream_callback: Callable[[str], None] | None, time_limit: int | None = None,
     ) -> dict:
+        time_limit = time_limit or self.timeout_seconds
         from claude_agent_sdk import (  # import local : seul ce mode a besoin du SDK
             AssistantMessage,
             ClaudeAgentOptions,
@@ -207,9 +211,9 @@ class ClaudeCodeProvider:
                             )
 
             try:
-                await asyncio.wait_for(consume_stream(), timeout=self.timeout_seconds)
+                await asyncio.wait_for(consume_stream(), timeout=time_limit)
             except asyncio.TimeoutError:
-                outcome["error_message"] = f"Claude Code n'a pas répondu dans le délai imparti ({self.timeout_seconds}s)."
+                outcome["error_message"] = f"Claude Code n'a pas répondu dans le délai imparti ({time_limit}s)."
             except CLINotFoundError:
                 outcome["error_message"] = (
                     "Claude Code est introuvable dans le conteneur : reconstruire l'image (paquet claude-agent-sdk)."

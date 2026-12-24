@@ -40,6 +40,25 @@ _reply_delta_callback: ContextVar[Callable[[str], None] | None] = ContextVar("re
 _session = requests.Session()
 
 
+# Délai maximal (secondes) imposé aux appels faits dans un bloc `quick_call` :
+# pour un appel qui a une solution de repli, mieux vaut abandonner vite.
+_call_time_limit: ContextVar[int | None] = ContextVar("call_time_limit", default=None)
+
+
+def current_time_limit() -> int | None:
+    return _call_time_limit.get()
+
+
+@contextmanager
+def quick_call(seconds: int):
+    """Les appels à Claude de ce bloc abandonnent au bout de `seconds` (LLMUnavailableError)."""
+    token = _call_time_limit.set(seconds)
+    try:
+        yield
+    finally:
+        _call_time_limit.reset(token)
+
+
 def current_reply_callback() -> Callable[[str], None] | None:
     """Callback de diffusion actif (pour l'envelopper, ex. filtrer un en-tête caché)."""
     return _reply_delta_callback.get()
@@ -183,6 +202,8 @@ class ClaudeProvider(LLMProvider):
         effective_deadline = max(self.stream_deadline, self._VISION_STREAM_DEADLINE) if vision else self.stream_deadline
         effective_stall = max(self.stream_stall_timeout, self._VISION_STALL_TIMEOUT) if vision else self.stream_stall_timeout
         deadline_seconds = min(self.timeout, effective_deadline) if streaming else self.timeout
+        if current_time_limit():
+            deadline_seconds = min(deadline_seconds, current_time_limit())
         read_timeout = min(effective_stall, deadline_seconds) if streaming else self.timeout
         trace(
             "LLM", "Appel Claude démarré",

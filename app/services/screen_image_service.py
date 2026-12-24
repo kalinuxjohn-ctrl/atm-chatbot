@@ -52,6 +52,9 @@ MAX_SCREEN_TEXT = 2000
 CANDIDATE_THRESHOLD = 0.3
 MAX_CANDIDATES = 5
 MAX_MATCHES = 3
+# La vérification par Claude a un repli (meilleurs scores) : on ne l'attend
+# pas plus longtemps que ça, pour ne pas bloquer la réponse au technicien.
+VERIFY_TIME_LIMIT_SECONDS = 25
 # Relance des lectures échouées (Claude injoignable) : délai entre deux essais.
 RETRY_DELAY_SECONDS = 60
 MAX_RETRY_ROUNDS = 30
@@ -320,9 +323,10 @@ def _verified_by_claude(photo_text: str, candidates: list) -> list | None:
     for number, row in enumerate(candidates, start=1):
         lines.append(f"Écran {number} :\n<<<\n{row.screen_text.strip()}\n>>>")
     try:
-        raw = claude_service.generate_chat_reply(
-            _VERIFY_SYSTEM, [{"role": "user", "content": "\n".join(lines)}], response_schema=_VERIFY_SCHEMA,
-        )
+        with claude_service.quick_call(VERIFY_TIME_LIMIT_SECONDS):
+            raw = claude_service.generate_chat_reply(
+                _VERIFY_SYSTEM, [{"role": "user", "content": "\n".join(lines)}], response_schema=_VERIFY_SCHEMA,
+            )
         numbers = {int(number) for number in json.loads(raw).get("matching") or []}
     except claude_service.LLMUnavailableError:
         trace("ERROR", "Vérification des écrans par Claude impossible : meilleurs scores gardés")

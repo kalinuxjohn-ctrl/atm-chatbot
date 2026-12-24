@@ -22,7 +22,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.tracing import trace
-from app.models.intervention import Diagnosis, Intervention
+from app.models.intervention import Diagnosis, Intervention, InterventionSymptom
 from app.models.solution_proposal import SolutionProposal
 from app.models.technician import Technician
 from app.services import part_service
@@ -51,6 +51,7 @@ def find_similar_cases(
     case_limit: int = 3,
     model_name: str | None = None,
     symptoms: list[dict] | None = None,
+    confirmed_symptoms: dict[int, int] | None = None,
 ) -> list[dict]:
     """
     Jusqu'à `case_limit` interventions passées similaires au problème,
@@ -70,6 +71,12 @@ def find_similar_cases(
     catalogués différents peuvent pointer vers la même intervention, donc
     on élargit la recherche en amont pour ne pas rater une intervention
     pertinente juste parce qu'un seul de ses symptômes a été retenu.
+
+    `confirmed_symptoms` : {symptom_id du catalogue: numéro du symptôme du
+    technicien}, pour les écrans reconnus sur sa photo ET confirmés par
+    Claude (screen_image_service.find_screen_symptoms). C'est l'indice le
+    plus sûr : les interventions qui portent ce symptôme passent en tête,
+    même si elles ne recoupent que lui.
     """
     query_symptoms = [s for s in (symptoms or []) if (s.get("text") or "").strip()]
     if not query_symptoms:
@@ -79,12 +86,14 @@ def find_similar_cases(
         db, [s["text"] for s in query_symptoms], device_type, limit=symptom_limit, model_name=model_name
     )
     matches_by_intervention = _group_matches_by_intervention(query_symptoms, rows_per_symptom)
+    confirmed_ids = _add_confirmed_matches(db, matches_by_intervention, query_symptoms, confirmed_symptoms or {})
     if not matches_by_intervention:
         trace("SEARCH", "Aucun cas similaire trouvé", count=0, symptom_count=len(query_symptoms))
         return []
 
     ranked_ids = sorted(
-        matches_by_intervention, key=lambda iid: _case_rank_key(matches_by_intervention[iid])
+        matches_by_intervention,
+        key=lambda iid: (iid not in confirmed_ids, *_case_rank_key(matches_by_intervention[iid])),
     )[:case_limit]
 
     cases = []
@@ -187,6 +196,42 @@ def _proposer_name(db: Session, proposal_id: int) -> str:
     proposal = db.get(SolutionProposal, proposal_id)
     technician = db.get(Technician, proposal.technician_id) if proposal is not None else None
     return getattr(technician, "full_name", None) or "un technicien"
+
+
+def _add_confirmed_matches(
+    db: Session, matches_by_intervention: dict[int, list[dict]], query_symptoms: list[dict],
+    confirmed_symptoms: dict[int, int],
+) -> set[int]:
+    """
+    Ajoute aux correspondances les interventions qui portent un symptôme
+    confirmé (écran reconnu), avec une similarité de 1 ; renvoie leurs id.
+    """
+    if not confirmed_symptoms:
+        return set()
+    texts = {s["number"]: s["text"] for s in query_symptoms}
+    rows = (
+        db.query(InterventionSymptom)
+        .filter(InterventionSymptom.symptom_id.in_(list(confirmed_symptoms)))
+        .all()
+    )
+    confirmed_ids: set[int] = set()
+    for row in rows:
+        number = confirmed_symptoms[row.symptom_id]
+        match = {
+            "query_symptom_number": number,
+            "query_symptom_text": texts.get(number, row.raw_text),
+            "intervention_symptom_id": row.intervention_symptom_id,
+            "raw_text": row.raw_text,
+            "similarity": 1.0,
+        }
+        matches = [m for m in matches_by_intervention.get(row.intervention_id, []) if m["query_symptom_number"] != number]
+        matches_by_intervention[row.intervention_id] = sorted(
+            [*matches, match], key=lambda m: m["query_symptom_number"]
+        )
+        confirmed_ids.add(row.intervention_id)
+    trace("SEARCH", "Interventions de l'écran reconnu placées en tête",
+          symptom_ids=sorted(confirmed_symptoms), intervention_ids=sorted(confirmed_ids))
+    return confirmed_ids
 
 
 def _group_matches_by_intervention(
