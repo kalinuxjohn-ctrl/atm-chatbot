@@ -263,8 +263,9 @@ async function initAtmChatbot({ technicianId, displayName }) {
 
   function updateComposerState() {
     // Une photo seule suffit : son texte décrit souvent la panne mieux qu'un message.
+    // Pendant une réponse, seul l'envoi est bloqué : on peut écrire, joindre une
+    // photo, ouvrir les menus et changer d'appareil pour préparer le message suivant.
     elements.sendButton.disabled = requestInProgress || (!elements.input.value.trim() && !photoAttachment.photo);
-    photoAttachment.setDisabled(requestInProgress);
     elements.characterCount.textContent = `${elements.input.value.length} / ${elements.input.maxLength}`;
   }
 
@@ -282,8 +283,6 @@ async function initAtmChatbot({ technicianId, displayName }) {
     if (document.documentElement.hasAttribute("data-embedded")) {
       window.parent.postMessage({ type: "atm-chatbot:state", busy: isBusy }, window.location.origin);
     }
-    updateSuggestionMenusState();
-    devicePicker.setDisabled(isBusy);
     setStatus(isBusy ? "L’ATM-Chatbot réfléchit…" : READY_STATUS, isBusy ? "processing" : "idle");
     updateComposerState();
   }
@@ -382,14 +381,11 @@ async function initAtmChatbot({ technicianId, displayName }) {
           ),
       }),
     );
-    updateSuggestionMenusState();
   }
 
-  /** Menus inactifs pendant qu'une réponse est en préparation. */
-  function updateSuggestionMenusState() {
-    elements.composerSuggestions.querySelectorAll(".suggestion-trigger").forEach((trigger) => {
-      trigger.disabled = requestInProgress;
-    });
+  /** Choix d'un menu pendant une réponse : rien n'est envoyé, le technicien est prévenu. */
+  function warnReplyInProgress() {
+    setStatus("Attendez la fin de la réponse pour envoyer un autre message.", "processing");
   }
 
   /**
@@ -397,7 +393,10 @@ async function initAtmChatbot({ technicianId, displayName }) {
    * persistante ; les pannes fréquentes restent des échanges locaux.
    */
   async function answerWithSavedReply(userText, fetchReply, { stored = false } = {}) {
-    if (requestInProgress) return;
+    if (requestInProgress) {
+      warnReplyInProgress();
+      return;
+    }
     dictation.cancel();
     stopReading();
     setBusy(true);
@@ -456,7 +455,11 @@ async function initAtmChatbot({ technicianId, displayName }) {
     event.preventDefault();
     const text = elements.input.value.trim();
     const photo = photoAttachment.photo;
-    if ((!text && !photo) || requestInProgress) return;
+    if (!text && !photo) return;
+    if (requestInProgress) {
+      warnReplyInProgress();
+      return;
+    }
     const slashCommand = photo ? null : parseSlashCommand(text, SLASH_COMMANDS);
     if (slashCommand) {
       runSlashCommand(slashCommand);

@@ -50,6 +50,7 @@ from app.services import (
     retrieval_service,
     screen_image_service,
     technical_reference_resolver_service,
+    reply_lock_service,
 )
 from app.services.text_validation_service import REFORMULATION_REPLY, validate_and_clean_message
 
@@ -76,6 +77,22 @@ _OFF_TOPIC_REPLIES = (
 
 
 def handle_chat_message(
+    db: Session,
+    conversation_id: int | None,
+    technician_id: int,
+    message: str,
+    device_type: str | None = None,
+    photo: PhotoAttachment | None = None,
+    on_reply_delta: Callable[[str], None] | None = None,
+) -> dict:
+    # Un seul message à la fois par technicien, même envoyé directement à l'API.
+    with reply_lock_service.one_reply_at_a_time(db, technician_id):
+        return _handle_chat_message(
+            db, conversation_id, technician_id, message, device_type, photo, on_reply_delta,
+        )
+
+
+def _handle_chat_message(
     db: Session,
     conversation_id: int | None,
     technician_id: int,
@@ -265,6 +282,13 @@ def _record_error_code_context(context: dict, code: str, record: ErrorCode | Non
 
 
 def handle_error_code_selection(
+    db: Session, conversation_id: int | None, technician_id: int, device_type: str, error_code_id: int,
+) -> dict:
+    with reply_lock_service.one_reply_at_a_time(db, technician_id):
+        return _handle_error_code_selection(db, conversation_id, technician_id, device_type, error_code_id)
+
+
+def _handle_error_code_selection(
     db: Session, conversation_id: int | None, technician_id: int, device_type: str, error_code_id: int,
 ) -> dict:
     record = error_code_service.get_error_code_reply(db, error_code_id)
