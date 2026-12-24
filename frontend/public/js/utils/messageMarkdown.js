@@ -6,6 +6,11 @@
  * fonction est absente ou renvoie null : le marqueur disparaît simplement).
  * Les images qui se suivent sans texte entre elles sont rangées côte à côte
  * dans une même rangée (<div class="reply-image-row">), comme une galerie.
+ *
+ * Couleurs : « {{rouge:texte}} » (aussi orange, vert, bleu) donne un
+ * <span class="reply-color reply-color-rouge"> qui ne contient que du texte
+ * (le gras à l'intérieur reste permis). La lecture vocale lit le texte
+ * affiché (messageMarkdownToText) : elle ne lit donc jamais ces marqueurs.
  */
 
 const IMAGE_MARKER = /\[image:(\d+)\]/g;
@@ -18,7 +23,27 @@ function takeImageMarkers(line) {
 
 /** Début de marqueur encore incomplet en fin de texte (réponse en cours d'écriture). */
 export function hidePartialImageMarker(text) {
-  return text.replace(/\[(?:i(?:m(?:a(?:g(?:e(?::\d*)?)?)?)?)?)?$/, "");
+  return text
+    .replace(/\[(?:i(?:m(?:a(?:g(?:e(?::\d*)?)?)?)?)?)?$/, "")
+    // Début de couleur encore incomplet (« {{ », « {{rou ») : rien n'est montré tant que « : » n'est pas écrit.
+    .replace(/\{\{?[a-z]*$/, "");
+}
+
+const COLOR_NAMES = ["rouge", "orange", "vert", "bleu"];
+// {{couleur:texte}} ; fermeture encore absente en fin de ligne pendant l'écriture de la réponse.
+const COLOR_MARKER = /\{\{(rouge|orange|vert|bleu):([^{}\n]*?)(?:\}\}|$)/g;
+
+function appendColored(parent, text) {
+  let offset = 0;
+  for (const match of text.matchAll(COLOR_MARKER)) {
+    appendInline(parent, text.slice(offset, match.index));
+    const span = document.createElement("span");
+    span.className = `reply-color reply-color-${COLOR_NAMES.includes(match[1]) ? match[1] : "bleu"}`;
+    appendInline(span, match[2]);
+    parent.append(span);
+    offset = match.index + match[0].length;
+  }
+  appendInline(parent, text.slice(offset));
 }
 function appendInline(parent, text) {
   const tokens = /(\*\*\*([^*\n]+)\*\*\*|\*\*([^*\n]+)\*\*|__([^_\n]+)__|`([^`\n]+)`|\*([^*\n]+)\*)/g;
@@ -100,7 +125,7 @@ export function renderMessageMarkdown(text, { renderImage } = {}) {
         fragment.append(list);
       }
       const li = document.createElement("li");
-      appendInline(li, item[3]);
+      appendColored(li, item[3]);
       imageRow = null;
       placeImages(li, imagesFor(imageIds));
       list.append(li);
@@ -109,7 +134,7 @@ export function renderMessageMarkdown(text, { renderImage } = {}) {
     list = null;
     const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
     const element = document.createElement(heading ? `h${Math.min(heading[1].length + 2, 6)}` : "p");
-    appendInline(element, heading ? heading[2] : trimmed);
+    appendColored(element, heading ? heading[2] : trimmed);
     fragment.append(element);
     imageRow = null;
     placeImages(fragment, imagesFor(imageIds));

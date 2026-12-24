@@ -1115,3 +1115,16 @@
   border-radius: 14px;
   border: 1px solid rgb(0 0 0 / 10%);
 }
+
+/* Couleurs choisies par Claude dans ses réponses : {{rouge:…}}, {{orange:…}},
+   {{vert:…}}, {{bleu:…}} (utils/messageMarkdown.js). Foncées sur fond clair,
+   claires en thème Sombre, pour rester lisibles. La voix ne lit que le texte. */
+.reply-color { font-weight: 600; }
+.reply-color-rouge { color: #b42318; }
+.reply-color-orange { color: #b45309; }
+.reply-color-vert { color: #1e7a4c; }
+.reply-color-bleu { color: #1f5fbf; }
+:root[data-theme="dark"] .reply-color-rouge { color: #ff8a80; }
+:root[data-theme="dark"] .reply-color-orange { color: #fbbf24; }
+:root[data-theme="dark"] .reply-color-vert { color: #6ee7a8; }
+:root[data-theme="dark"] .reply-color-bleu { color: #8ab4ff; }

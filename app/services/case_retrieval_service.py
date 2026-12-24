@@ -51,7 +51,7 @@ def find_similar_cases(
     case_limit: int = 3,
     model_name: str | None = None,
     symptoms: list[dict] | None = None,
-    confirmed_symptoms: dict[int, int] | None = None,
+    screen_symptoms: dict[int, int] | None = None,
 ) -> list[dict]:
     """
     Jusqu'à `case_limit` interventions passées similaires au problème,
@@ -72,11 +72,12 @@ def find_similar_cases(
     on élargit la recherche en amont pour ne pas rater une intervention
     pertinente juste parce qu'un seul de ses symptômes a été retenu.
 
-    `confirmed_symptoms` : {symptom_id du catalogue: numéro du symptôme du
-    technicien}, pour les écrans reconnus sur sa photo ET confirmés par
-    Claude (screen_image_service.find_screen_symptoms). C'est l'indice le
-    plus sûr : les interventions qui portent ce symptôme passent en tête,
-    même si elles ne recoupent que lui.
+    `screen_symptoms` : {symptom_id du catalogue: numéro du symptôme du
+    technicien}, pour les écrans enregistrés dont le texte ressemble à celui
+    de sa photo (screen_image_service.find_screen_symptoms). Les interventions
+    qui portent ce symptôme passent en tête, même si elles ne recoupent que
+    lui ; chaque cas garde `screen_symptom_id`, pour que l'appel de rédaction
+    compare l'écran enregistré à la photo et écarte les faux amis.
     """
     query_symptoms = [s for s in (symptoms or []) if (s.get("text") or "").strip()]
     if not query_symptoms:
@@ -86,14 +87,14 @@ def find_similar_cases(
         db, [s["text"] for s in query_symptoms], device_type, limit=symptom_limit, model_name=model_name
     )
     matches_by_intervention = _group_matches_by_intervention(query_symptoms, rows_per_symptom)
-    confirmed_ids = _add_confirmed_matches(db, matches_by_intervention, query_symptoms, confirmed_symptoms or {})
+    screen_of = _add_screen_matches(db, matches_by_intervention, query_symptoms, screen_symptoms or {})
     if not matches_by_intervention:
         trace("SEARCH", "Aucun cas similaire trouvé", count=0, symptom_count=len(query_symptoms))
         return []
 
     ranked_ids = sorted(
         matches_by_intervention,
-        key=lambda iid: (iid not in confirmed_ids, *_case_rank_key(matches_by_intervention[iid])),
+        key=lambda iid: (iid not in screen_of, *_case_rank_key(matches_by_intervention[iid])),
     )[:case_limit]
 
     cases = []
@@ -111,8 +112,8 @@ def find_similar_cases(
             matched_symptoms=matched_symptoms,
         )
         if case is not None:
-            # Dit à Claude que la photo du technicien montre le même écran que ce cas.
-            case["screen_confirmed"] = intervention_id in confirmed_ids
+            # Écran enregistré qui ressemble à la photo : comparé par Claude au tri.
+            case["screen_symptom_id"] = screen_of.get(intervention_id)
             cases.append(case)
     trace(
         "SEARCH",
@@ -200,25 +201,26 @@ def _proposer_name(db: Session, proposal_id: int) -> str:
     return getattr(technician, "full_name", None) or "un technicien"
 
 
-def _add_confirmed_matches(
+def _add_screen_matches(
     db: Session, matches_by_intervention: dict[int, list[dict]], query_symptoms: list[dict],
-    confirmed_symptoms: dict[int, int],
-) -> set[int]:
+    screen_symptoms: dict[int, int],
+) -> dict[int, int]:
     """
-    Ajoute aux correspondances les interventions qui portent un symptôme
-    confirmé (écran reconnu), avec une similarité de 1 ; renvoie leurs id.
+    Ajoute aux correspondances les interventions qui portent le symptôme d'un
+    écran ressemblant à la photo, avec une similarité de 1 ;
+    renvoie {intervention_id: symptom_id de cet écran}.
     """
-    if not confirmed_symptoms:
-        return set()
+    if not screen_symptoms:
+        return {}
     texts = {s["number"]: s["text"] for s in query_symptoms}
     rows = (
         db.query(InterventionSymptom)
-        .filter(InterventionSymptom.symptom_id.in_(list(confirmed_symptoms)))
+        .filter(InterventionSymptom.symptom_id.in_(list(screen_symptoms)))
         .all()
     )
-    confirmed_ids: set[int] = set()
+    screen_of: dict[int, int] = {}
     for row in rows:
-        number = confirmed_symptoms[row.symptom_id]
+        number = screen_symptoms[row.symptom_id]
         match = {
             "query_symptom_number": number,
             "query_symptom_text": texts.get(number, row.raw_text),
@@ -230,10 +232,10 @@ def _add_confirmed_matches(
         matches_by_intervention[row.intervention_id] = sorted(
             [*matches, match], key=lambda m: m["query_symptom_number"]
         )
-        confirmed_ids.add(row.intervention_id)
-    trace("SEARCH", "Interventions de l'écran reconnu placées en tête",
-          symptom_ids=sorted(confirmed_symptoms), intervention_ids=sorted(confirmed_ids))
-    return confirmed_ids
+        screen_of.setdefault(row.intervention_id, row.symptom_id)
+    trace("SEARCH", "Interventions des écrans ressemblants placées en tête",
+          symptom_ids=sorted(screen_symptoms), intervention_ids=sorted(screen_of))
+    return screen_of
 
 
 def _group_matches_by_intervention(
