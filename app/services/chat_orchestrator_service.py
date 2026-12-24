@@ -317,10 +317,16 @@ def _route_message(
         _record_error_code_context(context, code, record)
         if record is not None and record.reply:
             return record.reply
-        # Code inconnu, mais la photo montre un écran déjà connu (image de
-        # symptôme) : on cherche les interventions de ce symptôme.
+        # Code sans consigne, mais la photo montre un écran déjà connu (image
+        # de symptôme) : on cherche les interventions de ce symptôme.
         if understood.photo_text and screen_image_service.find_screen_symptoms(db, understood.photo_text):
             trace("ROUTING", "Code inconnu, écran reconnu sur la photo : recherche du symptôme")
+            return _handle_symptom_search(db, context, understood, message)
+        # Code sans consigne dans un vrai diagnostic (photo d'écran, panne
+        # décrite) : le code n'est qu'un indice parmi d'autres, la recherche
+        # des interventions continue avec le reste du message.
+        if understood.intent == "diagnostic" or understood.photo_text:
+            trace("ROUTING", "Code sans consigne dans un diagnostic : recherche des interventions")
             return _handle_symptom_search(db, context, understood, message)
         return (
             f"Aucune consigne enregistrée pour le code « {code} »"
@@ -482,6 +488,12 @@ def _handle_symptom_search(
     # un modèle cité dans un message précédent ne doit pas filtrer celui-ci.
     # null -> aucun filtre modèle, seul device_type s'applique.
     model_name = (understood.model_name_text or "").strip() or None
+    # Un modèle lu seulement sur la photo (pas écrit par le technicien) ne
+    # filtre pas : sur un écran de maintenance, c'est souvent le nom d'un
+    # module (« RM4H Rearload » = recycleur), pas le modèle de l'appareil.
+    if model_name and understood.photo_text and model_name.casefold() not in (message or "").casefold():
+        trace("CONTEXT", "Modèle lu sur la photo seulement : pas de filtre modèle")
+        model_name = None
 
     # Photo d'écran du technicien : si son texte ressemble à celui d'un écran
     # connu (image de symptôme), le symptôme de cet écran est cherché aussi.

@@ -25,6 +25,8 @@ class Image(Base):
     # screen_text), "photo" (matériel, rien à lire), None = pas encore analysée.
     image_kind = Column(Text)
     screen_text = Column(Text)
+    # Texte de l'écran normalisé pour la recherche par trigrammes (migration 0034).
+    screen_text_search = Column(Text)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), nullable=False)
 
 

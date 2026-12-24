@@ -9,6 +9,7 @@ générée automatiquement par FastAPI).
 """
 
 import logging
+from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -63,11 +64,23 @@ class HealthAccessFilter(logging.Filter):
 
 logging.getLogger("uvicorn.access").addFilter(HealthAccessFilter())
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    # Images de symptômes jamais lues (Claude injoignable lors de
+    # l'enregistrement) : relancées au démarrage, en arrière-plan.
+    from app.services import screen_image_service
+
+    screen_image_service.read_pending_screens()
+    yield
+
+
 app = FastAPI(
+    lifespan=_lifespan,
     title=f"{settings.app_name} API",
     description="Enregistrement et recherche des interventions de maintenance ATM/GAB.",
     version="0.1.0",
 )
+
 
 # Identité vérifiée par le gateway de l'Espace techniciens, si ATM_CHATBOT_GATEWAY_SHARED_SECRET est défini.
 app.middleware("http")(require_gateway_identity)
