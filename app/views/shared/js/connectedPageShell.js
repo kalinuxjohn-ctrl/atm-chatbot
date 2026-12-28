@@ -33,8 +33,9 @@ const NAVIGATION_LINKS = [
   { label: "Carte", path: "/map/", iconImage: "carte" },
   { label: "Messagerie", path: "/messaging/", iconImage: "messagerie" },
   { label: "Appels", path: "/calls/", iconImage: "appels" },
-  { label: "Paramètres", path: "#app-settings", iconImage: "parametres" },
 ];
+// Administrateur : dans « Administration ». Technicien : à la fin de « Fonctionnalités ».
+const SETTINGS_LINK = { label: "Paramètres", path: "#app-settings", iconImage: "parametres" };
 // Visible seulement pour le rôle admin : comptes + validation et réponses de l’ATM-Chatbot.
 const ADMINISTRATION_SECTIONS = [
   { name: "comptes", label: "Comptes", iconImage: "comptes" },
@@ -85,6 +86,7 @@ function createAdministrationSection() {
     link.append(counter);
     group.append(link);
   }
+  group.append(createNavigationLink(SETTINGS_LINK));
   return group;
 }
 
@@ -451,6 +453,7 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
   for (const item of NAVIGATION_LINKS) {
     appSection.append(item.submenu ? createChatbotMenu() : createNavigationLink(item));
   }
+  if (currentUser?.role !== "admin") appSection.append(createNavigationLink(SETTINGS_LINK));
   navigation.append(appSection);
 
   const footer = createElementWithText("div", "app-sidebar-footer");
