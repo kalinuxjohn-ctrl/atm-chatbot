@@ -595,12 +595,12 @@
   top: 6px;
   right: 6px;
   padding: 2px 8px;
-  border: 1px solid #d0d4d9;
+  border: 1px solid #ac2822;
   border-radius: 6px;
-  background: #ffffff;
+  background: #c62839;
   font: inherit;
   font-size: 0.8em;
-  color: #a11b1b;
+  color: #ffffff;
   font-weight: 700;
   cursor: pointer;
 }

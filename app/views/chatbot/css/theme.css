@@ -4547,3 +4547,12 @@ body:has(.error-code-dialog[open]) {
 }
 .image-picker-remove.image-picker-remove:hover,
 .composer-photo-remove.composer-photo-remove:hover { background: #a51f2f; }
+
+/* Éditeur d'image sur téléphone : tous les outils visibles, sur plusieurs lignes. */
+@media (max-width: 820px) {
+  .image-editor-toolbar.image-editor-toolbar { flex-wrap: wrap; overflow-x: hidden; }
+  .image-editor-tools.image-editor-tools { flex-wrap: wrap; }
+}
+
+/* Composant en cause : chaque champ reste dans sa colonne. */
+.parts-editor-fields :is(input, textarea) { box-sizing: border-box; width: 100%; min-width: 0; }

@@ -115,7 +115,8 @@ export function confirmDeletion({
   const dialog = createElementWithText("dialog", "deletion-dialog");
   const badge = createElementWithText("span", "deletion-dialog-badge");
   badge.append(createIcon("trash"));
-  const heading = createElementWithText("h2", "", title);
+  // Espaces insécables : ni guillemet ni « ? » seul en début de ligne.
+  const heading = createElementWithText("h2", "", title.replace(/« /g, "«\u00a0").replace(/ ([»?])/g, "\u00a0$1"));
   heading.id = "deletion-dialog-title";
   const description = createElementWithText("p", "", message);
   description.id = "deletion-dialog-description";
