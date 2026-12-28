@@ -54,16 +54,25 @@ export function createAppSettings({ applyTheme }) {
 
   const notifications = createSection("Notifications");
   const limitation = createElementWithText("p", "muted", "Application ouverte uniquement. Les badges restent actifs.");
-  const enable = createElementWithText("button", "button button-secondary");
+  // Interrupteur : jaune = désactivées, vert = activées.
+  const enable = createElementWithText("button", "notification-switch");
   enable.type = "button";
+  enable.setAttribute("role", "switch");
+  const enableTrack = createElementWithText("span", "notification-switch-track");
+  enableTrack.setAttribute("aria-hidden", "true");
+  const enableLabel = createElementWithText("span", "notification-switch-label", "Notifications du navigateur");
+  const enableState = createElementWithText("span", "notification-switch-state");
+  enableState.setAttribute("aria-hidden", "true");
+  enable.append(enableLabel, enableState, enableTrack);
   const status = createElementWithText("p", "muted");
   status.setAttribute("role", "status");
   function sync() {
     const supported = "Notification" in window && window.isSecureContext;
     const enabled = browserNotificationsEnabled();
     enable.disabled = !supported && !enabled;
-    enable.setAttribute("aria-pressed", String(enabled && supported && Notification.permission === "granted"));
-    enable.textContent = enabled ? "Désactiver les notifications" : "Activer les notifications";
+    const active = enabled && supported && Notification.permission === "granted";
+    enable.setAttribute("aria-checked", String(active));
+    enableState.textContent = active ? "Activées" : "Désactivées";
     const permission = supported ? Notification.permission : "unsupported";
     status.textContent = permission === "unsupported" ? "Notifications indisponibles ici (navigateur compatible et HTTPS requis)."
       : permission === "denied" ? "Permission refusée : modifiez les autorisations du site dans votre navigateur."
