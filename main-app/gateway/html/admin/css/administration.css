@@ -2559,9 +2559,20 @@
   white-space: nowrap;
 }
 .data-table .row-actions:not(:has(form)) {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(136px, 1fr));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
+  max-width: 320px;
+  margin-left: auto;
+}
+.data-table .row-actions:not(:has(form)) > .button {
+  min-width: 0;
+  padding-inline: 8px;
+}
+@media (min-width: 721px) {
+  .data-table .row-actions:not(:has(form)) {
+    min-width: 286px;
+  }
 }
 .data-table .row-actions > .badge {
   justify-self: center;
@@ -2569,6 +2580,35 @@
 @media (min-width: 1560px) {
   .data-table .row-actions:not(:has(form)):has(.button-danger) {
     grid-template-columns: repeat(4, auto);
+    max-width: none;
+  }
+}
+
+/* Tablette : le tableau tient dans la page sans défilement ; une seule liste d'actions par ligne. */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .data-table :is(th, td) {
+    padding-inline: 6px;
+  }
+  .data-table tr > :is(th, td):nth-child(2) {
+    display: none;
+  }
+  :root .administration-section .card.table-card {
+    padding: 8px;
+  }
+  .data-table .row-actions:not(:has(form)) {
+    min-width: 240px;
+  }
+  .action-catalog-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tablette et téléphone : « Mot de passe » tient dans son bouton. */
+@media (max-width: 1100px) {
+  .data-table .row-actions .button.button-small {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: 0.8rem;
   }
 }
 
