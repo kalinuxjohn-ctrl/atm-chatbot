@@ -6,7 +6,7 @@
  */
 try {
   const storedTheme = localStorage.getItem("atm-chatbot.theme");
-  // « sauge » et « verre » : anciens thèmes remplacés par « Ardoise · Orange », lus comme « ardoise » pour garder le choix.
+  // « sauge » et « verre » : anciens thèmes remplacés par « Ardoise », lus comme « ardoise » pour garder le choix.
   const savedTheme = ["sauge", "verre"].includes(storedTheme) ? "ardoise" : storedTheme;
   if (savedTheme === "dark" || savedTheme === "gab" || savedTheme === "ardoise") {
     document.documentElement.dataset.theme = savedTheme;
