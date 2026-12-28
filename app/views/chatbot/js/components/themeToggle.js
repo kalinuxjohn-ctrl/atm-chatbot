@@ -21,7 +21,7 @@ const ICONS = {
   ardoise:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
 };
-const LABELS = { light: "Clair avec photo", dark: "Sombre avec photo", gab: "Classique avec photo", ardoise: "Ardoise (sans photo)" };
+const LABELS = { light: "Clair-icônes", dark: "Sombre-icônes", gab: "Classique-icônes", ardoise: "Ardoise" };
 
 const currentTheme = () => document.documentElement.dataset.theme || "light";
 
