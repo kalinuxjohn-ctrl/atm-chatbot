@@ -105,7 +105,7 @@ export function createRecordEditor({ statusLine, list, addButton, resource, getA
     const actions = createElement("div", "proposal-review-actions");
     const cancelButton = createElement("button", "button button-secondary", "Annuler");
     cancelButton.type = "button";
-    const saveButton = createElement("button", "button button-primary", isNew ? "Ajouter" : "Enregistrer");
+    const saveButton = createElement("button", "button button-add", isNew ? "Ajouter" : "Enregistrer");
     saveButton.type = "submit";
     if (!isNew) actions.append(createDeleteButton(record, feedback));
     actions.append(cancelButton, saveButton);

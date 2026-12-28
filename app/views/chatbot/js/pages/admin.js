@@ -204,9 +204,9 @@ function renderReviewForm(proposal, card) {
   feedback.hidden = true;
 
   const actions = createElement("div", "proposal-review-actions");
-  const rejectButton = createElement("button", "button button-secondary", "Rejeter");
+  const rejectButton = createElement("button", "button button-danger", "Rejeter");
   rejectButton.type = "button";
-  const approveButton = createElement("button", "button button-primary", "Approuver");
+  const approveButton = createElement("button", "button button-add", "Approuver");
   approveButton.type = "button";
   actions.append(rejectButton, approveButton);
 

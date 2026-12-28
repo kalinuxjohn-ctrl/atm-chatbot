@@ -136,7 +136,9 @@ export function openImageEditor(file, label = "") {
     const rotateButton = toolButton("Pivoter", "rotate", "Pivoter d'un quart de tour");
     const deleteButton = toolButton("Supprimer", "trash", "Supprimer l'élément choisi (touche Suppr)");
     const undoButton = toolButton("Annuler", "undo", "Annuler la dernière retouche (Ctrl+Z)");
-    const resetButton = toolButton("Tout effacer", "close", "Revenir à l'image d'origine");
+    const resetButton = toolButton("Tout effacer", "trash", "Revenir à l'image d'origine");
+    deleteButton.classList.add("is-danger");
+    resetButton.classList.add("is-danger");
     const applyCropButton = createElementWithText("button", "button button-add image-editor-apply", "Appliquer le recadrage");
     applyCropButton.type = "button";
     applyCropButton.hidden = true;
