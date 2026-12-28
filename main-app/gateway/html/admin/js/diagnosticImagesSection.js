@@ -12,6 +12,7 @@
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { openImageEditor } from "./adminImageEditor.js";
 import { forgetKnownCaptions } from "./adminImagePicker.js";
 import { imageApi } from "./atmChatbotAdminApi.js";
@@ -158,13 +159,12 @@ export function connectDiagnosticImagesSection(section) {
       }
     });
 
-    let confirming = false;
     remove.addEventListener("click", async () => {
-      if (!confirming) {
-        confirming = true;
-        remove.lastChild.textContent = "Confirmer la suppression ?";
-        return;
-      }
+      const confirmed = await confirmDeletion({
+        title: "Supprimer cette image ?",
+        message: "L'ATM-Chatbot ne la montrera plus. Cette suppression est définitive.",
+      });
+      if (!confirmed) return;
       remove.disabled = true;
       try {
         await imageApi.remove(image.image_id);

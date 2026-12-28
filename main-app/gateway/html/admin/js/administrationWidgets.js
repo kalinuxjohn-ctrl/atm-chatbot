@@ -6,6 +6,7 @@
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 
 export const STATUS_LABELS = { pending: "En attente", approved: "Approuvée", rejected: "Rejetée" };
 const STATUS_ICON_NAMES = { pending: "clock", approved: "approved", rejected: "rejected" };
@@ -79,27 +80,14 @@ export function createIconTextButton(iconName, label, { className = "button", on
 }
 
 /**
- * Bouton de suppression en deux temps, sans boîte de dialogue du navigateur :
- * 1er clic -> « Confirmer ? » pendant 4 s ; 2e clic -> onConfirm().
+ * Bouton « Supprimer » : ouvre la fenêtre de confirmation (poignée à glisser),
+ * puis appelle onConfirm(bouton) si la personne va jusqu'au bout.
+ * @param {{ title: string, message?: string }} question  texte de la fenêtre
  */
-export function createTwoStepDeleteButton(onConfirm) {
-  const CONFIRMATION_DELAY_MILLISECONDS = 4000;
+export function createDeleteButton(question, onConfirm) {
   const deleteButton = createIconTextButton("trash", "Supprimer", { className: "button button-small button-danger" });
-  let confirmationTimer = null;
-  deleteButton.addEventListener("click", () => {
-    if (confirmationTimer === null) {
-      deleteButton.lastElementChild.textContent = "Confirmer ?";
-      deleteButton.classList.add("is-confirming");
-      confirmationTimer = window.setTimeout(() => {
-        confirmationTimer = null;
-        deleteButton.lastElementChild.textContent = "Supprimer";
-        deleteButton.classList.remove("is-confirming");
-      }, CONFIRMATION_DELAY_MILLISECONDS);
-      return;
-    }
-    window.clearTimeout(confirmationTimer);
-    confirmationTimer = null;
-    onConfirm(deleteButton);
+  deleteButton.addEventListener("click", async () => {
+    if (await confirmDeletion(question)) onConfirm(deleteButton);
   });
   return deleteButton;
 }

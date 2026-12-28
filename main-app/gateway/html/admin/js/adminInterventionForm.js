@@ -1,5 +1,6 @@
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { interventionAddApi } from "./atmChatbotAdminApi.js";
 import { createAdminImagePicker } from "./adminImagePicker.js";
 
@@ -177,7 +178,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     button.dataset.removeRow = "";
     button.type = "button";
     button.prepend(createIcon("trash"));
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
+      if (!(await confirmDeletion({ title: `${label} ?`, message: "Ce que vous y avez saisi sera perdu." }))) return;
       const list = row.parentElement;
       row.remove();
       refreshRows();

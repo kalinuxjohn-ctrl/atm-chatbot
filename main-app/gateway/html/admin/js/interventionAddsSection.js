@@ -25,7 +25,7 @@ import {
   createStatusPill,
   createIconTextButton,
   createTextBlock,
-  createTwoStepDeleteButton,
+  createDeleteButton,
   formatDateTime,
   showSectionStatus,
 } from "./administrationWidgets.js";
@@ -214,7 +214,11 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
       card.append(createInsertionPreviewDisclosure(interventionAdd), createInterventionAddDecisionForm(interventionAdd, card));
     } else {
       const actionBar = createElementWithText("div", "form-actions");
-      const deleteButton = createTwoStepDeleteButton(async (button) => {
+      const deleteButton = createDeleteButton({
+        title: interventionAdd.created_intervention_id
+          ? `Supprimer l'intervention n° ${interventionAdd.created_intervention_id} ?`
+          : `Supprimer la demande n° ${interventionAdd.intervention_add_id} ?`,
+      }, async (button) => {
         button.disabled = true;
         try {
           await interventionAddApi.remove(interventionAdd.intervention_add_id);

@@ -12,7 +12,7 @@ import {
   DEVICE_TYPE_LABELS,
   createEmptyListMessage,
   createIconTextButton,
-  createTwoStepDeleteButton,
+  createDeleteButton,
   showSectionStatus,
 } from "./administrationWidgets.js";
 
@@ -147,7 +147,7 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
         className: "button button-secondary button-small",
         onClick: () => card.replaceWith(createRecordForm(record, renderRecords)),
       }),
-      createTwoStepDeleteButton(async (deleteButton) => {
+      createDeleteButton({ title: `Supprimer « ${title} » ?` }, async (deleteButton) => {
         deleteButton.disabled = true;
         try {
           await resource.remove(record.id);

@@ -9,6 +9,7 @@
 import { uploadImage } from "../services/api/imageApi.js";
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { confirmDeletion } from "./deletionDialog.js";
 import { openImageEditor } from "./imageEditor.js";
 import { openCamera, usesTouchCamera } from "./cameraCapture.js";
 
@@ -79,7 +80,8 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
     remove.append(createIcon("close"));
     element.append(picture, remove);
     const item = { imageId: null, previewUrl, element };
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
+      if (!(await confirmDeletion({ title: "Retirer cette photo ?", message: "Elle ne sera plus jointe." }))) return;
       items = items.filter((candidate) => candidate !== item);
       element.remove();
       refresh();

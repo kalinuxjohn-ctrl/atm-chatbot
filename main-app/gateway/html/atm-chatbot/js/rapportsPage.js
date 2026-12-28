@@ -15,6 +15,7 @@
  */
 
 import { currentUserPromise } from "/shared/js/connectedPageShell.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { createIcon, replaceIconPlaceholders } from "/shared/js/icons.js";
 
 const STORAGE_KEY = "rapports-maquette-v1";
@@ -281,7 +282,14 @@ function setUpSignaturePad(pad) {
     },
     resize,
   };
-  pad.querySelector("[data-signature-clear]").addEventListener("click", api.clear);
+  pad.querySelector("[data-signature-clear]").addEventListener("click", async () => {
+    const confirmed = await confirmDeletion({
+      title: "Effacer cette signature ?",
+      message: "Il faudra signer de nouveau.",
+      slideLabel: "Glissez pour effacer",
+    });
+    if (confirmed) api.clear();
+  });
   signaturePads.set(pad.dataset.signature, api);
 }
 

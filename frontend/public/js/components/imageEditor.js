@@ -26,6 +26,7 @@ import {
 } from "../../vendor/fabric/fabric.min.js";
 import { createElement as createElementWithText } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { confirmDeletion } from "./deletionDialog.js";
 
 const MAX_SIDE_PX = 1600;
 const JPEG_QUALITY = 0.85;
@@ -408,7 +409,14 @@ export function openImageEditor(file, label = "") {
       sizeButtons.forEach((other) => other.setAttribute("aria-checked", String(other === button)));
       if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.width = strokeWidth();
     }));
-    deleteButton.addEventListener("click", deleteSelection);
+    deleteButton.addEventListener("click", async () => {
+      const hasSelection = canvas?.getActiveObjects().some((object) => object !== cropFrame);
+      if (hasSelection && !(await confirmDeletion({
+        title: "Supprimer l'élément choisi ?",
+        message: "Le dessin ou le texte sélectionné sera retiré de l'image.",
+      }))) return;
+      deleteSelection();
+    });
     dialog.addEventListener("keydown", (event) => {
       const editingText = canvas?.getActiveObject()?.isEditing;
       const inField = ["select", "input", "textarea"].includes(event.target.localName);
@@ -446,6 +454,12 @@ export function openImageEditor(file, label = "") {
 
     undoButton.addEventListener("click", undo);
     resetButton.addEventListener("click", async () => {
+      const confirmed = await confirmDeletion({
+        title: "Tout effacer ?",
+        message: "Vos retouches seront perdues : l'image d'origine revient.",
+        slideLabel: "Glissez pour effacer",
+      });
+      if (!confirmed) return;
       removeCropFrame();
       await restore({ base: original, objects: [] });
       remember();

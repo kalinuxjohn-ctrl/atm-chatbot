@@ -8,7 +8,7 @@ import { requestJson } from "/shared/js/apiClient.js";
 import { createAvatar, createButton, createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { addPasswordVisibilityToggle } from "/shared/js/passwordVisibility.js";
-import { createTwoStepDeleteButton } from "./administrationWidgets.js";
+import { createDeleteButton } from "./administrationWidgets.js";
 
 const ROLE_LABELS = { technician: "Technicien", admin: "Administrateur" };
 
@@ -173,8 +173,11 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     passwordButton.type = "button";
     passwordButton.append(createIcon("key"), createElementWithText("span", "", "Mot de passe"));
     passwordButton.addEventListener("click", () => showPasswordResetForm(actionsContainer, account));
-    // Suppression en deux clics (« Confirmer ? ») : l'accès disparaît, l'historique du technicien reste.
-    const deleteButton = createTwoStepDeleteButton(() =>
+    // Suppression confirmée en glissant : l'accès disparaît, l'historique du technicien reste.
+    const deleteButton = createDeleteButton({
+      title: `Supprimer le compte « ${account.username} » ?`,
+      message: "Cette personne ne pourra plus se connecter. Son historique est conservé.",
+    }, () =>
       runThenReload(
         () => requestJson(`/api/auth/accounts/${account.technicianId}`, { method: "DELETE" }),
         `Compte « ${account.username} » supprimé. Son historique (interventions, messages) est conservé.`,

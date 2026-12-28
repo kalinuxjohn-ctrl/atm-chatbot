@@ -8,6 +8,7 @@
  */
 
 import { createElement } from "../utils/dom.js";
+import { confirmDeletion } from "./deletionDialog.js";
 
 /**
  * @typedef {{
@@ -144,17 +145,12 @@ export function createRecordEditor({ statusLine, list, addButton, resource, getA
     return form;
   }
 
-  /** Suppression en deux clics : « Supprimer » puis « Confirmer la suppression ». */
+  /** Suppression confirmée en glissant. */
   function createDeleteButton(record, feedback) {
     const button = createElement("button", "button button-danger", "Supprimer");
     button.type = "button";
-    let armed = false;
     button.addEventListener("click", async () => {
-      if (!armed) {
-        armed = true;
-        button.textContent = "Confirmer la suppression";
-        return;
-      }
+      if (!(await confirmDeletion({ title: "Supprimer cette fiche ?" }))) return;
       button.disabled = true;
       try {
         await resource.remove({ adminKey: getAdminKey(), id: record.id });
@@ -163,8 +159,6 @@ export function createRecordEditor({ statusLine, list, addButton, resource, getA
       } catch (error) {
         showFeedback(feedback, describeError(error));
         button.disabled = false;
-        armed = false;
-        button.textContent = "Supprimer";
       }
     });
     return button;

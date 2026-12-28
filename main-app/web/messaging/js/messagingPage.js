@@ -15,6 +15,7 @@ import { requestJson } from "/shared/js/apiClient.js";
 import "/shared/js/connectedPageShell.js";
 import { createAvatar, createElementWithText, formatDayLabel, formatTime } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { isMessagingStreamConnected, setReadingConversation } from "/shared/js/messageNotifications.js";
 
 const OPEN_CONVERSATION_POLL_MILLISECONDS = 3_000;
@@ -581,7 +582,8 @@ function renderImagePreviews() {
       removeButton.setAttribute("aria-label", `Retirer la photo ${index + 1}`);
       removeButton.title = "Retirer";
       removeButton.append(createIcon("close"));
-      removeButton.addEventListener("click", () => {
+      removeButton.addEventListener("click", async () => {
+        if (!(await confirmDeletion({ title: "Retirer cette photo ?", message: "Elle ne sera pas envoyée." }))) return;
         removePendingImage(pendingImage.id);
         updateComposerMode();
       });
@@ -746,7 +748,10 @@ function renderVoiceBar() {
 
 recordVoiceButton.addEventListener("click", startVoiceRecording);
 voiceStopButton.addEventListener("click", stopVoiceRecording);
-voiceDeleteButton.addEventListener("click", discardVoice);
+voiceDeleteButton.addEventListener("click", async () => {
+  // Suppression confirmée en glissant ; l'enregistrement en cours continue tant que rien n'est décidé.
+  if (await confirmDeletion({ title: "Supprimer ce message vocal ?", message: "Il ne sera pas envoyé." })) discardVoice();
+});
 voiceSendButton.addEventListener("click", sendRecordedVoice);
 
 // --- Visionneuse de photos (comme WhatsApp) ----------------------------------------
