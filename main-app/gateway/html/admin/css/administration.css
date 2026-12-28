@@ -130,11 +130,14 @@
   gap: 14px;
 }
 
-.action-catalog-form .button {
-  width: auto;
-  min-width: 0;
-  min-height: 40px;
-  padding: 8px 16px;
+/* Champs et bouton sur la même ligne : même hauteur, même pied. */
+.action-catalog-form .form-field {
+  margin-bottom: 0;
+}
+
+.action-catalog-form :is(input, select, .button) {
+  box-sizing: border-box;
+  height: 44px;
 }
 
 .action-catalog-list {
@@ -2549,4 +2552,27 @@
 
 :root[data-theme="dark"] .button-message {
   background: linear-gradient(180deg, #23413e 0%, #1a3330 100%);
+}
+
+/* Comptes : numéro sur une ligne, actions en deux colonnes de même largeur. */
+.data-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.data-table .row-actions:not(:has(form)) {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(136px, 1fr));
+  align-items: center;
+}
+.data-table .row-actions > .badge {
+  justify-self: center;
+}
+@media (min-width: 1560px) {
+  .data-table .row-actions:not(:has(form)):has(.button-danger) {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+/* Rubrique ouverte par une adresse (#actions…) : son titre reste sous l'en-tête, jamais caché dessous. */
+.administration-section {
+  scroll-margin-top: 180px;
 }
