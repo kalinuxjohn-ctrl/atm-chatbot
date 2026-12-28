@@ -3064,21 +3064,22 @@ html.is-embedded-page body { padding: 0 !important; }
 .image-editor-tool.is-danger { background: #c62839; border-color: #c62839; color: #ffffff; }
 .image-editor-tool.is-danger:hover:not(:disabled) { background: #a51f2f; }
 
-/* ---------- Boutons reconnaissables dans tous les thèmes ---------- */
+/* ---------- Boutons reconnaissables dans tous les thèmes ----------
+   La barre latérale (.app-sidebar) garde son propre style : aucune de ces règles ne la touche. */
 
 /* Ardoise : un bouton blanc doit se détacher d'une carte blanche. */
-:root[data-theme="ardoise"] :is(.button-secondary, .icon-button) {
+:root[data-theme="ardoise"] :is(.button-secondary, .icon-button):where(:not(.app-sidebar *)) {
   background: #ffffff;
   border-color: #aeb9c9;
   box-shadow: 0 1px 2px rgb(15 23 42 / 14%);
 }
-:root[data-theme="ardoise"] :is(.button-secondary, .icon-button):hover:not(:disabled, [aria-busy="true"]) {
+:root[data-theme="ardoise"] :is(.button-secondary, .icon-button):where(:not(.app-sidebar *)):hover:not(:disabled, [aria-busy="true"]) {
   background: #eef2f7;
   border-color: #7f8ca0;
 }
 
 /* Sombre : contour visible des champs et des boutons neutres. */
-:root[data-theme="dark"] :is(input:not([type="checkbox"], [type="radio"]), textarea, select, .button-secondary, .icon-button) {
+:root[data-theme="dark"] :is(input:not([type="checkbox"], [type="radio"]), textarea, select, .button-secondary, .icon-button):where(:not(.app-sidebar *)) {
   border-color: rgb(240 242 245 / 30%);
 }
 
@@ -3096,30 +3097,6 @@ html.is-embedded-page body { padding: 0 !important; }
   border-radius: 12px;
   color: var(--color-text-muted);
 }
-
-/* Menu Ardoise (ordinateur) : chaque entrée est un bouton, comme dans les autres thèmes. */
-@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
-  :root[data-theme="ardoise"] body .app-sidebar :is(.app-navigation-link:not([aria-current="page"], .is-current), .app-sidebar-footer .app-sidebar-footer-button),
-  :root[data-theme="ardoise"] body .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action:not([aria-current="page"]) {
-    background: rgb(255 255 255 / 72%);
-    border-color: rgb(70 40 20 / 20%);
-    box-shadow: 0 1px 2px rgb(60 35 18 / 12%);
-  }
-  :root[data-theme="ardoise"] body .app-sidebar :is(.app-navigation-link:not([aria-current="page"], .is-current), .app-sidebar-footer .app-sidebar-footer-button):is(:hover, :focus-visible) {
-    background: #ffffff;
-    border-color: rgb(70 40 20 / 42%);
-  }
-  /* Administration : quatorze entrées, un peu resserrées et chacune sur une seule ligne. */
-  :root[data-user-role="admin"] {
-    --sidebar-width: 320px;
-    --sidebar-item-height: 42px;
-    --sidebar-item-gap: 6px;
-  }
-}
-
-/* Déconnexion : en rouge, dans tous les thèmes. */
-:root[data-theme] body .app-sidebar .app-sidebar-footer .app-sidebar-logout.app-sidebar-logout { color: #b4233c; }
-:root[data-theme="dark"] body .app-sidebar .app-sidebar-footer .app-sidebar-logout.app-sidebar-logout { color: #ff9a9a; }
 
 /* Éditeur d'image sur téléphone : tous les outils visibles, sur plusieurs lignes. */
 @media (max-width: 820px) {
