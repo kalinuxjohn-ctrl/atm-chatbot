@@ -287,7 +287,7 @@ export function connectDiagnosticImagesSection(section) {
         draftNumber += 1;
         const card = createImageCard(
           { ...uploaded, solutions: [], symptoms: [] },
-          { title: `Nouvelle image ${draftNumber} — donnez son texte, sa solution et ses symptômes`, previewUrl: edited.previewUrl, isNew: true },
+          { title: `Nouvelle image ${draftNumber} - donnez son texte, sa solution et ses symptômes`, previewUrl: edited.previewUrl, isNew: true },
         );
         newList.append(card);
         card.querySelector("textarea").focus();

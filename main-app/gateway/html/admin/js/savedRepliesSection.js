@@ -222,7 +222,7 @@ export function createErrorCodesSection({ showRecordCount }) {
       { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", maxLength: 5000, hint: REPLY_HINT },
     ],
     describeRecord: (record) => ({
-      title: record.label ? `${record.code} — ${record.label}` : record.code,
+      title: record.label ? `${record.code} - ${record.label}` : record.code,
       pills: [
         `N° ${record.catalog_number} · JSON ${record.catalog_number}.json`,
         ...(record.documentation?.module ? [record.documentation.module] : []),

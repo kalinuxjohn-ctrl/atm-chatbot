@@ -20,11 +20,11 @@ import { AVATARS, renderAvatar } from "./avatar.js";
 
 const GENDER_ADJECTIVES = { female: "féminine", male: "masculine" };
 
-/** "Denise — Féminine · naturelle" */
+/** "Denise - Féminine - naturelle" */
 export function formatVoiceLabel(description) {
   const parts = [description.shortName];
-  if (description.gender !== "unknown") parts.push(`— ${description.genderLabel}`);
-  if (description.isNatural) parts.push("· naturelle");
+  if (description.gender !== "unknown") parts.push(`- ${description.genderLabel}`);
+  if (description.isNatural) parts.push("- naturelle");
   return parts.join(" ");
 }
 
@@ -94,7 +94,7 @@ export function createSettingsPanel({ dialog }) {
       return;
     }
 
-    activeVoiceElement.textContent = `Voix utilisée : ${formatVoiceLabel(description)} · ${description.languageLabel}`;
+    activeVoiceElement.textContent = `Voix utilisée : ${formatVoiceLabel(description)} - ${description.languageLabel}`;
     if (!genderMatched && frenchVoices.length > 0) {
       voiceWarning.textContent = `Aucune voix ${GENDER_ADJECTIVES[preferences.voiceGender]} française n’est disponible pour le moment (synthèse du serveur injoignable) : la voix ${description.shortName} est utilisée avec une tonalité ajustée.`;
       voiceWarning.hidden = false;

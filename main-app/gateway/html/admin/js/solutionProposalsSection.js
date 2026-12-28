@@ -74,7 +74,7 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
     const result = createElementWithText("p", "proposal-result");
     result.append(
       createElementWithText("strong", "", `Résultat : ${OUTCOME_LABELS[proposal.outcome_status] ?? "non précisé"}`),
-      proposal.result_description ? ` — ${proposal.result_description}` : "",
+      proposal.result_description ? ` - ${proposal.result_description}` : "",
     );
     solutionZone.append(result);
     if (proposal.status !== "pending" && proposal.image_ids?.length) solutionZone.append(createImageStrip(proposal.image_ids));
