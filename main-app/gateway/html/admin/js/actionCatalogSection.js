@@ -19,8 +19,14 @@ export function connectActionCatalogSection(section, onActionsChanged) {
   /** Bouton « Photos (n) » d'une solution : ouvre sous la ligne la gestion de ses images. */
   function createPhotosControls(action, item) {
     const count = action.image_ids?.length ?? 0;
-    const toggle = createElementWithText("button", "button button-secondary button-small", count ? `Photos (${count})` : "Ajouter des photos");
+    const toggle = createElementWithText("button");
     toggle.type = "button";
+    // Vert quand il s'agit d'ajouter, neutre quand la solution a déjà des photos à gérer.
+    const showCount = (photoCount) => {
+      toggle.className = `button ${photoCount ? "button-secondary" : "button-add"} button-small action-catalog-photos-toggle`;
+      toggle.textContent = photoCount ? `Photos (${photoCount})` : "Ajouter des photos";
+    };
+    showCount(count);
     toggle.setAttribute("aria-expanded", "false");
     let panel = null;
     toggle.addEventListener("click", () => {
@@ -48,7 +54,7 @@ export function connectActionCatalogSection(section, onActionsChanged) {
         try {
           const saved = await imageApi.replaceForAction(action.action_id, picker.getImageIds());
           action.image_ids = saved.map((image) => image.image_id);
-          toggle.textContent = action.image_ids.length ? `Photos (${action.image_ids.length})` : "Ajouter des photos";
+          showCount(action.image_ids.length);
           panel.remove();
           panel = null;
           toggle.setAttribute("aria-expanded", "false");
@@ -83,7 +89,6 @@ export function connectActionCatalogSection(section, onActionsChanged) {
         }
         item.append(
           details,
-          createElementWithText("small", "muted", `Action n° ${action.action_id}`),
           createPhotosControls(action, item),
         );
         return item;

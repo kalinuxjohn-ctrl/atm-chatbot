@@ -165,12 +165,23 @@
   font-size: 1rem;
 }
 
+/* Texte à gauche, bouton photos à droite : même largeur sur chaque ligne, donc boutons alignés. */
 .action-catalog-item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 178px;
+  align-items: center;
   gap: 12px;
   padding: 10px 12px;
+}
+
+.action-catalog-photos-toggle {
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .action-catalog-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .action-catalog-item-details {
@@ -1717,13 +1728,9 @@
   font-size: 0.82rem;
 }
 
-.action-catalog-item {
-  flex-wrap: wrap;
-}
-
 .action-catalog-photos {
   display: grid;
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   gap: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--color-border);
