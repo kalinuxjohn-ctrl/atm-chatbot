@@ -3197,3 +3197,38 @@ html.is-embedded-page body { padding: 0 !important; }
   transition: transform 180ms ease;
 }
 .notification-switch[aria-checked="true"] .notification-switch-track::after { transform: translateX(24px); }
+
+/* ---------- Boutons secondaires en couleur ----------
+   BLEU = voir, modifier, actualiser… ; ORANGE CLAIR = annuler, fermer.
+   (Vert = ajouter / valider, rouge = supprimer : plus haut.) */
+:root:root .button.button-secondary:where(:not(.app-sidebar *)) {
+  background: linear-gradient(180deg, #2f74c9 0%, #1f5aa6 100%);
+  border-color: #1b4f93;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 4px rgb(20 60 120 / 28%);
+  color: #ffffff;
+}
+:root:root .button.button-secondary:where(:not(.app-sidebar *)):hover:not(:disabled, [aria-busy="true"]) {
+  background: linear-gradient(180deg, #2867b6 0%, #194c8e 100%);
+  border-color: #163f76;
+  color: #ffffff;
+}
+:root:root .button.button-secondary:has(> .button-auto-icon[data-icon-name="close"]) {
+  background: #ffe9d1;
+  border-color: #d97a1e;
+  box-shadow: 0 1px 3px rgb(140 70 10 / 22%);
+  color: #7d3a05;
+}
+:root:root .button.button-secondary:has(> .button-auto-icon[data-icon-name="close"]):hover:not(:disabled, [aria-busy="true"]) {
+  background: #ffd9ae;
+  border-color: #b85f0c;
+  color: #6a3003;
+}
+:root[data-theme="dark"]:root .button.button-secondary:has(> .button-auto-icon[data-icon-name="close"]) {
+  background: #4a2d12;
+  border-color: #e08a3c;
+  color: #ffd9b0;
+}
+:root[data-theme="dark"]:root .button.button-secondary:has(> .button-auto-icon[data-icon-name="close"]):hover:not(:disabled, [aria-busy="true"]) {
+  background: #5f3a18;
+  color: #ffe6cb;
+}
