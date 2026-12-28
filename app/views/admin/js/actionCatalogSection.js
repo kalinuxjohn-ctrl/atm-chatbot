@@ -16,15 +16,15 @@ export function connectActionCatalogSection(section, onActionsChanged) {
   const submitButton = form.querySelector('button[type="submit"]');
   let actions = [];
 
-  /** Bouton « Photos (n) » d'une solution : ouvre sous la ligne la gestion de ses images. */
+  /** Bouton « Voir les photos (n) » d'une solution : ouvre sous la ligne la gestion de ses images. */
   function createPhotosControls(action, item) {
     const count = action.image_ids?.length ?? 0;
     const toggle = createElementWithText("button");
     toggle.type = "button";
-    // Vert quand il s'agit d'ajouter, neutre quand la solution a déjà des photos à gérer.
+    // Vert quand il s'agit d'ajouter, bleu quand la solution a déjà des photos à voir.
     const showCount = (photoCount) => {
       toggle.className = `button ${photoCount ? "button-secondary" : "button-add"} button-small action-catalog-photos-toggle`;
-      toggle.textContent = photoCount ? `Photos (${photoCount})` : "Ajouter des photos";
+      toggle.textContent = photoCount ? `Voir ${photoCount > 1 ? "les photos" : "la photo"} (${photoCount})` : "Ajouter des photos";
     };
     showCount(count);
     toggle.setAttribute("aria-expanded", "false");

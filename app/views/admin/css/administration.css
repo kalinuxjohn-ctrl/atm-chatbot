@@ -2617,3 +2617,21 @@
 .administration-section {
   scroll-margin-top: 180px;
 }
+
+/* Onglets de statut : chacun garde sa couleur même quand il n'est pas ouvert. */
+:root:root [data-status-filter] button[data-status][aria-selected="false"] {
+  background: color-mix(in srgb, var(--status-color) 12%, var(--color-surface));
+  border: 1.5px solid var(--status-color);
+  color: color-mix(in srgb, var(--status-color) 70%, var(--color-text));
+}
+:root:root [data-status-filter] button[data-status][aria-selected="false"]:hover { background: color-mix(in srgb, var(--status-color) 22%, var(--color-surface)); }
+:root:root [data-status-filter] button[data-status][aria-selected="true"] {
+  background: var(--status-color);
+  border: 1.5px solid var(--status-color);
+  color: #ffffff;
+}
+:root:root [data-status-filter] button[data-status][aria-selected="true"] .icon { color: inherit; }
+[data-status-filter] button[data-status="pending"] { --status-color: #a8660c; }
+[data-status-filter] button[data-status="approved"] { --status-color: #25894a; }
+[data-status-filter] button[data-status="rejected"] { --status-color: #c62839; }
+:root[data-theme="dark"]:root [data-status-filter] button[data-status][aria-selected="false"] { color: color-mix(in srgb, var(--status-color) 35%, #ffffff); }
