@@ -119,7 +119,7 @@ function isCurrentPage(path) {
     && window.location.hash !== "#new-conversation";
 }
 
-// Thème « Ardoise · Orange » : icônes au trait (lucide, icons.js),
+// Thème « Ardoise » : icônes au trait (lucide, icons.js),
 // à la place des icônes illustrées. Les deux sont dans la page ; base.css n'en montre qu'une selon le thème.
 const LINE_ICON_BY_PICTURE = {
   accueil: "home",
@@ -146,7 +146,7 @@ const LINE_ICON_BY_PICTURE = {
 
 /**
  * Icône illustrée de shared/images/icons/ (PNG par défaut, ou nom avec extension), suivie de son
- * équivalent au trait (thème Ardoise · Orange) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
+ * équivalent au trait (thème Ardoise) : décoratives, le libellé du lien suffit aux lecteurs d'écran.
  * Retourne un fragment à passer à append().
  */
 function createPictureIcon(name, extraClass = "") {
@@ -243,7 +243,7 @@ function createChatbotMenu() {
 // --- Thème clair / sombre ------------------------------------------------------
 
 // Rôle mémorisé pour applySavedTheme.js (même clé) : sans choix enregistré, un administrateur a le thème
-// « Ardoise · Orange » par défaut, un technicien le thème du système. Le rôle sert aussi au CSS
+// « Ardoise » par défaut, un technicien le thème du système. Le rôle sert aussi au CSS
 // (<html data-user-role>, barre latérale plus large pour l'administration).
 const USER_ROLE_STORAGE_KEY = "main-app-user-role";
 
@@ -400,7 +400,7 @@ window.matchMedia(PHONE_LAYOUT_QUERY).addEventListener("change", (event) => {
 
 // --- Rendu ------------------------------------------------------------------------
 
-// Logo de l'application en haut de la barre latérale : affiché seulement par le thème « Ardoise · Orange » (base.css),
+// Logo de l'application en haut de la barre latérale : affiché seulement par le thème « Ardoise » (base.css),
 // qui place alors l'utilisateur connecté en bas, au-dessus de « Réduire le menu ».
 function createAppBrand() {
   const appBrand = createElementWithText("a", "app-sidebar-app-brand");

@@ -2291,7 +2291,7 @@ html.is-app-loaded::after {
   html.has-loading-sidebar.loading-sidebar-collapsed {
     --loading-sidebar-offset: calc(var(--sidebar-compact-width) + 12px);
   }
-  /* Ardoise · Orange : barre collée au bord gauche. */
+  /* Ardoise : barre collée au bord gauche. */
   html[data-theme="ardoise"].has-loading-sidebar { --loading-sidebar-offset: var(--sidebar-width); }
   html[data-theme="ardoise"].has-loading-sidebar.loading-sidebar-collapsed { --loading-sidebar-offset: var(--sidebar-compact-width); }
 
@@ -2310,7 +2310,7 @@ html.is-app-loaded::after {
   }
 }
 
-/* Ardoise · Orange : écran de chargement gris-bleu, barre de progression orange. */
+/* Ardoise : écran de chargement gris-bleu, barre de progression orange. */
 html[data-theme="ardoise"].is-app-loading::before {
   background-color: #eef2f7;
   color: #1b2333;
@@ -2462,7 +2462,7 @@ html[data-theme="ardoise"].is-app-loading::after {
   }
 }
 
-/* ---------- Thème « Ardoise · Orange » (<html data-theme="ardoise">) ----------
+/* ---------- Thème « Ardoise » (<html data-theme="ardoise">) ----------
    Inspiré d'un tableau de bord de supervision monétique : barre latérale bleu nuit collée au bord gauche
    (logo de l'application en haut, rubriques en petites capitales, page ouverte en orange plein,
    utilisateur et « Réduire » en bas), contenu gris-bleu très clair avec des cartes blanches aux coins arrondis,
@@ -2757,7 +2757,7 @@ html[data-theme="ardoise"].is-app-loading::after {
 :root[data-theme="ardoise"] body .review-card :is(.fact-list, .text-block) { background: #f9fafc; }
 :root[data-theme="ardoise"] body .decision-form { background: #fdf3dc; }
 
-/* ---------- Ardoise · Orange : barre latérale selon le rôle ----------
+/* ---------- Ardoise : barre latérale selon le rôle ----------
    <html data-user-role> est posé par applySavedTheme.js (rôle mémorisé) puis par connectedPageShell.js. */
 
 /* Administration : 14 liens et deux rubriques → barre plus large, libellés sur une ligne, moins serrés. */
@@ -2793,7 +2793,7 @@ html[data-theme="ardoise"].is-app-loading::after {
   }
 }
 
-/* ---------- Ardoise · Orange : contenu des pages ----------
+/* ---------- Ardoise : contenu des pages ----------
    Comme le tableau de bord de supervision du modèle : contenu large, titre de page posé sur le fond
    (sans carte), indicateurs en gros chiffres colorés, cartes blanches à titre + sous-titre gris. */
 :root[data-theme="ardoise"] .page-content {

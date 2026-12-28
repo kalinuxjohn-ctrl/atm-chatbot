@@ -4069,7 +4069,7 @@ body:has(.error-code-dialog[open]) {
   }
 }
 
-/* ---------- Thème « Ardoise · Orange » (<html data-theme="ardoise">) ----------
+/* ---------- Thème « Ardoise » (<html data-theme="ardoise">) ----------
    Synchronisé avec la main app (main-app/.../shared/css/base.css) : contenu gris-bleu très clair,
    cartes blanches aux coins arrondis, orange pour l'action principale, aucune photographie.
    Placé en fin de fichier pour passer après les règles du mode clair. */
@@ -4209,7 +4209,7 @@ body:has(.error-code-dialog[open]) {
 }
 :root[data-theme="ardoise"] :is(.keyboard-hint, .character-count) { font-size: 12px; color: #56607a; }
 
-/* Ardoise · Orange : logo animé (réacteur) en orange sur moyeu bleu nuit, comme la barre latérale ;
+/* Ardoise : logo animé (réacteur) en orange sur moyeu bleu nuit, comme la barre latérale ;
    « Chat vocal » en orange plein (action principale). */
 :root[data-theme="ardoise"] .atm-chatbot-page .reactor-scene,
 :root[data-theme="ardoise"] .reactor-scene {

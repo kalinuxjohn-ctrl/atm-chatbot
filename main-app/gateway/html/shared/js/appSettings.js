@@ -26,7 +26,7 @@ export function createAppSettings({ applyTheme }) {
   const themeLabel = createElementWithText("label", "app-settings-field", "Thème");
   const theme = document.createElement("select");
   theme.setAttribute("aria-label", "Thème de l’application");
-  for (const [value, label] of [["light", "Clair"], ["dark", "Sombre"], ["gab", "GAB · Marron & Crème"], ["ardoise", "Ardoise · Orange"]]) {
+  for (const [value, label] of [["ardoise", "Ardoise (sans photo)"], ["light", "Clair avec photo"], ["dark", "Sombre avec photo"], ["gab", "Classique avec photo"]]) {
     const option = createElementWithText("option", "", label);
     option.value = value;
     theme.append(option);

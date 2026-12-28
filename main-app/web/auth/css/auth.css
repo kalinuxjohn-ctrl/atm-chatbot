@@ -182,7 +182,7 @@
   }
 }
 
-/* Thème « Ardoise · Orange » : carte blanche sur fond gris-bleu. */
+/* Thème « Ardoise » : carte blanche sur fond gris-bleu. */
 :root[data-theme="ardoise"] .login-page .authentication-card {
   background: #ffffff;
   border-color: #e3e8ef;

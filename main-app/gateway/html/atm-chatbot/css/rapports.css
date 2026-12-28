@@ -776,7 +776,7 @@
   .sheet-footer { margin-top: 8px; }
 }
 
-/* ---------- Thème « Ardoise · Orange » : orange au lieu du vert, page large, feuille blanche ---------- */
+/* ---------- Thème « Ardoise » : orange au lieu du vert, page large, feuille blanche ---------- */
 :root[data-theme="ardoise"] .report-layout { max-width: 1240px; padding: 28px 32px 40px; }
 :root[data-theme="ardoise"] .report-choice { border-color: #dfe5ee; }
 :root[data-theme="ardoise"] .report-choice:has(input:checked) {
