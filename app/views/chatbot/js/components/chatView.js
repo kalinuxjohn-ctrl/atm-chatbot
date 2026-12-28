@@ -459,7 +459,7 @@ export function createChatView({
           }
         },
         /** @param {string} [notice] texte sous la réponse partielle */
-        interrupt(notice = "Réponse interrompue — texte incomplet, à ne pas considérer comme une réponse finale.") {
+        interrupt(notice = "Réponse interrompue - texte incomplet, à ne pas considérer comme une réponse finale.") {
           stopReveal();
           shownLength = receivedText.length;
           renderShownText();

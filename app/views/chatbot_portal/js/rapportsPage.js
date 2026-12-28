@@ -85,7 +85,7 @@ function conversationLabel(item) {
   const when = new Date(item.updated_at);
   const date = when.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
   const time = when.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-  return `${date} ${time} — « ${item.title} »`;
+  return `${date} ${time} - « ${item.title} »`;
 }
 
 function localDate(isoDateTime) {

@@ -120,13 +120,13 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         const symptomLinks = createElementWithText("ul", "plain-list");
         for (const plannedSymptom of preview.intervention_symptom) {
           symptomLinks.append(
-            createElementWithText("li", "", `${plannedSymptom.number}. ${plannedSymptom.catalog_text} — ${CATALOG_LINK_LABELS[plannedSymptom.catalog_link] ?? plannedSymptom.catalog_link}`),
+            createElementWithText("li", "", `${plannedSymptom.number}. ${plannedSymptom.catalog_text} - ${CATALOG_LINK_LABELS[plannedSymptom.catalog_link] ?? plannedSymptom.catalog_link}`),
           );
         }
         const actionLinks = createElementWithText("ul", "plain-list");
         for (const plannedAction of preview.intervention_action) {
           actionLinks.append(
-            createElementWithText("li", "", `${plannedAction.sequence_order}. ${plannedAction.catalog_text} — ${CATALOG_LINK_LABELS[plannedAction.catalog_link] ?? plannedAction.catalog_link}`),
+            createElementWithText("li", "", `${plannedAction.sequence_order}. ${plannedAction.catalog_text} - ${CATALOG_LINK_LABELS[plannedAction.catalog_link] ?? plannedAction.catalog_link}`),
           );
         }
 

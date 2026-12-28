@@ -296,7 +296,7 @@ const errorCodeEditor = createRecordEditor({
     { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", maxLength: 5000, hint: REPLY_HINT },
   ],
   renderSummary: (record) => ({
-    title: record.label ? `${record.code} — ${record.label}` : record.code,
+    title: record.label ? `${record.code} - ${record.label}` : record.code,
     pills: [
       record.device_type && record.reply ? `ATM-Chatbot · ${DEVICE_LABELS[record.device_type]}` : "Absent de l’ATM-Chatbot",
       ...(record.fault ? [`Panne ${record.fault.code || record.fault.name}`] : []),
