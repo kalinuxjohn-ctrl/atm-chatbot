@@ -10,6 +10,7 @@
 
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { confirmDeletion } from "./deletionDialog.js";
 import { createImagePicker } from "./imagePicker.js";
 
 const MAX_PARTS = 10;
@@ -66,7 +67,8 @@ export function createPartsEditor({ getTechnicianId }) {
     footer.append(remove);
     row.append(fields, picker.element, footer);
     const entry = { row, name, location, picker };
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
+      if (!(await confirmDeletion({ title: "Retirer ce composant ?", message: "Ce que vous y avez saisi sera perdu." }))) return;
       rows = rows.filter((candidate) => candidate !== entry);
       row.remove();
       refresh();

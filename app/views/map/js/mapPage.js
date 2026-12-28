@@ -13,7 +13,7 @@ import { requestJson } from "/shared/js/apiClient.js";
 import "/shared/js/connectedPageShell.js";
 import { createButton, createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
-import { confirmAction } from "/shared/js/confirmationDialog.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { createRoutePlanner } from "./routePlanner.js";
 
 // Le pont Leaflet <-> MapLibre (script UMD) attend MapLibre en variable globale.
@@ -287,12 +287,9 @@ async function deletePoint(leafletMap, pointToDelete) {
   if (!pointToDelete) {
     return;
   }
-  const confirmed = await confirmAction({
+  const confirmed = await confirmDeletion({
     title: "Supprimer ce lieu ?",
     message: `Le point « ${pointToDelete.title} » sera supprimé de la carte.`,
-    confirmLabel: "Oui, supprimer",
-    cancelLabel: "Non",
-    danger: true,
   });
   if (!confirmed) {
     return;

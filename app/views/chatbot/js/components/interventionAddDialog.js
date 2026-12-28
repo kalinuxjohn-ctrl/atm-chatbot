@@ -2,6 +2,7 @@ import { getFriendlyErrorMessage } from "../core/httpClient.js";
 import { submitInterventionAdd } from "../services/api/interventionAddApi.js";
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { confirmDeletion } from "./deletionDialog.js";
 import { createImagePicker } from "./imagePicker.js";
 
 const MAX_SYMPTOMS = 20;
@@ -92,7 +93,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     remove.type = "button";
     remove.dataset.remove = "";
     remove.append(createIcon("close"), createElement("span", "", "Retirer"));
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
       if (kind === "symptom") {
         const linked = [...actions.children].map((action) => get(action, "target")).find((select) => select.value === row.dataset.key);
         if (linked) {
@@ -100,6 +101,11 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
           return;
         }
       }
+      const confirmed = await confirmDeletion({
+        title: kind === "symptom" ? "Retirer ce symptôme ?" : "Retirer cette action ?",
+        message: "Ce que vous y avez saisi sera perdu.",
+      });
+      if (!confirmed) return;
       row.remove();
       refreshRows();
     });

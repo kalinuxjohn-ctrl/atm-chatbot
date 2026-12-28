@@ -12,6 +12,7 @@
 
 import { createElement } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
+import { confirmDeletion } from "./deletionDialog.js";
 
 // Au-delà, Claude réduit lui-même l'image : l'envoyer plus grande ne lit pas mieux le texte.
 const MAX_SIDE_PX = 1568;
@@ -39,7 +40,9 @@ export function createComposerPhoto({ button, fileInput, preview, onChange }) {
     removeButton.setAttribute("aria-label", "Retirer la photo");
     removeButton.title = "Retirer la photo";
     removeButton.append(createIcon("close"));
-    removeButton.addEventListener("click", () => setPhoto(null));
+    removeButton.addEventListener("click", async () => {
+      if (await confirmDeletion({ title: "Retirer cette photo ?", message: "Elle ne sera pas envoyée." })) setPhoto(null);
+    });
     preview.replaceChildren(image, label, removeButton);
   }
 

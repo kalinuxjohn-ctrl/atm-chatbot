@@ -10,6 +10,7 @@
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { openCamera, usesTouchCamera } from "/shared/js/cameraCapture.js";
 import { openImageEditor } from "./adminImageEditor.js";
 import { imageApi } from "./atmChatbotAdminApi.js";
@@ -121,7 +122,8 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
     const item = { imageId, element, link, caption: null };
     item.caption = createCaptionInput(item, showMessage);
     element.append(thumbnail, item.caption.input);
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
+      if (!(await confirmDeletion({ title: "Retirer cette photo ?", message: "Elle ne sera plus jointe." }))) return;
       items = items.filter((candidate) => candidate !== item);
       element.remove();
       refresh();
