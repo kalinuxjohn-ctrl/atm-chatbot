@@ -1,6 +1,14 @@
 import { createElementWithText } from "./domHelpers.js";
 import { browserNotificationsEnabled, setBrowserNotificationsEnabled } from "./messageNotifications.js";
 
+/** Pastille aux couleurs d'un thème (base.css, « Choix du thème »). */
+function createThemeSwatch(theme) {
+  const swatch = createElementWithText("span", "theme-swatch");
+  swatch.dataset.swatch = theme;
+  swatch.setAttribute("aria-hidden", "true");
+  return swatch;
+}
+
 export function createAppSettings({ applyTheme }) {
   const dialog = createElementWithText("dialog", "app-settings-dialog");
   dialog.setAttribute("aria-labelledby", "app-settings-title");
@@ -26,13 +34,22 @@ export function createAppSettings({ applyTheme }) {
   const themeLabel = createElementWithText("label", "app-settings-field", "Thème");
   const theme = document.createElement("select");
   theme.setAttribute("aria-label", "Thème de l’application");
-  for (const [value, label] of [["ardoise", "Ardoise (sans photo)"], ["light", "Clair avec photo"], ["dark", "Sombre avec photo"], ["gab", "Classique avec photo"]]) {
+  for (const [value, label] of [["ardoise", "Ardoise"], ["light", "Clair-icônes"], ["dark", "Sombre-icônes"], ["gab", "Classique-icônes"]]) {
     const option = createElementWithText("option", "", label);
     option.value = value;
+    option.prepend(createThemeSwatch(value));
     theme.append(option);
   }
-  theme.addEventListener("change", () => applyTheme(theme.value));
-  themeLabel.append(theme);
+  // Pastille du thème choisi, affichée dans le menu fermé.
+  const themePicker = createElementWithText("span", "theme-picker");
+  const currentSwatch = createThemeSwatch("ardoise");
+  const syncSwatch = () => { currentSwatch.dataset.swatch = theme.value; };
+  theme.addEventListener("change", () => {
+    applyTheme(theme.value);
+    syncSwatch();
+  });
+  themePicker.append(currentSwatch, theme);
+  themeLabel.append(themePicker);
   appearance.content.append(themeLabel);
 
   const notifications = createSection("Notifications");
@@ -122,6 +139,7 @@ export function createAppSettings({ applyTheme }) {
   return {
     open({ section } = {}) {
       theme.value = document.documentElement.dataset.theme || "light";
+      syncSwatch();
       sync();
       pendingChatFocus = section === "chat";
       if (!dialog.open) dialog.showModal();

@@ -3103,3 +3103,49 @@ html.is-embedded-page body { padding: 0 !important; }
   .image-editor-toolbar.image-editor-toolbar { flex-wrap: wrap; overflow-x: hidden; }
   .image-editor-tools.image-editor-tools { flex-wrap: wrap; }
 }
+
+/* ---------- Choix du thème (Paramètres) : menu avec une pastille aux couleurs de chaque thème ---------- */
+.theme-swatch {
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgb(15 23 42 / 28%);
+}
+.theme-swatch[data-swatch="ardoise"] { background: linear-gradient(135deg, #eef2f7 50%, #bf5619 50%); }
+.theme-swatch[data-swatch="light"] { background: linear-gradient(135deg, #ffffff 50%, #7ab6e8 50%); }
+.theme-swatch[data-swatch="dark"] { background: linear-gradient(135deg, #1b1e21 50%, #5b6b80 50%); }
+.theme-swatch[data-swatch="gab"] { background: linear-gradient(135deg, #f3e6d2 50%, #7a4a26 50%); }
+.theme-picker { position: relative; display: block; }
+.theme-picker > .theme-swatch { position: absolute; top: 50%; left: 12px; z-index: 1; translate: 0 -50%; pointer-events: none; }
+.app-settings-dialog .theme-picker select {
+  min-height: 50px;
+  padding-left: 52px;
+  border: 1.5px solid #2f74c9;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.theme-picker select:hover { box-shadow: 0 0 0 3px rgb(47 116 201 / 18%); }
+@supports (appearance: base-select) {
+  .theme-picker select { align-items: center; }
+  .theme-picker select::picker-icon { color: #2f74c9; }
+  .theme-picker select::picker(select) { margin-top: 6px; padding: 8px; border-radius: 16px; }
+  .theme-picker select option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .theme-picker select option + option { margin-top: 4px; padding-top: 8px; }
+  .theme-picker select option::checkmark { order: 2; margin-left: auto; color: #2f74c9; font-weight: 800; }
+  :root .theme-picker select option:is(:hover, :focus) { background: rgb(47 116 201 / 14%); }
+  :root .theme-picker select option:checked { background: rgb(47 116 201 / 20%); }
+}
