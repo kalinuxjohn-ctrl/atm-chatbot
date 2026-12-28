@@ -1,0 +1,12 @@
+# Seuls les fichiers listés entrent dans l'image (jamais .env ni les secrets).
+**
+!docker/gateway/**
+!scripts/build_branding.py
+!app/views/home/**
+!app/views/admin/**
+!app/views/chatbot_portal/**
+!app/views/shared/**
+!app/views/unavailable/**
+**/README.md
+**/__pycache__
+**/*.pyc

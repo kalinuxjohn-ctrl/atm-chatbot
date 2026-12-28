@@ -1,0 +1,10 @@
+# Seuls les fichiers listés entrent dans l'image (jamais .env ni les secrets).
+**
+!app/**
+!database/**
+# Pages web et code JavaScript : servis par les autres images.
+app/views
+**/*.js
+**/README.md
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,9 @@
+# Seuls les fichiers listés entrent dans l'image (jamais .env ni les secrets).
+**
+!requirements/chatbot-web.txt
+!app/entrypoints/chatbot_web.py
+!app/views/chatbot/**
+!scripts/build_branding.py
+**/README.md
+**/__pycache__
+**/*.pyc

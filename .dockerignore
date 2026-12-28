@@ -1,19 +1,2 @@
-# Only backend sources and base-image dependencies belong in this context.
+# Filet de sécurité : chaque image a sa propre liste (docker/<image>/Dockerfile.dockerignore).
 **
-!app/
-!app/**
-!db/
-!db/**
-!scripts/
-!scripts/**
-!requirements.txt
-!Dockerfile
-!Dockerfile.init
-!Dockerfile.base
-!docker_wheels/
-!docker_wheels/*.whl
-**/__pycache__
-**/*.pyc
-**/.pytest_cache
-**/.env
-**/.env.*

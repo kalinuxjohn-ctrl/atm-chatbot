@@ -4,10 +4,10 @@
 
 1. lit `%USERPROFILE%\\.claude\\.credentials.json` (jeton d'accès + date d'expiration, renouvelés par Claude Code) ;
 2. écrit `token` et `expires_at` dans le dossier partagé `.claude_token_sync/` du projet, monté dans le conteneur
-   chatbot-backend (compose.dev-claude-token-sync.yaml) :
+   chatbot-backend (docker/compose/compose.claude-token-sync.yaml) :
    - au démarrage, et chaque fois que Claude Code a renouvelé le jeton sous Windows ;
    - quand le backend dépose le signal `refresh_request` (jeton expiré ou refusé : voir
-     app/services/claude_code_token_source.py) ;
+     app/services/chatbot/claude_code_token_source.py) ;
 3. si le jeton de Windows est lui-même expiré (Claude Code n'a pas tourné depuis), lance une fois une petite commande
    `claude -p` : Claude Code renouvelle alors sa session tout seul (au plus une fois toutes les 5 minutes).
 

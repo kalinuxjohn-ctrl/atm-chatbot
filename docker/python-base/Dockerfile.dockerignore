@@ -1,0 +1,5 @@
+# Seuls les fichiers listés entrent dans l'image (jamais .env ni les secrets).
+**
+!requirements/chatbot-api.txt
+!docker/wheels/*.whl
+!docker/wheels/README.md

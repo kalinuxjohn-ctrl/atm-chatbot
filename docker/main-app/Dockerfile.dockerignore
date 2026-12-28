@@ -1,0 +1,18 @@
+# Seuls les fichiers listés entrent dans l'image (jamais .env ni les secrets).
+**
+!package.json
+!package-lock.json
+!scripts/build_branding.py
+!app/**
+# Servis par les autres images.
+**/*.py
+!scripts/build_branding.py
+app/views/admin
+app/views/chatbot
+app/views/chatbot_portal
+app/views/home
+app/views/shared
+app/views/unavailable
+**/README.md
+**/__pycache__
+**/*.pyc

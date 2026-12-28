@@ -1,0 +1,409 @@
+# ============================================================================
+# Tous les services de l'application (chatbot + espace techniciens).
+# ============================================================================
+# Ce fichier ne se lance pas seul : on lui ajoute UN fichier de contexte.
+#   développement : compose.local.yaml   (docker compose up, ou ./start.sh)
+#   production    : compose.prod.yaml    (bash start-prod.sh)
+# Les chemins partent de la RACINE du dépôt (project_directory / --project-directory).
+#
+#   db                  PostgreSQL + pgvector, base commune
+#   init-db             job ponctuel : migrations et données de référence
+#   chatbot-backend     API Python du chatbot
+#   chatbot-frontend    pages du chatbot, relayées par le gateway
+#   main-app-gateway    nginx, SEUL point d'entrée public
+#   main-app-auth       connexion, sessions, comptes et rôles
+#   main-app-map        points de la carte + relais des tuiles
+#   main-app-messaging  messages, images, messages vocaux
+#   main-app-calls      signalisation WebSocket des appels vocaux
+# Chaque fonctionnalité a son conteneur, arrêtable et redémarrable seul.
+# ============================================================================
+
+# --- Durcissement commun aux conteneurs Node -------------------------------
+x-main-app-node-service: &main-app-node-service
+  image: atm-main-app:latest
+  pull_policy: never
+  restart: unless-stopped
+  # Système de fichiers en lecture seule : seul /tmp est inscriptible (en mémoire).
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  # Aucun port publié : on ne joint ces conteneurs QUE par le gateway.
+  networks:
+    - default            # réseau du chatbot : uniquement pour joindre `db`
+    - main-app-network   # réseau du gateway
+  depends_on:
+    db:
+      condition: service_healthy
+    main-app-database-setup:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 10s
+
+# Variables communes : base (rôle dédié main_app_user, jamais l'administrateur) et session.
+x-main-app-shared-environment: &main-app-shared-environment
+  MAIN_APP_ENVIRONMENT: ${MAIN_APP_ENVIRONMENT:-production}
+  MAIN_APP_PORT: "3000"
+  MAIN_APP_DATABASE_HOST: db
+  MAIN_APP_DATABASE_PORT: "5432"
+  MAIN_APP_DATABASE_NAME: atm_chatbot
+  MAIN_APP_DATABASE_USER: main_app_user
+  MAIN_APP_DATABASE_PASSWORD: ${MAIN_APP_DATABASE_PASSWORD:?MAIN_APP_DATABASE_PASSWORD manquant dans .env}
+  MAIN_APP_COOKIE_SECURE: ${MAIN_APP_COOKIE_SECURE:-true}
+  MAIN_APP_SESSION_DURATION_HOURS: ${MAIN_APP_SESSION_DURATION_HOURS:-12}
+  MAIN_APP_DEVELOPMENT_AUTO_LOGIN_USERNAME: ${MAIN_APP_DEVELOPMENT_AUTO_LOGIN_USERNAME:-}
+
+services:
+
+  python-base:
+    image: atm-python-base:latest
+    command: ["python", "-c", "pass"]
+    build:
+      context: .
+      dockerfile: docker/python-base/Dockerfile
+
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: atm_db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: atm_chatbot
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d atm_chatbot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  init-db:
+    build:
+      context: .
+      dockerfile: docker/database-init/Dockerfile
+      additional_contexts:
+        atm-python-base: service:python-base
+
+    container_name: atm_init
+
+
+    environment:
+      PGPASSWORD: postgrespassword
+      DATABASE_URL: ${DATABASE_URL}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY}
+      VOYAGE_MODEL: ${VOYAGE_MODEL:-voyage-3-large}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    volumes:
+      - ./database/data/code_erreurs:/app/database/data/code_erreurs:ro
+      - ./database/data/actions:/app/database/data/actions:ro
+      - ./database/data/problemes_officiels:/app/database/data/problemes_officiels:ro
+      - ./database/data/problemes_exemples:/app/database/data/problemes_exemples:ro
+      - ./database/data/interventions_exemples:/app/database/data/interventions_exemples:ro
+      - ./database/data/images:/app/database/data/images:ro
+
+    # Applique chaque migration de database/migrations/*.sql UNE SEULE FOIS,
+    # peu importe combien de fois ce conteneur redémarre -- une table
+    # schema_migrations retient ce qui a déjà tourné. Avant ce correctif,
+    # le script rejouait tout depuis zéro à chaque `docker compose up`,
+    # ce qui échouait dès que la base n'était pas totalement vide
+    # (ex: relance sans `down -v` entre deux tests).
+    #
+    # ON_ERROR_STOP=1 sur chaque appel psql : une vraie erreur SQL arrête
+    # le script net (via `set -e`), au lieu de continuer en silence sur
+    # les fichiers suivants comme c'était le cas avant.
+    #
+    # Ajouter une nouvelle migration = juste déposer le fichier dans
+    # database/migrations/ -- rien à toucher ici, la boucle la ramasse toute seule.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+
+        psql -h db -U postgres -d atm_chatbot -v ON_ERROR_STOP=1 -c "
+          CREATE TABLE IF NOT EXISTS schema_migrations (
+            filename   TEXT PRIMARY KEY,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+          );
+        "
+
+        for fichier in database/migrations/*.sql; do
+          nom=$$(basename "$$fichier")
+          deja_applique=$$(psql -h db -U postgres -d atm_chatbot -tAc \
+            "SELECT 1 FROM schema_migrations WHERE filename = '$$nom'")
+
+          if [ "$$deja_applique" = "1" ]; then
+            echo "Migration déjà appliquée, ignorée : $$nom"
+            continue
+          fi
+
+          echo "Application de la migration : $$nom"
+          psql -h db -U postgres -d atm_chatbot -v ON_ERROR_STOP=1 -f "$$fichier"
+          psql -h db -U postgres -d atm_chatbot -v ON_ERROR_STOP=1 -c \
+            "INSERT INTO schema_migrations (filename) VALUES ('$$nom');"
+        done
+
+        # Idempotents par construction (ON CONFLICT ... DO NOTHING) --
+        # peuvent donc tourner à chaque démarrage sans souci, contrairement
+        # aux migrations ci-dessus.
+        if [ "$${SEED_DEMO_DATA}" = "true" ]; then
+          python -m database.seed.seed_demo_data
+          python -m app.jobs.chatbot.recompute_stats
+        else
+          echo "Données existantes conservées : aucun seed de démonstration."
+        fi
+
+        python -m database.loaders.load_error_codes
+        python -m database.loaders.load_action_catalog
+        python -m database.loaders.load_official_problems
+        python -m database.loaders.load_example_problems
+        python -m database.loaders.load_intervention_examples
+        python -m database.loaders.load_catalog_images
+
+
+  chatbot-backend:
+    image: atm-chatbot-backend:latest
+    build:
+      context: .
+      dockerfile: docker/chatbot-api/Dockerfile
+      additional_contexts:
+        atm-python-base: service:python-base
+
+    container_name: atm_chatbot_backend
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      APP_NAME: ${APP_NAME:-atm-chatbot}
+      SYMPTOM_SIMILARITY_THRESHOLD: ${SYMPTOM_SIMILARITY_THRESHOLD:-0.5}
+      LLM_PROVIDER: ${LLM_PROVIDER:-claude}
+      CLAUDE_API_KEY: ${CLAUDE_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+      CLAUDE_FAST_CHAT: ${CLAUDE_FAST_CHAT:-true}
+      CLAUDE_STREAMING: ${CLAUDE_STREAMING:-true}
+      # Accès à Claude par l'abonnement (Claude Code), choisi dans Administration > Accès à Claude.
+      # CLAUDE_ACCESS_MODE ne sert que tant qu'aucun administrateur n'a fait de choix.
+      CLAUDE_ACCESS_MODE: ${CLAUDE_ACCESS_MODE:-api}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      CLAUDE_CODE_MODEL: ${CLAUDE_CODE_MODEL:-}
+      CLAUDE_CODE_TIMEOUT_SECONDS: ${CLAUDE_CODE_TIMEOUT_SECONDS:-120}
+      # Poste Windows + WSL seulement (TEMPORAIRE) : faire sortir Claude Code par Windows, où le réseau ne se
+      # bloque pas (proxy de sortie, port 8094). Vide = connexion directe : c'est le cas en production.
+      CLAUDE_CODE_HTTPS_PROXY: ${CLAUDE_CODE_HTTPS_PROXY:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY}
+      VOYAGE_MODEL: ${VOYAGE_MODEL:-voyage-3-large}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      # Photos du chat (OCR par Claude) : false pour désactiver la fonctionnalité.
+      PHOTO_OCR_ENABLED: ${PHOTO_OCR_ENABLED:-true}
+      # N'accepte que les requêtes relayées par le gateway (secret partagé), avec le
+      # technicien de la session (app/core/chatbot/gateway_identity.py).
+      ATM_CHATBOT_GATEWAY_SHARED_SECRET: ${ATM_CHATBOT_GATEWAY_SHARED_SECRET:?ATM_CHATBOT_GATEWAY_SHARED_SECRET manquant dans .env}
+
+    # Joint par le gateway et le frontend du chatbot sous le nom `chatbot-api`.
+    networks:
+      default: {}
+      main-app-network:
+        aliases:
+          - chatbot-api
+
+    # Permet au conteneur de résoudre l'hôte WSL/Windows
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+
+    volumes:
+      - ./app:/app/app
+      - ./database/data/code_erreurs:/app/database/data/code_erreurs
+      - ./database/data/actions:/app/database/data/actions
+      - ./database/data/images:/app/database/data/images
+      - ./database/loaders:/app/database/loaders:ro
+
+    command:
+      - uvicorn
+      - app.entrypoints.chatbot_api:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+
+
+  # Job ponctuel : donne son mot de passe au rôle main_app_user (créé par la
+  # migration 0014, appliquée par init-db du chatbot). Seul à recevoir le
+  # compte d'administration de la base. Voir app/jobs/main_app/configureDatabaseRole.js.
+  main-app-database-setup:
+    <<: *main-app-node-service
+    container_name: main-app-database-setup
+    restart: "no"
+    command: ["node", "app/jobs/main_app/configureDatabaseRole.js"]
+    networks:
+      - default
+    environment:
+      MAIN_APP_SERVICE_NAME: main-app-database-setup
+      MAIN_APP_DATABASE_ADMIN_URL: ${DATABASE_URL}
+      MAIN_APP_DATABASE_PASSWORD: ${MAIN_APP_DATABASE_PASSWORD:?MAIN_APP_DATABASE_PASSWORD manquant dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      # Les migrations 0014 à 0019 sont appliquées par le mécanisme existant du chatbot.
+      init-db:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+
+  main-app-auth:
+    <<: *main-app-node-service
+    # Un seul export pour l'image partagee par les services Node et le job DB.
+    build:
+      context: .
+      dockerfile: docker/main-app/Dockerfile
+      args:
+        APP_NAME: ${APP_NAME:-atm-chatbot}
+    container_name: main-app-auth
+    command: ["node", "app/entrypoints/auth.js"]
+    environment:
+      <<: *main-app-shared-environment
+      MAIN_APP_SERVICE_NAME: main-app-auth
+      MAIN_APP_ALLOW_REGISTRATION: ${MAIN_APP_ALLOW_REGISTRATION:-false}
+      MAIN_APP_LOGIN_MAX_FAILED_ATTEMPTS: ${MAIN_APP_LOGIN_MAX_FAILED_ATTEMPTS:-5}
+      MAIN_APP_LOGIN_LOCK_MINUTES: ${MAIN_APP_LOGIN_LOCK_MINUTES:-15}
+
+  main-app-map:
+    <<: *main-app-node-service
+    container_name: main-app-map
+    command: ["node", "app/entrypoints/map.js"]
+    environment:
+      <<: *main-app-shared-environment
+      MAIN_APP_SERVICE_NAME: main-app-map
+      # Obligatoire dans .env (pas de valeur par défaut ici : les accolades {z}/{x}/{y}
+      # ne peuvent pas figurer dans une valeur par défaut de docker compose).
+      MAIN_APP_MAP_TILE_URL_TEMPLATE: ${MAIN_APP_MAP_TILE_URL_TEMPLATE:?MAIN_APP_MAP_TILE_URL_TEMPLATE manquant dans .env}
+      MAIN_APP_MAP_TILE_ATTRIBUTION: ${MAIN_APP_MAP_TILE_ATTRIBUTION:-© OpenStreetMap contributors}
+      MAIN_APP_MAP_TILE_USER_AGENT: ${MAIN_APP_MAP_TILE_USER_AGENT:?MAIN_APP_MAP_TILE_USER_AGENT manquant dans .env}
+      MAIN_APP_MAP_TILE_MAX_ZOOM: ${MAIN_APP_MAP_TILE_MAX_ZOOM:-19}
+      MAIN_APP_MAP_TILE_CACHE_ENTRIES: ${MAIN_APP_MAP_TILE_CACHE_ENTRIES:-2000}
+      MAIN_APP_MAP_ROUTING_API_KEY: ${MAIN_APP_MAP_ROUTING_API_KEY:-}
+
+  main-app-messaging:
+    <<: *main-app-node-service
+    container_name: main-app-messaging
+    command: ["node", "app/entrypoints/messaging.js"]
+    environment:
+      <<: *main-app-shared-environment
+      MAIN_APP_SERVICE_NAME: main-app-messaging
+      MAIN_APP_UPLOADS_DIRECTORY: /data/uploads
+      MAIN_APP_UPLOAD_MAX_BYTES: ${MAIN_APP_UPLOAD_MAX_BYTES:-10485760}
+    # Pièces jointes : monté UNIQUEMENT ici, hors des fichiers statiques servis.
+    volumes:
+      - main-app-uploads:/data/uploads
+
+  main-app-calls:
+    <<: *main-app-node-service
+    container_name: main-app-calls
+    command: ["node", "app/entrypoints/calls.js"]
+    environment:
+      <<: *main-app-shared-environment
+      MAIN_APP_SERVICE_NAME: main-app-calls
+      MAIN_APP_PUBLIC_ORIGIN: ${MAIN_APP_PUBLIC_ORIGIN:-http://localhost:8080}
+      MAIN_APP_ICE_SERVERS: ${MAIN_APP_ICE_SERVERS:-}
+
+  main-app-gateway:
+    build:
+      context: .
+      dockerfile: docker/gateway/Dockerfile
+      args:
+        APP_NAME: ${APP_NAME:-atm-chatbot}
+    image: atm-main-app-gateway:latest
+    container_name: main-app-gateway
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Seul conteneur de la main app joignable depuis l'hôte. Par défaut sur
+    # 127.0.0.1 : à ouvrir explicitement (MAIN_APP_GATEWAY_PUBLISHED_ADDRESS)
+    # derrière un reverse proxy HTTPS pour un accès depuis le terrain.
+    ports:
+      - "${MAIN_APP_GATEWAY_PUBLISHED_ADDRESS:-127.0.0.1}:${MAIN_APP_GATEWAY_PORT:-8080}:8080"
+    environment:
+      # Clé de l'API admin du chatbot : ajoutée par le gateway aux requêtes
+      # /api/atm-chatbot-admin/ des administrateurs, jamais envoyée au navigateur.
+      MAIN_APP_CHATBOT_ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      # Secret partagé avec l'API du chatbot : prouve que l'identité du technicien
+      # transmise avec les requêtes /atm-chatbot/app/ vient du gateway.
+      MAIN_APP_ATM_CHATBOT_GATEWAY_SHARED_SECRET: ${ATM_CHATBOT_GATEWAY_SHARED_SECRET:?ATM_CHATBOT_GATEWAY_SHARED_SECRET manquant dans .env}
+    # Pas sur le réseau du chatbot : le gateway ne voit pas la base. Il joint
+    # le chatbot uniquement parce que `chatbot-backend` et `chatbot-frontend` sont sur main-app-network.
+    networks:
+      - main-app-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # Frontend du chatbot (pages : app/views/chatbot/), servi UNIQUEMENT par le gateway sous
+  # /atm-chatbot/app/ : aucun port publié. Il relaie /api/ à l'API du chatbot en gardant
+  # les en-têtes d'identité posés par le gateway (app/entrypoints/chatbot_web.py).
+  chatbot-frontend:
+    build:
+      context: .
+      dockerfile: docker/chatbot-web/Dockerfile
+      args:
+        APP_NAME: ${APP_NAME:-atm-chatbot}
+    image: atm-chatbot-frontend:latest
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5173"
+      API_BASE_URL: http://chatbot-api:8000
+    networks:
+      - main-app-network
+    depends_on:
+      - chatbot-backend
+
+networks:
+  main-app-network:
+    name: main-app-network
+
+volumes:
+  pgdata:
+  main-app-uploads:

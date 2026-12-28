@@ -2,3 +2,10 @@
 share/*.sh text eol=lf
 start.sh text eol=lf
 start-prod.sh text eol=lf
+# Fichiers lus dans des conteneurs Linux.
+*.sh text eol=lf
+*.conf text eol=lf
+*.template text eol=lf
+Dockerfile text eol=lf
+*.dockerignore text eol=lf
+docker/compose/*.yaml text eol=lf

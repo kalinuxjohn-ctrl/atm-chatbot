@@ -22,7 +22,7 @@ Le jeton n'est jamais affiché ni écrit dans un journal.
 
 ## Mise en route
 
-1. Dans le `.env` : `COMPOSE_FILE=compose.yaml:compose.dev-claude-token-sync.yaml`
+1. Dans le `.env` : `COMPOSE_FILE=compose.yaml:docker/compose/compose.claude-token-sync.yaml`
    Si le projet est lancé depuis une copie dans WSL (`/root/atm-chatbot`), ajouter aussi le dossier où écrit le script :
    `CLAUDE_TOKEN_SYNC_HOST_DIRECTORY=/mnt/c/Users/<compte>/folder/atm-chatbot/.claude_token_sync`
 2. `powershell -ExecutionPolicy Bypass -File dev_tools\claude_token_sync\start_claude_token_sync.ps1`
@@ -34,6 +34,6 @@ Journal du script : `.claude_token_sync\synchronisation.log`.
 ## Le retirer (production, ou fin du développement)
 
 1. Arrêter le script (`-Stop`), supprimer la ligne `COMPOSE_FILE` du `.env`, puis `wsl docker compose up -d chatbot-backend`.
-2. Supprimer ce dossier, `compose.dev-claude-token-sync.yaml`, `.claude_token_sync/` et sa ligne dans `.gitignore`.
+2. Supprimer ce dossier, `docker/compose/compose.claude-token-sync.yaml`, `.claude_token_sync/` et sa ligne dans `.gitignore`.
 3. Côté code (facultatif) : la classe `DevelopmentTokenFileSource` et le réglage `claude_code_dev_token_sync_directory`
-   (`app/services/claude_code_token_source.py`, `app/core/config.py`). Sans le réglage, ce code n'est jamais utilisé.
+   (`app/services/chatbot/claude_code_token_source.py`, `app/core/chatbot/config.py`). Sans le réglage, ce code n'est jamais utilisé.

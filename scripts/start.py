@@ -15,17 +15,20 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 
 
-DEVELOPMENT_CLAUDE_TOKEN_SYNC_OVERLAY = "compose.dev-claude-token-sync.yaml"
+DEVELOPMENT_CLAUDE_TOKEN_SYNC_OVERLAY = "docker/compose/compose.claude-token-sync.yaml"
+# Reconnaît aussi l'ancien nom du fichier, encore présent dans un .env d'avant la structure MVC.
+CLAUDE_TOKEN_SYNC_MARKER = "claude-token-sync.yaml"
 
 
 def compose_command(production=False):
-    # Production : docker-compose.prod.yml remplace l'overlay local, qui force le mode développement.
-    overlay = "docker-compose.prod.yml" if production else "docker-compose.local.yml"
+    # Production : docker/compose/compose.prod.yaml remplace l'overlay local, qui force le mode développement.
+    overlay = "docker/compose/compose.prod.yaml" if production else "docker/compose/compose.local.yaml"
     command = [
         "docker", "compose", "--project-name", "atm-chatbot",
         "--env-file", str(ROOT / ".env"),
-        "-f", str(ROOT / "compose.backend.yaml"),
-        "-f", str(ROOT / "docker-compose.main-app.yml"),
+        # Les chemins des fichiers compose partent de la racine du dépôt, pas de docker/compose/.
+        "--project-directory", str(ROOT),
+        "-f", str(ROOT / "docker/compose/compose.services.yaml"),
         "-f", str(ROOT / overlay),
     ]
     # DÉVELOPPEMENT (amovible) : recopie du jeton Claude Code, si activée par la ligne COMPOSE_FILE du .env
@@ -41,7 +44,7 @@ def _is_claude_token_sync_enabled():
     except OSError:
         return False
     return any(
-        line.startswith("COMPOSE_FILE=") and DEVELOPMENT_CLAUDE_TOKEN_SYNC_OVERLAY in line
+        line.startswith("COMPOSE_FILE=") and CLAUDE_TOKEN_SYNC_MARKER in line
         for line in environment_text.splitlines()
     )
 
@@ -161,7 +164,7 @@ def check_http(url, expected_status=200):
 def bootstrap_administrator():
     result = run(
         COMPOSE + ["exec", "-T", "main-app-auth", "node",
-                   "src/jobs/createAdmin.js", "--check"],
+                   "app/jobs/main_app/createAdmin.js", "--check"],
         capture_output=True,
     )
     if json.loads(result.stdout)["hasActiveAdministrator"]:
@@ -179,7 +182,7 @@ def bootstrap_administrator():
             json.dump(credentials, credentials_file, indent=2)
     run(
         COMPOSE + ["exec", "-T", "main-app-auth", "node",
-                   "src/jobs/createAdmin.js", "--bootstrap"],
+                   "app/jobs/main_app/createAdmin.js", "--bootstrap"],
         input=credentials_path.read_text(encoding="utf-8"),
     )
     print("Identifiants initiaux : .local/initial-admin.json (local, ignore par Git).", flush=True)
@@ -256,7 +259,7 @@ def main():
     parser.add_argument("action", nargs="?", choices=["start", "stop", "status", "logs"], default="start")
     parser.add_argument("--rebuild-base", action="store_true", help="Reconstruire les dependances Python.")
     parser.add_argument("--production", action="store_true",
-                        help="Configuration de production de .env (docker-compose.prod.yml), .env jamais modifie.")
+                        help="Configuration de production de .env (docker/compose/compose.prod.yaml), .env jamais modifie.")
     arguments = parser.parse_args()
     global COMPOSE
     COMPOSE = compose_command(arguments.production)

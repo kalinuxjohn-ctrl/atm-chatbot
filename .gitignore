@@ -5,6 +5,11 @@ __pycache__/
 docker-cache/
 get-docker.sh
 .local/
+node_modules/
+coverage/
+*.log
+.env.*
+!.env.example
 
 # Fichiers temporaires Office et images de référence
 ~$*
@@ -18,26 +23,22 @@ Gemini_Generated_Image_*
 docs/
 COMPREHENSION.md
 feuille_de_route_flux_utilisation_chatbot.png
-frontend/README.md
-frontend/public/assets/README.md
-main-app/web/map/assets/pins/README.md
 # Lancement et outils de développement (Windows / WSL, réseau local)
 start.sh
 start.ps1
 compose.yaml
-docker-compose.local.yml
+docker/compose/compose.local.yaml
 share/
 scripts/relais-wsl-navigateur.ps1
 scripts/autoriser-pare-feu-wsl.ps1
-main-app/eslint.config.js
-main-app/gateway/scripts/
+eslint.config.js
+scripts/generate_lucide_icons.py
 # Tests
 tests/
-main-app/tests/
 .pytest_cache/
 
 # Jeton Claude Code recopié par dev_tools/claude_token_sync (développement seulement).
 .claude_token_sync/
 
-# Paquets Python téléchargés pour construire l'image hors ligne (voir docker_wheels/README.md).
-docker_wheels/*.whl
+# Paquets Python téléchargés pour construire l'image hors ligne (voir docker/wheels/README.md).
+docker/wheels/*.whl
