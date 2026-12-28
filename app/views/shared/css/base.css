@@ -35,7 +35,7 @@
 
   --color-page-background: #f5f6f7;
   --color-surface: #ffffff;
-  --color-surface-glass: rgb(255 255 255 / 78%);
+  --color-surface-glass: rgb(255 255 255 / 95%);
   --color-content-glass: rgb(255 255 255 / 94%);
   --color-navigation-glass: rgb(255 255 255 / 88%);
   --sidebar-background: linear-gradient(135deg, rgb(251 247 242 / 96%) 0%, rgb(235 220 204 / 94%) 38%, rgb(248 241 232 / 96%) 64%, rgb(229 211 191 / 94%) 100%);
@@ -108,7 +108,7 @@
   color-scheme: dark;
   --color-page-background: #111315;
   --color-surface: #1b1e21;
-  --color-surface-glass: rgb(24 27 30 / 78%);
+  --color-surface-glass: rgb(24 27 30 / 95%);
   --color-content-glass: rgb(24 27 30 / 96%);
   --color-navigation-glass: rgb(24 27 30 / 92%);
   --sidebar-background: linear-gradient(135deg, rgb(37 32 28 / 97%) 0%, rgb(55 43 34 / 96%) 38%, rgb(35 31 28 / 97%) 64%, rgb(60 46 35 / 96%) 100%);
@@ -653,7 +653,7 @@ body.has-app-sidebar {
   .app-sidebar-brand-text span,
   .app-sidebar-section-title,
   .app-sidebar-user-text,
-  .button-label {
+  .app-sidebar .button-label {
     display: none;
   }
 
@@ -1510,11 +1510,17 @@ textarea {
   color: var(--color-text-muted);
 }
 
+/* Toute la carte est un lien ; son action a l'allure d'un bouton pour qu'on le comprenne. */
 .feature-link-cta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  color: var(--color-accent-strong);
+  min-height: 40px;
+  padding: 8px 12px;
+  background: var(--gradient-accent);
+  border-radius: 10px;
+  color: var(--color-accent-text);
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -3056,3 +3062,60 @@ html.is-embedded-page body { padding: 0 !important; }
 }
 .image-editor-tool.is-danger { background: #c62839; border-color: #c62839; color: #ffffff; }
 .image-editor-tool.is-danger:hover:not(:disabled) { background: #a51f2f; }
+
+/* ---------- Boutons reconnaissables dans tous les thèmes ---------- */
+
+/* Ardoise : un bouton blanc doit se détacher d'une carte blanche. */
+:root[data-theme="ardoise"] :is(.button-secondary, .icon-button) {
+  background: #ffffff;
+  border-color: #aeb9c9;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 14%);
+}
+:root[data-theme="ardoise"] :is(.button-secondary, .icon-button):hover:not(:disabled, [aria-busy="true"]) {
+  background: #eef2f7;
+  border-color: #7f8ca0;
+}
+
+/* Sombre : contour visible des champs et des boutons neutres. */
+:root[data-theme="dark"] :is(input:not([type="checkbox"], [type="radio"]), textarea, select, .button-secondary, .icon-button) {
+  border-color: rgb(240 242 245 / 30%);
+}
+
+/* Œil du mot de passe : petit bouton, pas une simple icône. */
+.password-toggle {
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border-strong);
+}
+
+/* Note sous l'ATM-Chatbot : lisible aussi quand une photo est derrière. */
+.atm-chatbot-footnote.atm-chatbot-footnote {
+  padding: 8px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-muted);
+}
+
+/* Menu Ardoise (ordinateur) : chaque entrée est un bouton, comme dans les autres thèmes. */
+@media (min-width: 721px) and (min-height: 601px), (min-width: 721px) and (orientation: portrait) {
+  :root[data-theme="ardoise"] body .app-sidebar :is(.app-navigation-link:not([aria-current="page"], .is-current), .app-sidebar-footer .app-sidebar-footer-button),
+  :root[data-theme="ardoise"] body .app-sidebar .app-chatbot-subnavigation:not(:popover-open) .app-chatbot-action:not([aria-current="page"]) {
+    background: rgb(255 255 255 / 72%);
+    border-color: rgb(70 40 20 / 20%);
+    box-shadow: 0 1px 2px rgb(60 35 18 / 12%);
+  }
+  :root[data-theme="ardoise"] body .app-sidebar :is(.app-navigation-link:not([aria-current="page"], .is-current), .app-sidebar-footer .app-sidebar-footer-button):is(:hover, :focus-visible) {
+    background: #ffffff;
+    border-color: rgb(70 40 20 / 42%);
+  }
+  /* Administration : quatorze entrées, un peu resserrées et chacune sur une seule ligne. */
+  :root[data-user-role="admin"] {
+    --sidebar-width: 320px;
+    --sidebar-item-height: 42px;
+    --sidebar-item-gap: 6px;
+  }
+}
+
+/* Déconnexion : en rouge, dans tous les thèmes. */
+:root[data-theme] body .app-sidebar .app-sidebar-logout { color: #b4233c; }
+:root[data-theme="dark"] body .app-sidebar .app-sidebar-logout { color: #ff9a9a; }
