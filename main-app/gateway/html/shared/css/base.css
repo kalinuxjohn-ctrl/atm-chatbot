@@ -2135,7 +2135,7 @@ select option { background: #302c29; color: var(--dropdown-text); }
 
 /* Danger (Supprimer, Désactiver…) : même relief, en rouge. */
 .button-danger {
-  background: linear-gradient(180deg, #e25a4f 0%, #c23a30 100%);
+  background: linear-gradient(180deg, #cf3f3a 0%, #ac2822 100%);
   border-color: rgb(120 20 10 / 30%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 4px rgb(150 30 20 / 28%);
   color: #ffffff;
@@ -2147,7 +2147,7 @@ select option { background: #302c29; color: var(--dropdown-text); }
 
 /* Ajout (Créer, Ajouter, Approuver…) : en vert, sur toutes les pages. */
 .button-add {
-  background: linear-gradient(180deg, #3fae5f 0%, #23843f 100%);
+  background: linear-gradient(180deg, #25894a 0%, #1b6f38 100%);
   border-color: rgb(15 80 35 / 30%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%), 0 2px 4px rgb(20 110 45 / 28%);
   color: #ffffff;
@@ -3037,3 +3037,22 @@ html.is-embedded-page body { padding: 0 !important; }
 .slide-confirm-thumb:focus-visible { outline: 3px solid #ffd2d6; outline-offset: -5px; }
 .slide-confirm-thumb .icon { width: 22px; height: 22px; }
 @media (prefers-reduced-motion: reduce) { .slide-confirm-thumb { transition: none; } }
+
+/* ---------- Code couleur des actions : VERT = ajouter / valider, ROUGE = supprimer ----------
+   Même règle dans tous les thèmes. */
+/* Croix de retrait d'une photo et corbeille d'un message vocal. */
+.admin-image-picker-remove.admin-image-picker-remove,
+.composer-preview-remove.composer-preview-remove,
+.icon-button.voice-delete-button {
+  background: #c62839;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+.admin-image-picker-remove.admin-image-picker-remove:hover,
+.composer-preview-remove.composer-preview-remove:hover,
+.icon-button.voice-delete-button:hover:not(:disabled) {
+  background: #a51f2f;
+  color: #ffffff;
+}
+.image-editor-tool.is-danger { background: #c62839; border-color: #c62839; color: #ffffff; }
+.image-editor-tool.is-danger:hover:not(:disabled) { background: #a51f2f; }

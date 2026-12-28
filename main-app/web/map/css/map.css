@@ -493,13 +493,6 @@
   object-fit: contain;
 }
 
-/* Enregistrer ma position : action principale de la barre, en vert « ajout ». */
-.button.map-save-position {
-  background: linear-gradient(180deg, #2fb36b 0%, #1d8a50 100%);
-  border-color: rgb(10 80 40 / 30%);
-  color: #ffffff;
-}
-
 /* Bouton « Filtres » : seulement sur téléphone. */
 .map-filters-toggle {
   display: none;

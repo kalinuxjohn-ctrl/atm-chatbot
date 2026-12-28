@@ -4517,3 +4517,33 @@ body:has(.error-code-dialog[open]) {
 .slide-confirm-thumb:focus-visible { outline: 3px solid #ffd2d6; outline-offset: -5px; }
 .slide-confirm-thumb .icon { width: 22px; height: 22px; }
 @media (prefers-reduced-motion: reduce) { .slide-confirm-thumb { transition: none; } }
+
+/* ---------- Code couleur des actions : VERT = ajouter / valider, ROUGE = supprimer ----------
+   Même règle dans tous les thèmes. */
+.button.button-add,
+.button.parts-editor-add {
+  border: 1px solid #1b6f38;
+  background: linear-gradient(180deg, #25894a, #1b6f38);
+  box-shadow: 0 2px 4px rgb(20 110 45 / 28%);
+  color: #ffffff;
+}
+.button.button-add:hover:not(:disabled),
+.button.parts-editor-add:hover:not(:disabled) { background: #18703d; }
+.button.button-danger,
+.intervention-remove.intervention-remove,
+.image-editor-tool.is-danger {
+  border: 1px solid #ac2822;
+  background: #c62839;
+  color: #ffffff;
+}
+.button.button-danger:hover:not(:disabled),
+.intervention-remove.intervention-remove:hover:not(:disabled),
+.image-editor-tool.is-danger:hover:not(:disabled) { background: #a51f2f; }
+.image-picker-remove.image-picker-remove,
+.composer-photo-remove.composer-photo-remove {
+  border: 2px solid #ffffff;
+  background: #c62839;
+  color: #ffffff;
+}
+.image-picker-remove.image-picker-remove:hover,
+.composer-photo-remove.composer-photo-remove:hover { background: #a51f2f; }
