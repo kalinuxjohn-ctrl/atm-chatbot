@@ -967,7 +967,7 @@
 
 /* Cartes : feuille blanche en relief, bien détachée du plateau et des voisines. */
 .administration-section :is(.review-card, .record-card, .action-catalog-item, .device-model-item, .record-form) {
-  --card-accent: rgb(196 140 60 / 70%);
+  --card-accent: #3f7fd6;
   position: relative;
   border: 1px solid var(--raised-border);
   border-left: 5px solid var(--card-accent);
@@ -1263,8 +1263,9 @@
 }
 :root[data-theme="ardoise"] .administration-section-header { border-bottom-color: #e3e8ef; }
 :root[data-theme="ardoise"] .administration-section :is(.review-card, .record-card, .action-catalog-item, .device-model-item, .record-form) {
-  --card-accent: #d4dbe5;
+  --card-accent: #3f7fd6;
   border-color: #e3e8ef;
+  border-left-color: var(--card-accent);
   box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 14px rgb(15 23 42 / 5%);
 }
 :root[data-theme="ardoise"] .review-card:has(.status-pill-pending) { --card-accent: #e0a23b; }
