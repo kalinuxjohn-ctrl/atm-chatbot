@@ -3083,12 +3083,6 @@ html.is-embedded-page body { padding: 0 !important; }
   border-color: rgb(240 242 245 / 30%);
 }
 
-/* Œil du mot de passe : petit bouton, pas une simple icône. */
-.password-toggle {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border-strong);
-}
-
 /* Note sous l'ATM-Chatbot : lisible aussi quand une photo est derrière. */
 .atm-chatbot-footnote.atm-chatbot-footnote {
   padding: 8px 14px;
