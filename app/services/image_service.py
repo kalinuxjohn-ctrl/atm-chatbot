@@ -812,8 +812,14 @@ def set_image_links(db: Session, image_id: int, *, caption: str | None, solution
         action_ids = list(dict.fromkeys(_resolve_action(db, key) for key in solution_keys))
         symptom_ids = list(dict.fromkeys(_resolve_symptom(db, key) for key in symptom_keys))
         image.caption = " ".join((caption or "").split())[:300] or None
-        db.query(ActionImage).filter_by(image_id=image_id).delete(synchronize_session=False)
-        db.query(SymptomImage).filter_by(image_id=image_id).delete(synchronize_session=False)
+        # Seuls les liens retirés sont supprimés : ceux qui restent gardent leur
+        # place dans l'ordre d'affichage (display_order) du diagnostic.
+        db.query(ActionImage).filter(
+            ActionImage.image_id == image_id, ActionImage.action_id.notin_(action_ids),
+        ).delete(synchronize_session=False)
+        db.query(SymptomImage).filter(
+            SymptomImage.image_id == image_id, SymptomImage.symptom_id.notin_(symptom_ids),
+        ).delete(synchronize_session=False)
         db.flush()
         for action_id in action_ids:
             _add_links(db, ActionImage, "action_id", action_id, [image_id])
