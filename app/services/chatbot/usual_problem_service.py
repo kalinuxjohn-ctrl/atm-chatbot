@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.chatbot.errors import ReferenceNotFoundError
 from app.core.chatbot.tracing import trace
-from app.models.chatbot.usual_problem import UsualProblem
+from app.models.chatbot.usual_problem import UsualProblem, UsualProblemAdminChoice
 from app.schemas.chatbot.usual_problem_schema import UsualProblemAdminIn
 
 
@@ -51,6 +51,7 @@ def create_usual_problem(db: Session, payload: UsualProblemAdminIn) -> UsualProb
 
 def update_usual_problem(db: Session, usual_problem_id: int, payload: UsualProblemAdminIn) -> UsualProblem:
     usual_problem = get_usual_problem(db, usual_problem_id)
+    _keep_admin_choice(db, usual_problem)
     _apply(db, usual_problem, payload)
     db.commit()
     db.refresh(usual_problem)
@@ -59,9 +60,18 @@ def update_usual_problem(db: Session, usual_problem_id: int, payload: UsualProbl
 
 
 def delete_usual_problem(db: Session, usual_problem_id: int) -> None:
-    db.delete(get_usual_problem(db, usual_problem_id))
+    usual_problem = get_usual_problem(db, usual_problem_id)
+    _keep_admin_choice(db, usual_problem)
+    db.delete(usual_problem)
     db.commit()
     trace("ADMIN", "Panne fréquente supprimée", usual_problem_id=usual_problem_id)
+
+
+def _keep_admin_choice(db: Session, usual_problem: UsualProblem) -> None:
+    """Problème fourni par un JSON : les chargeurs du démarrage ne reviendront pas sur ce choix (migration 0035)."""
+    source_key = getattr(usual_problem, "source_key", None)
+    if source_key and db.get(UsualProblemAdminChoice, source_key) is None:
+        db.add(UsualProblemAdminChoice(source_key=source_key))
 
 
 def _apply(db: Session, usual_problem: UsualProblem, payload: UsualProblemAdminIn) -> None:

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.chatbot.config import settings
 from app.core.chatbot.database import SessionLocal
-from app.models.chatbot.usual_problem import UsualProblem
+from app.models.chatbot.usual_problem import UsualProblem, UsualProblemAdminChoice
 from app.schemas.chatbot.usual_problem_schema import OfficialProblemDocument
 
 
@@ -37,7 +37,10 @@ def load_official_problems(db: Session, folder: Path) -> int:
     if db.get_bind().dialect.name == "postgresql":
         db.execute(text("LOCK TABLE panne_frequente IN SHARE ROW EXCLUSIVE MODE"))
     documents = read_documents(folder)
+    admin_choices = {row.source_key for row in db.query(UsualProblemAdminChoice).all()}
     for document in documents:
+        if document.source_key in admin_choices:
+            continue  # modifié ou supprimé par un administrateur : son choix reste (migration 0035)
         row = db.query(UsualProblem).filter(UsualProblem.source_key == document.source_key).first()
         if row is None:
             row = UsualProblem(source_key=document.source_key)

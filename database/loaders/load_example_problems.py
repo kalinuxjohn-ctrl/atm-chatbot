@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.chatbot.config import settings
 from app.core.chatbot.database import SessionLocal
-from app.models.chatbot.usual_problem import UsualProblem
+from app.models.chatbot.usual_problem import UsualProblem, UsualProblemAdminChoice
 from app.schemas.chatbot.example_problem_schema import ExampleProblemDocument
 
 
@@ -39,6 +39,7 @@ def load_example_problems(db: Session, folder: Path) -> int:
         db.execute(text("LOCK TABLE panne_frequente IN SHARE ROW EXCLUSIVE MODE"))
     documents = read_documents(folder)
     document_keys = {document.source_key for document in documents}
+    admin_choices = {row.source_key for row in db.query(UsualProblemAdminChoice).all()}
     stale_rows = db.query(UsualProblem).filter(
         UsualProblem.source_key.like(f"{SOURCE_PREFIX}%"),
         ~UsualProblem.source_key.in_(document_keys),
@@ -46,8 +47,11 @@ def load_example_problems(db: Session, folder: Path) -> int:
         UsualProblem.source_key.like(f"{SOURCE_PREFIX}%")
     ).all()
     for row in stale_rows:
-        db.delete(row)
+        if row.source_key not in admin_choices:
+            db.delete(row)
     for document in documents:
+        if document.source_key in admin_choices:
+            continue  # modifié ou supprimé par un administrateur : son choix reste (migration 0035)
         row = db.query(UsualProblem).filter(UsualProblem.source_key == document.source_key).first()
         if row is None:
             row = UsualProblem(source_key=document.source_key)
