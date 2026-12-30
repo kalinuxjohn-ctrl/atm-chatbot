@@ -172,6 +172,9 @@
   font-size: 1.05rem;
 }
 
+/* Dernier passage inconnu : le nom reste centré, sans ligne vide dessous. */
+.thread-presence:empty { display: none; }
+
 .thread-back-button {
   display: none;
 }

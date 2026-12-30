@@ -1466,11 +1466,6 @@ kbd {
   border-color: var(--chip-border);
 }
 
-.error-code-menu:hover:not(:disabled) {
-  border-color: var(--amber-border);
-  background-color: var(--amber-fill);
-}
-
 /* Micro et Chat vocal : boutons ronds discrets. */
 .mic-button,
 .atm-chatbot-page .mic-button,
