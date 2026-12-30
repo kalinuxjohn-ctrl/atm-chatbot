@@ -13,6 +13,7 @@
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { confirmDeletion } from "/shared/js/confirmationDialog.js";
+import { createZoomButton } from "/shared/js/imageLightbox.js";
 import { openImageEditor } from "./adminImageEditor.js";
 import { forgetKnownCaptions } from "./adminImagePicker.js";
 import { imageApi } from "./atmChatbotAdminApi.js";
@@ -121,16 +122,11 @@ export function connectDiagnosticImagesSection(section) {
   function createImageCard(image, { title, previewUrl = null, isNew = false } = {}) {
     const card = createElementWithText("article", "card diagnostic-image-card");
     if (isNew) card.classList.add("is-new");
-    const preview = createElementWithText("a", "diagnostic-image-preview");
-    preview.href = imageApi.fileUrl(image.image_id);
-    preview.target = "_blank";
-    preview.rel = "noopener";
-    preview.title = "Ouvrir en grand";
     const picture = document.createElement("img");
     picture.src = previewUrl ?? imageApi.fileUrl(image.image_id);
     picture.alt = image.caption || title;
     picture.loading = "lazy";
-    preview.append(picture);
+    const preview = createZoomButton("diagnostic-image-preview", picture);
 
     const body = createElementWithText("div", "diagnostic-image-body");
     const heading = createElementWithText("h3", "", title);

@@ -12,6 +12,7 @@ import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { openCamera, usesTouchCamera } from "/shared/js/cameraCapture.js";
+import { createZoomButton } from "/shared/js/imageLightbox.js";
 import { openImageEditor } from "./adminImageEditor.js";
 import { imageApi } from "./atmChatbotAdminApi.js";
 
@@ -74,7 +75,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   input.type = "file";
   input.accept = "image/*";
   input.multiple = true;
-  addButton.append(input, createIcon("image"), createElementWithText("span", "", label));
+  addButton.append(input, createIcon("imagePlus"), createElementWithText("span", "", label));
   // Filmer sur place : appareil photo du téléphone, ou caméra de l'ordinateur dans une fenêtre.
   const shootButton = createElementWithText("label", "button button-add admin-image-picker-add");
   const shootInput = document.createElement("input");
@@ -86,7 +87,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   actions.append(addButton, shootButton);
   root.append(list, actions, message);
 
-  /** @type {Array<{imageId: number|null, element: HTMLElement, link: HTMLAnchorElement, caption: object}>} */
+  /** @type {Array<{imageId: number|null, element: HTMLElement, picture: HTMLImageElement, caption: object}>} */
   let items = [];
   let pendingUploads = 0;
 
@@ -107,19 +108,15 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
     picture.src = source;
     picture.alt = "";
     picture.loading = "lazy";
-    const link = document.createElement("a");
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.title = "Ouvrir en grand";
-    link.append(picture);
-    if (imageId !== null) link.href = imageApi.fileUrl(imageId);
+    const zoomButton = createZoomButton("", picture, () => items.map((candidate) => (
+      { src: candidate.picture.src, caption: candidate.caption.input.value.trim() })));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "admin-image-picker-remove";
     remove.setAttribute("aria-label", "Retirer cette photo");
     remove.append(createIcon("close"));
-    thumbnail.append(link, remove);
-    const item = { imageId, element, link, caption: null };
+    thumbnail.append(zoomButton, remove);
+    const item = { imageId, element, picture, caption: null };
     item.caption = createCaptionInput(item, showMessage);
     element.append(thumbnail, item.caption.input);
     remove.addEventListener("click", async () => {
@@ -175,7 +172,6 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
         const uploaded = await imageApi.upload(edited.dataBase64, item.caption.input.value.trim() || null);
         item.imageId = uploaded.image_id;
         item.caption.setSaved(uploaded.caption ?? "");
-        item.link.href = imageApi.fileUrl(uploaded.image_id);
         item.element.classList.remove("is-uploading");
         // Texte tapé pendant l'envoi : enregistré maintenant que l'image existe.
         item.caption.input.dispatchEvent(new Event("change"));
@@ -217,18 +213,13 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
 export function createImageStrip(imageIds) {
   const strip = createElementWithText("div", "admin-image-strip");
   for (const imageId of imageIds ?? []) {
-    const link = document.createElement("a");
-    link.href = imageApi.fileUrl(imageId);
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.title = "Ouvrir en grand";
     const picture = document.createElement("img");
     picture.src = imageApi.fileUrl(imageId);
     picture.alt = `Photo n° ${imageId}`;
     picture.loading = "lazy";
-    picture.addEventListener("error", () => link.remove(), { once: true });
-    link.append(picture);
-    strip.append(link);
+    const zoomButton = createZoomButton("", picture, () => [...strip.querySelectorAll("img")].map(({ src, alt }) => ({ src, caption: alt })));
+    picture.addEventListener("error", () => zoomButton.remove(), { once: true });
+    strip.append(zoomButton);
   }
   return strip;
 }

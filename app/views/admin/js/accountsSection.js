@@ -179,7 +179,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     // Désactiver coupe l'accès (rouge) ; réactiver le rend (vert).
     const activationButton = createElementWithText("button", `button button-small ${account.isActive ? "button-danger" : "button-add"}`);
     activationButton.type = "button";
-    activationButton.append(createIcon(account.isActive ? "close" : "check"), createElementWithText("span", "", account.isActive ? "Désactiver" : "Réactiver"));
+    activationButton.append(createIcon(account.isActive ? "rejected" : "approved"), createElementWithText("span", "", account.isActive ? "Désactiver" : "Réactiver"));
     activationButton.addEventListener("click", () =>
       runThenReload(
         () => requestJson(`/api/auth/accounts/${account.technicianId}/active`, { method: "PUT", body: { isActive: !account.isActive } }),
