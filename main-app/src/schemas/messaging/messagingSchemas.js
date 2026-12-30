@@ -20,7 +20,7 @@ const FORBIDDEN_INVISIBLE_CHARACTERS = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F
 function messageTextSchema({ allowEmpty }) {
   return z
     .string({ error: "texte attendu" })
-    .transform((text) => text.replace(/\r\n?/g, "\n"))
+    .transform((text) => text.replace(/\r\n?/g, "\n").replaceAll("\t", " "))
     .refine((text) => !FORBIDDEN_INVISIBLE_CHARACTERS.test(text), "caractères de contrôle interdits")
     .refine((text) => [...text].length <= MAXIMUM_MESSAGE_LENGTH, `${MAXIMUM_MESSAGE_LENGTH} caractères maximum`)
     .refine((text) => allowEmpty || text.trim().length > 0, "message vide");

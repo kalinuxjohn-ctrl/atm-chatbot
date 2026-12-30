@@ -72,6 +72,17 @@ let lastLoadedConversations = [];
 let pollingErrorIsShown = false;
 const acknowledgedMessages = new Map();
 let readReceiptPending = false;
+/** conversationId -> texte écrit mais pas envoyé : chaque collègue garde son brouillon. */
+const draftsByConversationId = new Map();
+/** Le fil suit le dernier message tant que l'utilisateur n'a pas remonté lui-même. */
+let followsLastMessage = true;
+let lastScrollTop = 0;
+
+function scrollToLastMessage() {
+  followsLastMessage = true;
+  messageList.scrollTop = messageList.scrollHeight;
+  lastScrollTop = messageList.scrollTop;
+}
 
 function showThreadError(message) {
   threadError.textContent = message;
@@ -180,12 +191,14 @@ contactSearchForm.addEventListener("submit", (submitEvent) => {
 
 async function searchContacts() {
   const searchText = contactSearchForm.elements.search.value.trim();
+  const isStale = () => contactSearchForm.elements.search.value.trim() !== searchText;
   if (!searchText) {
     contactResults.hidden = true;
     return;
   }
   try {
     const { contacts } = await requestJson(`/api/messaging/contacts?${new URLSearchParams({ search: searchText })}`);
+    if (isStale()) return; // une frappe plus récente a sa propre réponse
     contactResults.replaceChildren(
       ...contacts.map((contact) => {
         const listItem = document.createElement("li");
@@ -229,6 +242,9 @@ async function openConversationThread(conversationId, otherUsername) {
     // Photos et vocal préparés pour l'ancienne conversation : abandonnés, jamais envoyés à la mauvaise personne.
     clearPendingImages();
     discardVoice();
+    const textArea = messageComposer.elements.text;
+    if (openConversation.conversationId) draftsByConversationId.set(openConversation.conversationId, textArea.value);
+    textArea.value = draftsByConversationId.get(conversationId) ?? "";
   }
   openConversation.conversationId = conversationId;
   openConversation.lastDisplayedMessageId = 0;
@@ -237,9 +253,13 @@ async function openConversationThread(conversationId, otherUsername) {
   threadAvatar.replaceChildren(createAvatar(otherUsername));
   threadHeader.hidden = false;
   threadEmptyState.hidden = true;
-  messageList.replaceChildren();
+  // Messages pas encore partis (ou en échec) : toujours là quand on revient dans la conversation.
+  messageList.replaceChildren(...undeliveredJobs.filter((job) => job.conversationId === conversationId).map((job) => job.bubble));
+  followsLastMessage = true;
   showThreadError("");
   messageComposer.hidden = false;
+  fitComposerToText();
+  updateComposerMode();
   messagingLayout.dataset.view = "thread";
   const pageUrl = new URL(window.location.href);
   pageUrl.searchParams.set("conversationId", String(conversationId));
@@ -285,7 +305,11 @@ function appendMessages(messages) {
   if (newMessages.length === 0) {
     return;
   }
-  const wasScrolledToBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 60;
+  // Bulles « Envoi… » dont le message confirmé arrive ici : remplacées par lui.
+  for (const job of undeliveredJobs.filter((job) => job.confirmedMessageId && job.confirmedMessageId <= newMessages.at(-1).id
+    && job.conversationId === openConversation.conversationId)) {
+    forgetJob(job);
+  }
   // Les messages confirmés passent AVANT ceux qui sont encore en cours d'envoi (toujours en bas).
   const firstOutgoingBubble = messageList.querySelector(".is-pending, .is-failed");
   for (const message of newMessages) {
@@ -297,8 +321,8 @@ function appendMessages(messages) {
     messageList.insertBefore(createMessageBubble(message), firstOutgoingBubble);
   }
   openConversation.lastDisplayedMessageId = newMessages.at(-1).id;
-  if (wasScrolledToBottom || newMessages.some((message) => message.isOwnMessage)) {
-    messageList.scrollTop = messageList.scrollHeight;
+  if (followsLastMessage || newMessages.some((message) => message.isOwnMessage)) {
+    scrollToLastMessage();
   }
   showThreadError("");
   acknowledgeVisibleMessages();
@@ -314,12 +338,14 @@ async function acknowledgeVisibleMessages() {
   if (!reading || !lastDisplayedMessageId || readReceiptPending
     || lastDisplayedMessageId <= (acknowledgedMessages.get(conversationId) ?? 0)) return;
   readReceiptPending = true;
+  let isAcknowledged = false;
   try {
     await requestJson(`/api/messaging/conversations/${conversationId}/read`, {
       method: "POST",
       body: { lastReadMessageId: lastDisplayedMessageId },
     });
     acknowledgedMessages.set(conversationId, lastDisplayedMessageId);
+    isAcknowledged = true;
     window.dispatchEvent(new Event("main-app:messages-read"));
     reloadConversationList();
   } catch {
@@ -327,9 +353,21 @@ async function acknowledgeVisibleMessages() {
   } finally {
     readReceiptPending = false;
   }
+  // Un message arrivé pendant cet accusé est lu lui aussi.
+  if (isAcknowledged) acknowledgeVisibleMessages();
 }
 
-messageList.addEventListener("scroll", acknowledgeVisibleMessages);
+messageList.addEventListener("scroll", () => {
+  const distanceToBottom = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight;
+  if (distanceToBottom < 60) followsLastMessage = true;
+  else if (messageList.scrollTop < lastScrollTop - 1) followsLastMessage = false; // remontée volontaire
+  lastScrollTop = messageList.scrollTop;
+  acknowledgeVisibleMessages();
+});
+// Une photo ne prend sa hauteur qu'une fois chargée : le fil reste en bas s'il y était.
+messageList.addEventListener("load", () => {
+  if (followsLastMessage) scrollToLastMessage();
+}, true);
 document.addEventListener("visibilitychange", acknowledgeVisibleMessages);
 document.addEventListener("focusin", acknowledgeVisibleMessages);
 window.addEventListener("focus", acknowledgeVisibleMessages);
@@ -386,6 +424,20 @@ function createMessageBubble(message) {
 
 /** Envois pas encore confirmés : { conversationId, kind: "text"|"image"|"audio", text, file, previewUrl, bubble, status }. */
 const outbox = [];
+/** Tous les messages pas encore affichés par le serveur : en attente, en cours ou en échec. */
+const undeliveredJobs = [];
+
+function forgetJob(job) {
+  const index = undeliveredJobs.indexOf(job);
+  if (index >= 0) undeliveredJobs.splice(index, 1);
+  job.bubble.remove();
+  if (job.previewUrl) URL.revokeObjectURL(job.previewUrl);
+}
+
+// Quitter la page perdrait ces messages : le navigateur demande confirmation.
+window.addEventListener("beforeunload", (event) => {
+  if (undeliveredJobs.some((job) => !job.confirmedMessageId)) event.preventDefault();
+});
 let outboxIsRunning = false;
 
 function createOutgoingBubble(job) {
@@ -416,7 +468,8 @@ function createOutgoingBubble(job) {
 function queueOutgoingMessage(job) {
   job.bubble = createOutgoingBubble(job);
   messageList.append(job.bubble);
-  messageList.scrollTop = messageList.scrollHeight;
+  scrollToLastMessage();
+  undeliveredJobs.push(job);
   outbox.push(job);
   runOutbox();
 }
@@ -440,12 +493,13 @@ async function deliverOutgoingMessage(job) {
       body: formData,
     }));
   }
-  job.bubble.remove();
-  if (job.previewUrl) {
-    URL.revokeObjectURL(job.previewUrl);
-  }
+  job.confirmedMessageId = message.id;
   if (job.conversationId === openConversation.conversationId) {
-    appendMessages([message]);
+    // Relu depuis le serveur plutôt qu'affiché directement : un message du
+    // collègue enregistré juste avant celui-ci serait sinon sauté.
+    fetchNewMessages();
+  } else {
+    forgetJob(job);
   }
   scheduleConversationListReload(); // aperçu du dernier message à jour
 }
@@ -467,7 +521,7 @@ async function runOutbox() {
 }
 
 function markOutgoingMessageFailed(job, error) {
-  showThreadError(error.message);
+  if (job.conversationId === openConversation.conversationId) showThreadError(error.message);
   job.bubble.classList.replace("is-pending", "is-failed");
   const retryButton = createElementWithText("button", "message-retry-button");
   retryButton.type = "button";
@@ -648,8 +702,10 @@ function formatDuration(milliseconds) {
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 }
 
+let microphoneIsOpening = false; // second clic pendant l'autorisation du micro
+
 async function startVoiceRecording() {
-  if (voiceRecording || recordedVoice) {
+  if (voiceRecording || recordedVoice || microphoneIsOpening) {
     return;
   }
   if (!window.isSecureContext) {
@@ -661,11 +717,14 @@ async function startVoiceRecording() {
     return;
   }
   let microphoneStream;
+  microphoneIsOpening = true;
   try {
     microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
     showThreadError("Micro inaccessible : autorisez le micro pour ce site.");
     return;
+  } finally {
+    microphoneIsOpening = false;
   }
   showThreadError("");
   const mimeType = VOICE_RECORDING_MEDIA_TYPES.find((candidate) => MediaRecorder.isTypeSupported(candidate));
