@@ -49,8 +49,6 @@ class ErrorCodeReplyOut(ErrorCodeSuggestionOut):
 
 class ErrorCodeDocumentation(BaseModel):
     module: str | None = Field(default=None, max_length=100)
-    source: str | None = Field(default=None, max_length=200)
-    source_page: int | None = Field(default=None, ge=1)
     component: str | None = Field(default=None, max_length=300)
     family: str | None = Field(default=None, pattern=r"^[3-8]x$")
     cassette: int | None = Field(default=None, ge=1, le=6)

@@ -6,8 +6,6 @@
   "reply": "CMD-V4 — code 82, cassette 2 : avertisseur de cassette vide PSE2 (détecteur de vide) encrassé.\nAppeler le SAV.",
   "documentation": {
     "module": "CMD-V4 (142, 153)",
-    "source": "CMD V4_ET_MAJ.pdf",
-    "source_page": 11,
     "family": "8x",
     "cassette": 2,
     "component": "PSE2",

@@ -6,8 +6,6 @@
   "reply": "CMD-V4 — code 84, cassette 4 : avertisseur de cassette vide PSE4 (détecteur de vide) encrassé.\nAppeler le SAV.",
   "documentation": {
     "module": "CMD-V4 (142, 153)",
-    "source": "CMD V4_ET_MAJ.pdf",
-    "source_page": 11,
     "family": "8x",
     "cassette": 4,
     "component": "PSE4",
