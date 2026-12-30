@@ -1016,11 +1016,6 @@ html[data-embedded] .technician-card {
   border-color: #f0d7a8;
 }
 
-.error-code-menu:hover:not(:disabled) {
-  border-color: #d99a2b;
-  background-color: #fff8ea;
-}
-
 /* ---------- 8. Panneau de contexte ---------- */
 .context-panel {
   display: flex;
