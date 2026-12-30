@@ -188,14 +188,19 @@ const STREAM_REOPEN_DELAY = 5_000;
 function openMessagingStream() {
   if (typeof EventSource === "undefined") return;
   eventStream = new EventSource("/api/messaging/events");
-  const forward = (eventName) => (event) => {
+  const forward = (eventName, { changesCounters = true } = {}) => (event) => {
     let detail = {};
     try { detail = JSON.parse(event.data); } catch { /* Événement illisible : simple rafraîchissement. */ }
-    refreshMessageNotifications();
+    if (changesCounters) refreshMessageNotifications();
     window.dispatchEvent(new CustomEvent("main-app:messaging-event", { detail: { type: eventName, ...detail } }));
   };
   eventStream.addEventListener("message", forward("message"));
   eventStream.addEventListener("read", forward("read"));
+  // Message supprimé ou réaction ; puis ce qui ne concerne que la page Messagerie.
+  eventStream.addEventListener("updated", forward("updated"));
+  for (const eventName of ["delivered", "typing", "presence"]) {
+    eventStream.addEventListener(eventName, forward(eventName, { changesCounters: false }));
+  }
   // Connexion (re)établie : rattrapage de ce qui a pu arriver pendant la coupure.
   eventStream.addEventListener("ready", forward("ready"));
   // Service redémarré (réponse 503) : le navigateur abandonne pour de bon, à nous de rouvrir.

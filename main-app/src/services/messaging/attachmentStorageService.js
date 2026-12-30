@@ -29,6 +29,17 @@ export async function writeAttachmentFile(uploadsDirectory, fileBytes) {
   return storageFileName;
 }
 
+/** Copie d'un fichier (message transféré) : chaque message garde son propre fichier. */
+export async function copyAttachmentFile(uploadsDirectory, storageFileName) {
+  const copyFileName = randomUUID();
+  await fs.copyFile(
+    resolveStoredFilePath(uploadsDirectory, storageFileName),
+    resolveStoredFilePath(uploadsDirectory, copyFileName),
+    fs.constants.COPYFILE_EXCL,
+  );
+  return copyFileName;
+}
+
 export async function deleteAttachmentFile(uploadsDirectory, storageFileName) {
   await fs.rm(resolveStoredFilePath(uploadsDirectory, storageFileName), { force: true });
 }

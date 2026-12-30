@@ -48,6 +48,9 @@ let signalingSocket = null;
 let reconnectDelayMilliseconds = 2_000;
 /** Appel en cours : { callId, role: "caller"|"callee", otherUsername, peerConnection, microphoneStream, pendingIceCandidates } */
 let currentCall = null;
+/** ?callTechnicianId=12 : bouton « Appeler » de la messagerie, appel lancé dès que la liaison est prête. */
+let requestedCalleeId = Number(new URLSearchParams(window.location.search).get("callTechnicianId")) || null;
+const REQUESTED_CALL_TIMEOUT_MILLISECONDS = 8_000;
 let microphoneIsOpening = false; // autorisation du micro en cours : un second clic ne lance rien
 
 function showError(message) {
@@ -229,7 +232,7 @@ muteButton.addEventListener("click", toggleMicrophoneMute);
 const signalingMessageHandlers = {
   "connection.ready": () => {
     signalingStatus.hidden = true;
-    reloadContacts();
+    reloadContacts().then(startRequestedCall);
   },
 
   "call.ringing": ({ callId, callee }) => {
@@ -341,9 +344,26 @@ function connectToSignalingServer() {
 
 // --- Collègues et historique --------------------------------------------------
 
+let lastLoadedContacts = [];
+
+async function startRequestedCall() {
+  const contact = lastLoadedContacts.find(({ technicianId }) => technicianId === requestedCalleeId);
+  if (!requestedCalleeId || lastLoadedContacts.length === 0) return;
+  forgetRequestedCall();
+  if (contact?.isOnline) await callColleague(contact);
+  else showError(contact ? `${contact.username} n'est pas en ligne : appel impossible pour le moment.` : "Ce collègue ne peut pas être appelé.");
+}
+
+/** Recharger la page ne doit pas rappeler. */
+function forgetRequestedCall() {
+  requestedCalleeId = null;
+  window.history.replaceState(null, "", window.location.pathname);
+}
+
 async function reloadContacts() {
   try {
     const { contacts } = await requestJson("/api/calls/contacts");
+    lastLoadedContacts = contacts;
     // Collègues connectés en premier : ce sont les seuls qu'on peut appeler.
     const sortedContacts = [...contacts].sort((first, second) => Number(second.isOnline) - Number(first.isOnline));
     contactList.replaceChildren(
@@ -427,6 +447,13 @@ try {
 }
 connectToSignalingServer();
 reloadHistory();
+if (requestedCalleeId) {
+  setTimeout(() => {
+    if (!requestedCalleeId) return;
+    forgetRequestedCall();
+    showError("Le service d'appel ne répond pas : l'appel n'a pas pu être lancé.");
+  }, REQUESTED_CALL_TIMEOUT_MILLISECONDS);
+}
 // Présence des collègues rafraîchie régulièrement (qui vient de se connecter).
 setInterval(() => {
   if (!document.hidden) {
