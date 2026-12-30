@@ -550,6 +550,7 @@ export function createChatView({
       return appendAfterLanding(message);
     },
 
+    /** onRetry renvoie false si rien n'a pu partir : la carte et son bouton restent alors en place. */
     showError(errorMessage, onRetry) {
       const { message, body } = createAssistantShell(formatTime());
       message.classList.add("error-message");
@@ -560,16 +561,16 @@ export function createChatView({
       const retryButton = createElement("button", "retry-button");
       retryButton.type = "button";
       retryButton.append(createIcon("refresh"), createElement("span", "", "Réessayer"));
-      retryButton.addEventListener(
-        "click",
-        () => {
-          message.remove();
-          onRetry();
-        },
-        { once: true },
-      );
+      retryButton.addEventListener("click", () => {
+        if (onRetry() !== false) message.remove();
+      });
       body.append(card, retryButton);
       appendAfterLanding(message);
+    },
+
+    /** Retire les boutons « Réessayer » des anciens messages ; l'explication reste affichée. */
+    dismissRetries() {
+      conversationElement.querySelectorAll(".retry-button").forEach((button) => button.remove());
     },
 
     /** Retire l'offre « Proposer une solution » (ex. après l'envoi d'une proposition). */

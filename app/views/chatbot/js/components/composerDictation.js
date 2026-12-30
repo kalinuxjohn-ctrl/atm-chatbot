@@ -70,30 +70,49 @@ export function createComposerDictation({ button, statusElement, input, onTextCh
       return;
     }
     beforeStart();
-    const baseText = input.value.trim();
-    const withBase = (text) => [baseText, text].filter(Boolean).join(" ");
+    let baseText = input.value.trim();
+    let writtenText = input.value; // dernier contenu posé par la dictée
+    let consumedWords = 0; // mots déjà dictés, intégrés à baseText après une frappe au clavier
+    let heardWords = 0;
+    // Le technicien écrit pendant la dictée : son texte est gardé, seule la suite dictée s'y ajoute.
+    const keepTypedText = () => {
+      if (input.value === writtenText) return;
+      baseText = input.value.trim();
+      consumedWords = heardWords;
+    };
+    const write = (text) => {
+      keepTypedText();
+      const words = text.split(/\s+/).filter(Boolean);
+      heardWords = words.length;
+      input.value = [baseText, ...words.slice(consumedWords)].filter(Boolean).join(" ");
+      writtenText = input.value;
+      onTextChange();
+    };
+    const dropPartialText = () => {
+      if (input.value !== writtenText) return;
+      input.value = baseText;
+      onTextChange();
+    };
 
     setButtonListening(true);
-    session = listen({
+    const ownSession = listen({
       // Une courte pause ne coupe plus la dictée : elle se termine après 2 s de silence.
       silenceMs: 2000,
       onStateChange: (state) => showStatus(state, STATUS[state]),
       onInterim: (text) => {
-        input.value = withBase(text);
-        onTextChange();
+        if (!ownSession.cancelled) write(text);
       },
     });
+    session = ownSession;
+    ownSession.dropPartialText = dropPartialText;
 
     try {
-      const transcript = await session.promise;
-      if (session.cancelled) {
-        input.value = baseText;
-        onTextChange();
+      const transcript = await ownSession.promise;
+      if (ownSession.cancelled) {
         showStatus("idle", "");
-        return;
+        return; // cancel() a déjà remis le champ en ordre : un message a pu partir depuis
       }
-      input.value = withBase(transcript);
-      onTextChange();
+      write(transcript);
       if (transcript) {
         showStatus("idle", "");
         input.focus();
@@ -102,14 +121,19 @@ export function createComposerDictation({ button, statusElement, input, onTextCh
         showStatus("info", "Je n’ai rien entendu. Appuyez sur le micro et parlez près de celui-ci.");
       }
     } catch (error) {
-      input.value = baseText;
-      onTextChange();
+      if (ownSession.cancelled) {
+        showStatus("idle", "");
+        return;
+      }
+      dropPartialText();
       showStatus("error", `Erreur microphone : ${error.message}`, {
         action: error.canInstallOffline ? createOfflineAction() : null,
       });
     } finally {
-      session = null;
-      setButtonListening(false);
+      if (session === ownSession) {
+        session = null;
+        setButtonListening(false);
+      }
     }
   }
 
@@ -123,6 +147,7 @@ export function createComposerDictation({ button, statusElement, input, onTextCh
     cancel() {
       if (!session) return;
       session.cancelled = true;
+      session.dropPartialText();
       session.cancel();
     },
     get isActive() {

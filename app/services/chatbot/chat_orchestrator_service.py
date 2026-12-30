@@ -84,9 +84,10 @@ def handle_chat_message(
     device_type: str | None = None,
     photo: PhotoAttachment | None = None,
     on_reply_delta: Callable[[str], None] | None = None,
+    reply_token: object | None = None,
 ) -> dict:
     # Un seul message à la fois par technicien, même envoyé directement à l'API.
-    with reply_lock_service.one_reply_at_a_time(db, technician_id):
+    with reply_lock_service.one_reply_at_a_time(db, technician_id, reply_token):
         return _handle_chat_message(
             db, conversation_id, technician_id, message, device_type, photo, on_reply_delta,
         )

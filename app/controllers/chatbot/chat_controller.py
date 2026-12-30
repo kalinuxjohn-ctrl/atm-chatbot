@@ -29,9 +29,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.core.chatbot.tracing import trace
 from app.schemas.chatbot.conversation_schema import (
-    ChatRequest, ChatResponse, ConversationHistory, ConversationList, ReportDraftOut, SavedErrorCodeRequest,
+    CancelReplyRequest, ChatRequest, ChatResponse, ConversationHistory, ConversationList, ReportDraftOut, SavedErrorCodeRequest,
 )
-from app.services.chatbot import chat_orchestrator_service, photo_ocr_service
+from app.services.chatbot import chat_orchestrator_service, photo_ocr_service, reply_lock_service
 
 from app.core.chatbot.database import SessionLocal, get_db
 from app.core.chatbot.errors import (
@@ -193,6 +193,27 @@ class _StreamDisconnected(Exception):
     pass
 
 
+# Réponses en cours, par identifiant choisi par la page : « Arrêter » retrouve la sienne.
+_running_replies: dict[tuple[int, str], Event] = {}
+
+
+@router.post("/stream/cancel")
+def cancel_stream(payload: CancelReplyRequest, request: Request) -> dict:
+    """
+    Arrête une réponse tout de suite : rien n'est enregistré et le technicien
+    peut renvoyer aussitôt. La fermeture du flux seule ne suffit pas, les
+    relais ne la voient qu'au morceau de texte suivant.
+    """
+    technician_id = effective_technician_id(request, payload.technician_id)
+    stopped = _running_replies.get((technician_id, payload.request_id))
+    if stopped is None:
+        return {"cancelled": False}
+    stopped.set()
+    reply_lock_service.release(technician_id, stopped)
+    trace("REQUEST", "Réponse arrêtée par le technicien")
+    return {"cancelled": True}
+
+
 @router.post("/stream")
 def stream_chat(payload: ChatRequest, request: Request) -> StreamingResponse:
     payload.technician_id = effective_technician_id(request, payload.technician_id)
@@ -201,6 +222,9 @@ def stream_chat(payload: ChatRequest, request: Request) -> StreamingResponse:
         pending = asyncio.Queue()
         loop = asyncio.get_running_loop()
         disconnected = Event()
+        reply_key = (payload.technician_id, payload.request_id) if payload.request_id else None
+        if reply_key is not None:
+            _running_replies[reply_key] = disconnected
 
         def send(event):
             if not disconnected.is_set():
@@ -220,6 +244,7 @@ def stream_chat(payload: ChatRequest, request: Request) -> StreamingResponse:
                         db=db, conversation_id=payload.conversation_id,
                         technician_id=payload.technician_id, message=payload.message,
                         device_type=payload.device_type, photo=payload.photo, on_reply_delta=emit,
+                        reply_token=disconnected,
                     )
                     send({"type": "done", "response": ChatResponse(**result).model_dump()})
             except _StreamDisconnected:
@@ -257,6 +282,8 @@ def stream_chat(payload: ChatRequest, request: Request) -> StreamingResponse:
                     break
         finally:
             disconnected.set()
+            if reply_key is not None:
+                _running_replies.pop(reply_key, None)
 
     return StreamingResponse(
         events(), media_type="application/x-ndjson",

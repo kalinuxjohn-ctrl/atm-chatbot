@@ -115,7 +115,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
   const solutionProposalDialog = createSolutionProposalDialog({
     dialog: $("#proposal-dialog"),
     onSubmitted: (reply) => {
-      chatView.dismissProposalOffer();
+      conversation.dismissContributionOffers();
       conversation.addAssistantMessage(reply);
     },
   });
@@ -265,7 +265,8 @@ async function initAtmChatbot({ technicianId, displayName }) {
     // Une photo seule suffit : son texte décrit souvent la panne mieux qu'un message.
     // Pendant une réponse, seul l'envoi est bloqué : on peut écrire, joindre une
     // photo, ouvrir les menus et changer d'appareil pour préparer le message suivant.
-    elements.sendButton.disabled = requestInProgress || (!elements.input.value.trim() && !photoAttachment.photo);
+    elements.sendButton.disabled = requestInProgress || photoAttachment.isPreparing
+      || (!elements.input.value.trim() && !photoAttachment.photo);
     elements.characterCount.textContent = `${elements.input.value.length} / ${elements.input.maxLength}`;
   }
 
@@ -296,6 +297,8 @@ async function initAtmChatbot({ technicianId, displayName }) {
   async function submitMessage(text, { channel = "text", silent = false, readReply = true, photo = null } = {}) {
     if (requestInProgress) return { error: new Error("Une réponse est déjà en cours de préparation.") };
     setBusy(true);
+    // Un nouveau message part : réessayer un ancien répondrait dans le désordre.
+    if (!silent) chatView.dismissRetries();
     let removeTyping = () => {};
     let reply = null;
     let error = null;
@@ -327,8 +330,13 @@ async function initAtmChatbot({ technicianId, displayName }) {
       interrupted?.interrupt();
       // « Réessayer » renvoie la même photo.
       chatView.showError(getFriendlyErrorMessage(caught), () => {
+        if (requestInProgress) {
+          warnReplyInProgress();
+          return false;
+        }
         interrupted?.remove();
         void submitMessage(text, { channel, silent: true, readReply, photo });
+        return true;
       });
     } finally {
       removeTyping();
@@ -405,7 +413,11 @@ async function initAtmChatbot({ technicianId, displayName }) {
     try {
       reply = await fetchReply();
     } catch (caught) {
-      chatView.showError(getFriendlyErrorMessage(caught), () => void answerWithSavedReply(userText, fetchReply, { stored }));
+      chatView.showError(getFriendlyErrorMessage(caught), () => {
+        const canStart = !requestInProgress;
+        void answerWithSavedReply(userText, fetchReply, { stored });
+        return canStart;
+      });
       return;
     } finally {
       removeTyping();
@@ -455,7 +467,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
     event.preventDefault();
     const text = elements.input.value.trim();
     const photo = photoAttachment.photo;
-    if (!text && !photo) return;
+    if (photoAttachment.isPreparing || (!text && !photo)) return;
     if (requestInProgress) {
       warnReplyInProgress();
       return;
@@ -505,6 +517,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
       dictation.cancel();
       stopReading();
       voiceMode.close();
+      solutionProposalDialog.close(); // la proposition concernait l'ancienne conversation
       elements.input.value = "";
       photoAttachment.clear();
       resizeInput();
@@ -524,6 +537,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
         chatView.appendMessage(event.message);
       }
     }
+    if (event.type === "offers-dismissed") chatView.dismissProposalOffer();
     if (event.type === "reset") {
       chatView.reset();
       elements.input.focus();

@@ -23,6 +23,7 @@ export async function sendMessage({ message, technicianId, conversationId = null
   const body = {
     technician_id: technicianId, message, conversation_id: conversationId,
     device_type: deviceType, ...(photo ? { photo } : {}),
+    ...(signal ? { request_id: createRequestId() } : {}),
   };
   if (!FORCE_MOCKS && onDelta) {
     let result = null;
@@ -44,7 +45,10 @@ export async function sendMessage({ message, technicianId, conversationId = null
       } else {
         throw new ApiRequestError("Événement de réponse invalide.", { kind: "invalid-response" });
       }
-    }, { signal });
+    }, { signal }).catch(async (error) => {
+      if (error?.kind === "aborted") await cancelReply(body);
+      throw error;
+    });
     if (!result) {
       console.error("Flux de conversation terminé sans réponse complète.");
       throw new ApiRequestError("La réponse est incomplète.", { kind: "invalid-response" });
@@ -58,6 +62,23 @@ export async function sendMessage({ message, technicianId, conversationId = null
   const result = readChatResponse(payload);
   if (onDelta) await sendInSmallChunks(result.reply, onDelta);
   return result;
+}
+
+/** Identifiant de la réponse demandée (crypto.randomUUID n'existe pas hors https). */
+function createRequestId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * « Arrêter » : fermer le flux ne suffit pas, le serveur continuerait et
+ * refuserait le message suivant. Un échec ici ne change rien pour le technicien.
+ */
+async function cancelReply({ technician_id, request_id }) {
+  try {
+    await postJson("/chat/stream/cancel", { technician_id, request_id });
+  } catch (error) {
+    console.warn("L'arrêt de la réponse n'a pas été confirmé par le serveur.", error);
+  }
 }
 
 /**
