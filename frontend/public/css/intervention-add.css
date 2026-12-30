@@ -50,7 +50,7 @@
   gap: 12px;
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgb(37 99 235 / 28%);
 }
 
 .intervention-section h3 {
@@ -189,12 +189,12 @@
 
 .intervention-add-footer {
   position: sticky;
-  bottom: -24px;
+  bottom: 0;
   flex-wrap: wrap;
   align-items: center;
   margin: 0 -24px -24px;
   padding: 16px 24px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgb(37 99 235 / 28%);
   background: var(--surface);
 }
 
@@ -228,7 +228,7 @@
   .intervention-grid { grid-template-columns: minmax(0, 1fr); }
   .intervention-add-dialog .dialog-form { padding: 18px; }
   .intervention-add-emblem { display: none; }
-  .intervention-add-footer { bottom: -18px; margin: 0 -18px -18px; padding: 14px 18px; }
+  .intervention-add-footer { margin: 0 -18px -18px; padding: 14px 18px; }
   .intervention-add-footer .button { flex: 1 1 auto; font-size: 12px; }
 }
 

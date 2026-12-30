@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/atm-chatbot.css">
+    <link rel="stylesheet" href="css/intervention-add.css">
     <link rel="stylesheet" href="css/theme.css">
     <script type="module" src="js/components/themeToggle.js"></script>
     <script type="module" src="js/pages/atm-chatbot.js"></script>
@@ -242,6 +243,83 @@
         <footer class="dialog-actions">
           <button class="button button-secondary" type="button" data-proposal-cancel>Annuler</button>
           <button class="button button-primary" type="submit" data-proposal-submit>Envoyer la proposition</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- ========== Proposer une intervention (interventionAddDialog.js) ========== -->
+    <dialog class="app-dialog intervention-add-dialog" id="intervention-add-dialog" aria-labelledby="intervention-add-title" aria-describedby="intervention-add-description">
+      <form class="dialog-form" data-intervention-form novalidate>
+        <header class="dialog-header intervention-add-header">
+          <span class="intervention-add-emblem" data-icon="intervention"></span>
+          <div>
+            <span class="intervention-add-eyebrow">Partager une expérience terrain</span>
+            <h2 id="intervention-add-title">Proposer une intervention</h2>
+            <p id="intervention-add-description">Décrivez ce que vous avez constaté et réalisé. Votre proposition sera vérifiée par un administrateur avant de rejoindre la base.</p>
+          </div>
+        </header>
+        <div data-intervention-fields>
+          <section class="intervention-section" aria-labelledby="intervention-device-title">
+            <h3 id="intervention-device-title"><span>1</span> Appareil et intervention</h3>
+            <div class="intervention-grid">
+              <label class="field">Type d’appareil
+                <select name="deviceType"><option value="gab">GAB</option><option value="tpe">TPE</option></select>
+              </label>
+              <label class="field">Modèle <em>facultatif</em>
+                <input name="modelName" maxlength="200" placeholder="Ex. Opteva 720">
+              </label>
+              <label class="field">Numéro de série <em>facultatif</em>
+                <input name="serialNumber" maxlength="100" autocomplete="off">
+              </label>
+              <label class="field">Nom du site <em>facultatif</em>
+                <input name="siteName" maxlength="200">
+              </label>
+              <label class="field">Adresse <em>facultatif</em>
+                <input name="deviceAddress" maxlength="500">
+              </label>
+              <label class="field">Référence du ticket <em>facultatif</em>
+                <input name="ticketReference" maxlength="100">
+              </label>
+              <label class="field">Bilan de l’intervention *
+                <select name="finalOutcome"><option value="resolved">Résolue</option><option value="partially_resolved">Partiellement résolue</option></select>
+              </label>
+              <label class="field">Début <em>facultatif</em><input type="datetime-local" name="openedAt"></label>
+              <label class="field">Fin <em>facultatif</em><input type="datetime-local" name="closedAt"></label>
+            </div>
+            <p class="intervention-section-hint">Remplissez ce que vous connaissez : l’appareil est retrouvé à partir de ces informations.</p>
+          </section>
+          <section class="intervention-section" aria-labelledby="intervention-symptoms-title">
+            <h3 id="intervention-symptoms-title"><span>2</span> Symptômes constatés</h3>
+            <p class="intervention-section-hint">Un symptôme par fiche, dans vos propres mots.</p>
+            <div class="intervention-rows" data-intervention-symptoms></div>
+            <button type="button" class="intervention-add-row" data-add-symptom><span data-icon="plus"></span>Ajouter un symptôme</button>
+          </section>
+          <section class="intervention-section" aria-labelledby="intervention-actions-title">
+            <h3 id="intervention-actions-title"><span>3</span> Actions et résultats</h3>
+            <p class="intervention-section-hint">Gardez l’ordre des essais et indiquez l’action qui a réellement résolu la panne.</p>
+            <div class="intervention-rows" data-intervention-actions></div>
+            <button type="button" class="intervention-add-row" data-add-action><span data-icon="plus"></span>Ajouter une action</button>
+          </section>
+          <section class="intervention-section" aria-labelledby="intervention-diagnosis-title">
+            <h3 id="intervention-diagnosis-title"><span>4</span> Cause et résumé <em>facultatif</em></h3>
+            <label class="field">Cause identifiée
+              <textarea name="diagnosis" rows="2" maxlength="2000" placeholder="Quelle était la cause de la panne ?"></textarea>
+            </label>
+            <label class="field">Pièce en cause
+              <input name="rootCauseComponent" maxlength="200" placeholder="Ex. capteur de rétention de carte">
+            </label>
+            <label class="intervention-check"><input type="checkbox" name="diagnosisConfirmed">Cette cause a été confirmée</label>
+            <label class="field">Résumé de l’intervention
+              <textarea name="summary" rows="2" maxlength="2000" placeholder="Informations utiles aux prochains techniciens…"></textarea>
+            </label>
+          </section>
+        </div>
+        <p class="form-error" data-intervention-error role="alert" hidden></p>
+        <div class="intervention-success" data-intervention-success role="status" tabindex="-1" hidden></div>
+        <footer class="dialog-actions intervention-add-footer">
+          <span class="intervention-review-note" data-intervention-note>Validation administrateur obligatoire</span>
+          <button class="button button-secondary" type="button" data-intervention-cancel>Annuler</button>
+          <button class="button button-add" type="submit" data-intervention-submit>Envoyer pour validation</button>
         </footer>
       </form>
     </dialog>

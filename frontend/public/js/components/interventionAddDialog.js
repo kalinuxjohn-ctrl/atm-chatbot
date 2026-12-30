@@ -28,6 +28,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
   let sequence = 0;
   let submitting = false;
   let opener = null;
+  let keptEntryKey = null; // saisie gardée après une fermeture sans envoi
   // Photos de chaque symptôme et de chaque action (une ligne -> son sélecteur).
   const imagePickers = new WeakMap();
 
@@ -164,9 +165,6 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
   function findInvalidField() {
     const value = (name) => form.elements[name].value.trim();
     if (!value("deviceType")) return ["Choisissez le type d’appareil (GAB ou TPE).", form.elements.deviceType];
-    if (value("deviceId") && !/^\d+$/.test(value("deviceId"))) {
-      return ["L’identifiant de l’appareil doit être un nombre.", form.elements.deviceId];
-    }
     for (const [index, row] of [...symptoms.children].entries()) {
       if (!get(row, "text").value) return [`Décrivez le symptôme ${index + 1}.`, get(row, "text")];
     }
@@ -228,7 +226,6 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
         device_type: value("deviceType") || null,
         model_name: value("modelName") || null,
         serial_number: value("serialNumber") || null,
-        device_id: value("deviceId") ? Number(value("deviceId")) : null,
         site_name: value("siteName") || null,
         address: value("deviceAddress") || null,
       },
@@ -282,6 +279,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     try {
       const result = await submitInterventionAdd(content);
       dialog.dataset.state = "success";
+      keptEntryKey = null;
       fields.hidden = true;
       submit.hidden = true;
       dialog.querySelector("[data-intervention-note]").hidden = true;
@@ -311,7 +309,15 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     open({ technicianId, conversationId = null, problemText = "", deviceType }) {
       if (submitting || dialog.open) return;
       opener = document.activeElement;
+      const entryKey = JSON.stringify([conversationId, problemText || ""]);
       target = { technicianId, conversationId };
+      if (keptEntryKey === entryKey) {
+        // Fenêtre fermée par erreur : on retrouve ce qui était déjà écrit.
+        showError("");
+        dialog.showModal();
+        return;
+      }
+      keptEntryKey = entryKey;
       form.reset();
       form.elements.deviceType.value = deviceType;
       symptoms.replaceChildren();
