@@ -39,6 +39,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   let busy = false;
   // Photos de chaque symptôme et de chaque action (ligne -> sélecteur).
   const imagePickers = new WeakMap();
+  // Symptôme ou action d'origine de chaque ligne : retirer une ligne ne décale pas les autres.
+  const originals = new WeakMap();
 
   function photosField(row, label) {
     const picker = createAdminImagePicker({ label });
@@ -150,8 +152,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         ...symptoms.map((symptom, number) => [symptom.dataset.symptomId, `Symptôme ${number + 1}`]),
       ].map(([value, label]) => new Option(label, value)));
       if (previous && !symptoms.some((symptom) => symptom.dataset.symptomId === previous)) {
-        target.setCustomValidity("Choisissez à nouveau le symptôme visé ou tous les symptômes.");
-        showError(`Le symptôme visé par l'action ${index + 1} a été retiré. Vérifiez sa cible avant d'enregistrer.`);
+        target.value = "";
+        showError(`Le symptôme visé par l'action ${index + 1} a été retiré : elle vise maintenant tous les symptômes.`);
       } else {
         target.value = previous;
       }
@@ -171,6 +173,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     }
     addSymptom.disabled = symptoms.length >= 20;
     addAction.disabled = actions.length >= 30;
+    addPart.hidden = partList.children.length >= 10;
   }
 
   function removeButton(row, label) {
@@ -216,7 +219,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     outcome.dataset.actionOutcome = "";
     const target = select([]);
     target.dataset.actionTarget = "";
-    target.addEventListener("change", () => target.setCustomValidity(""));
     const confirmed = document.createElement("input");
     confirmed.type = "checkbox";
     confirmed.dataset.actionConfirmed = "";
@@ -260,7 +262,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       photosField(row, "Photos de l'emplacement"), removeButton(row, "Retirer ce composant"));
     imagePickers.get(row)?.setImageIds(part?.image_ids ?? []);
     partList.append(row);
-    addPart.hidden = partList.children.length >= 10;
     refreshRows();
     return row;
   }
@@ -300,6 +301,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     addPart.hidden = false;
     const symptomRows = content.symptoms.map((symptom) => {
       const row = appendSymptom();
+      originals.set(row, symptom);
       row.querySelector("textarea").value = symptom.text;
       imagePickers.get(row)?.setImageIds(symptom.image_ids ?? []);
       return row;
@@ -308,6 +310,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     refreshRows();
     for (const [index, action] of content.actions.entries()) {
       const row = actionRows[index];
+      originals.set(row, action);
       row.querySelector("[data-action-text]").value = action.text;
       row.querySelector("[data-action-result]").value = action.result_description;
       imagePickers.get(row)?.setImageIds(action.image_ids ?? []);
@@ -357,10 +360,10 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     showError("");
     const value = (name) => form.elements.namedItem(name).value.trim();
     const symptomRows = [...symptomList.children];
-    const actions = [...actionList.children].map((row, index) => {
+    const actions = [...actionList.children].map((row) => {
       const target = row.querySelector("[data-action-target]").value;
       // Texte du catalogue : affiché seulement, jamais renvoyé.
-      const original = { ...(baseContent?.actions[index] ?? {}) };
+      const original = { ...(originals.get(row) ?? {}) };
       delete original.catalog_text;
       return {
         ...original,
@@ -387,8 +390,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       summary_text: value("summary_text") || null,
       final_outcome_status: value("final_outcome_status"),
       // Le rattachement au catalogue des symptômes est recalculé par le chatbot si le texte change.
-      symptoms: symptomRows.map((row, index) => ({
-        ...(baseContent?.symptoms[index]?.severity ? { severity: baseContent.symptoms[index].severity } : {}),
+      symptoms: symptomRows.map((row) => ({
+        ...(originals.get(row)?.severity ? { severity: originals.get(row).severity } : {}),
         text: row.querySelector("textarea").value.trim(),
         image_ids: imageIdsOf(row),
       })),
@@ -411,7 +414,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         confirmed: Boolean(baseContent?.diagnosis?.confirmed),
         // Composant en cause : le premier de la section « Composant en cause ».
         root_cause_component_text: partList.querySelector("[data-part-name]")?.value.trim()
-          || baseContent?.diagnosis?.root_cause_component_text || null,
+          // Fiche ancienne sans composant détaillé : son texte est gardé. Sinon, tout retirer l'efface.
+          || (baseContent?.parts?.length ? null : baseContent?.diagnosis?.root_cause_component_text) || null,
       } : null,
     };
     if (body.symptoms.some((symptom) => !symptom.text)

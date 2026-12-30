@@ -252,13 +252,18 @@ def approve_proposal(
         attached_action = _attach_to_problem(db, proposal, action_id)
         # Photos du technicien : celles que l'admin garde illustrent la solution du catalogue.
         submitted_images = list(proposal.image_ids or [])
+        # Une photo supprimée depuis l'envoi ne doit pas bloquer l'approbation.
+        available = image_service.existing_ids(db, submitted_images)
+        chosen = submitted_images if review.image_ids is None else review.image_ids
         kept_images = image_service.check_images(
-            db, submitted_images if review.image_ids is None else review.image_ids,
+            db, [i for i in chosen if i in available or i not in submitted_images],
         )
         image_service.add_action_images(db, action_id, kept_images)
         # Photos de l'emplacement des pièces : montrées par le chatbot avec la procédure.
         image_service.publish_images(db, part_image_ids(proposal.parts))
-        removed_files = image_service.discard_pending(db, [i for i in submitted_images if i not in kept_images])
+        removed_files = image_service.discard_pending(
+            db, [i for i in submitted_images if i not in kept_images], proposal_id=proposal_id,
+        )
         proposal.image_ids = kept_images
         _mark_reviewed(proposal, "approved", review.reviewed_by, review.admin_comment)
         proposal.approved_action_id = action_id
@@ -350,7 +355,9 @@ def reject_proposal(db: Session, proposal_id: int, review: ProposalRejection) ->
     _ensure_pending(proposal)
     _mark_reviewed(proposal, "rejected", review.reviewed_by, review.admin_comment)
     # Photos jamais publiées : supprimées avec la décision.
-    removed_files = image_service.discard_pending(db, [*(proposal.image_ids or []), *part_image_ids(proposal.parts)])
+    removed_files = image_service.discard_pending(
+        db, [*(proposal.image_ids or []), *part_image_ids(proposal.parts)], proposal_id=proposal_id,
+    )
     proposal.image_ids = []
     db.commit()
     image_service.remove_files(removed_files)

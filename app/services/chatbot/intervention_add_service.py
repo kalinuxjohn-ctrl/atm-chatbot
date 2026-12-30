@@ -189,6 +189,7 @@ def create_admin_intervention(
         touched_actions, symptoms_changed = _link_plan_images(db, content, plan)
         intervention_add.intervention_add_id = None
         intervention_add.created_intervention_id = written.intervention_id
+        intervention_add.content = _with_written_device(stored, plan.preview.device)
         _mark_reviewed(intervention_add, "approved", admin_username, None)
         db.add(intervention_add)
         db.flush()
@@ -213,11 +214,13 @@ def update_intervention_add(db: Session, intervention_add_id: int, edit: Interve
     intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
     _ensure_pending(intervention_add)
     _check_references(db, edit.content)
+    _drop_deleted_images(db, edit.content, _content_image_ids(intervention_add.content))
     _check_content_images(db, edit.content)
     # Photos du technicien retirées par l'admin : supprimées (jamais publiées).
     kept = set(_content_image_ids(edit.content.model_dump(mode="json")))
     removed_files = image_service.discard_pending(
         db, [image_id for image_id in _content_image_ids(intervention_add.content) if image_id not in kept],
+        add_id=intervention_add_id,
     )
 
     intervention_add.content = edit.content.model_dump(mode="json")
@@ -245,12 +248,15 @@ def approve_intervention_add(db: Session, intervention_add_id: int, review: Inte
     intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
     _ensure_pending(intervention_add)
     plan = build_insertion_plan(db, intervention_add)
+    content = ReviewedInterventionContent.model_validate(intervention_add.content)
+    # Une photo supprimée depuis l'envoi ne doit pas bloquer l'approbation.
+    if _drop_deleted_images(db, content, _content_image_ids(intervention_add.content)):
+        intervention_add.content = content.model_dump(mode="json")
 
     try:
         written = _write_plan(db, plan)
-        touched_actions, symptoms_changed = _link_plan_images(
-            db, ReviewedInterventionContent.model_validate(intervention_add.content), plan,
-        )
+        touched_actions, symptoms_changed = _link_plan_images(db, content, plan)
+        intervention_add.content = _with_written_device(intervention_add.content, plan.preview.device)
         _mark_reviewed(intervention_add, "approved", review.reviewed_by, review.admin_comment)
         intervention_add.created_intervention_id = written.intervention_id
         db.commit()
@@ -278,7 +284,7 @@ def reject_intervention_add(db: Session, intervention_add_id: int, review: Inter
     _ensure_pending(intervention_add)
     _mark_reviewed(intervention_add, "rejected", review.reviewed_by, review.admin_comment)
     # Photos jamais publiées : supprimées avec la décision.
-    removed_files = image_service.discard_pending(db, _content_image_ids(intervention_add.content))
+    removed_files = image_service.discard_pending(db, _content_image_ids(intervention_add.content), add_id=intervention_add_id)
     db.commit()
     image_service.remove_files(removed_files)
     trace("INTERVENTION_ADD", "Demande d'ajout rejetée", intervention_add_id=intervention_add_id)
@@ -289,8 +295,10 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
     """
     Modifie une intervention déjà écrite dans l'historique (demande approuvée).
 
-    - Symptômes : comparés position par position. Texte inchangé -> ligne et
-      embedding gardés tels quels (aucun appel Voyage). Texte modifié ou
+    - Symptômes : chacun retrouve d'abord la ligne qui porte le même texte
+      (même si un autre symptôme a été retiré avant lui), puis les textes
+      modifiés prennent les lignes restantes, dans l'ordre. Texte inchangé ->
+      ligne et embedding gardés tels quels (aucun appel Voyage). Texte modifié ou
       symptôme ajouté -> nouvel embedding et nouveau rattachement au catalogue
       de symptômes. Symptôme retiré -> ligne supprimée.
     - Actions de la visite : réécrites (aucun embedding, voir _plan_actions).
@@ -302,13 +310,18 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
     intervention_add = get_intervention_add(db, intervention_add_id, lock=True)
     intervention = _approved_intervention(db, intervention_add)
     content = edit.content
+    if content.device.device_id is None and _same_device(content.device, (intervention_add.content or {}).get("device")):
+        # Appareil non modifié : le même, jamais un nouveau à chaque enregistrement.
+        content.device.device_id = intervention.device_id
     device = _check_references(db, content)
+    _drop_deleted_images(db, content, _content_image_ids(intervention_add.content))
     _check_content_images(db, content)
 
-    old_symptoms = sorted(intervention.symptoms, key=lambda row: row.intervention_symptom_id)
+    old_symptoms = _match_symptom_rows(intervention.symptoms, content.symptoms)
+    old_action_links, old_symptom_links = _image_links(intervention_add.content, intervention)
     kept_positions, to_embed = set(), []
     for index, symptom in enumerate(content.symptoms):
-        old = old_symptoms[index] if index < len(old_symptoms) else None
+        old = old_symptoms[index]
         if old is not None and old.raw_text == symptom.text and symptom.catalog_symptom_id is None:
             kept_positions.add(index)
         else:
@@ -338,7 +351,7 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
         symptom_rows = []
         new_symptom_ids: dict[str, int] = {}
         for index, symptom in enumerate(content.symptoms):
-            row = old_symptoms[index] if index < len(old_symptoms) else None
+            row = old_symptoms[index]
             if index in kept_positions:
                 row.severity = symptom.severity
                 symptom_rows.append(row)
@@ -365,7 +378,7 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
             store_symptom_embedding(db, row.intervention_symptom_id, vector)
             symptom_rows.append(row)
 
-        removed = old_symptoms[len(content.symptoms):]
+        removed = [row for row in list(intervention.symptoms) if row not in symptom_rows]
         if removed:
             _detach_symptoms(db, [row.intervention_symptom_id for row in removed])
             for row in removed:
@@ -404,14 +417,25 @@ def update_approved_intervention(db: Session, intervention_add_id: int, edit: In
         touched_actions, symptoms_changed = _link_content_images(
             db, content, [row.symptom_id for row in symptom_rows], [planned.action_id for planned in planned_actions],
         )
-        # Photos retirées par l'admin : supprimées du catalogue (et du dossier, après le commit).
+        # Photos retirées ou déplacées : seuls les liens dus à CETTE intervention
+        # disparaissent ; une photo que rien d'autre n'utilise est supprimée.
         kept_images = set(_content_image_ids(content.model_dump(mode="json")))
-        removed_files, unlinked_actions, unlinked_symptoms = image_service.delete_images(
-            db, [image_id for image_id in _content_image_ids(intervention_add.content) if image_id not in kept_images],
+        new_action_links = {
+            (planned.action_id, image_id)
+            for action, planned in zip(content.actions, planned_actions) for image_id in action.image_ids
+        }
+        new_symptom_links = {
+            (row.symptom_id, image_id)
+            for symptom, row in zip(content.symptoms, symptom_rows) for image_id in symptom.image_ids
+        }
+        removed_files, unlinked_actions, unlinked_symptoms = image_service.unlink_from_intervention(
+            db, intervention.intervention_id, intervention_add_id,
+            old_action_links - new_action_links, old_symptom_links - new_symptom_links,
+            [image_id for image_id in dict.fromkeys(_content_image_ids(intervention_add.content)) if image_id not in kept_images],
         )
         touched_actions = sorted(set(touched_actions) | set(unlinked_actions))
         symptoms_changed = symptoms_changed or unlinked_symptoms
-        intervention_add.content = content.model_dump(mode="json")
+        intervention_add.content = _with_written_device(content.model_dump(mode="json"), device)
         intervention_add.last_edited_by = edit.edited_by
         intervention_add.last_edited_at = datetime.now(timezone.utc)
         db.commit()
@@ -465,6 +489,54 @@ def delete_reviewed_intervention_add(db: Session, intervention_add_id: int) -> N
         "INTERVENTION_ADD", "Demande d'ajout supprimée par un administrateur",
         intervention_add_id=intervention_add_id, deleted_intervention_id=intervention_id,
     )
+
+
+def _match_symptom_rows(rows, symptoms) -> list[InterventionSymptom | None]:
+    """La ligne existante de chaque symptôme : même texte d'abord, sinon les lignes restantes dans l'ordre."""
+    remaining = sorted(rows, key=lambda row: row.intervention_symptom_id)
+    matched: list[InterventionSymptom | None] = [None] * len(symptoms)
+    for index, symptom in enumerate(symptoms):
+        same = next((row for row in remaining if row.raw_text == symptom.text), None)
+        if same is not None:
+            matched[index] = same
+            remaining.remove(same)
+    # Un texte modifié ne reprend une ligne que si aucun symptôme n'a été retiré :
+    # sinon rien ne dit laquelle, et une solution changerait de problème.
+    missing = [index for index, row in enumerate(matched) if row is None]
+    if len(remaining) <= len(missing):
+        for index, row in zip(missing, remaining):
+            matched[index] = row
+    return matched
+
+
+def _image_links(content: dict | None, intervention: Intervention) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+    """Couples (élément du catalogue, image) que l'intervention justifie avant sa modification."""
+    content = content or {}
+    symptom_ids = {row.raw_text: row.symptom_id for row in intervention.symptoms}
+    symptom_links = {
+        (symptom_ids[symptom.get("text")], image_id)
+        for symptom in content.get("symptoms") or [] if symptom_ids.get(symptom.get("text")) is not None
+        for image_id in symptom.get("image_ids") or []
+    }
+    visit_actions = sorted(
+        (row for row in intervention.actions if row.source_proposal_id is None), key=lambda row: row.sequence_order,
+    )
+    action_links = {
+        (row.action_id, image_id)
+        for action, row in zip(content.get("actions") or [], visit_actions) if row.action_id is not None
+        for image_id in action.get("image_ids") or []
+    }
+    return action_links, symptom_links
+
+
+def _same_device(device: SubmittedDevice, stored: dict | None) -> bool:
+    fields = ("device_type", "model_name", "site_name", "serial_number")
+    return stored is not None and all((getattr(device, name) or None) == (stored.get(name) or None) for name in fields)
+
+
+def _with_written_device(content: dict, device: PlannedDevice) -> dict:
+    """Le contenu avec le numéro de l'appareil écrit en base : une modification retrouvera le même appareil."""
+    return {**content, "device": {**content["device"], "device_id": device.device_id, "model_id": device.model_id}}
 
 
 def _approved_intervention(db: Session, intervention_add: InterventionAdd) -> Intervention:
@@ -890,6 +962,19 @@ def _check_content_images(db: Session, content, technician_id: int | None = None
     """Chaque photo citée existe ; envoyée par ce technicien (demande d'un technicien) ou déjà publiée."""
     for item in [*content.symptoms, *content.actions, *content.parts]:
         item.image_ids = image_service.check_images(db, item.image_ids, technician_id=technician_id)
+
+
+def _drop_deleted_images(db: Session, content, stored_ids: list[int]) -> bool:
+    """Retire les photos déjà enregistrées avec la demande mais supprimées depuis. True si le contenu change."""
+    existing = set(image_service.existing_ids(db, stored_ids))
+    deleted = {image_id for image_id in stored_ids if image_id not in existing}
+    if not deleted:
+        return False
+    for item in [*content.symptoms, *content.actions, *content.parts]:
+        item.image_ids = [image_id for image_id in item.image_ids if image_id not in deleted]
+    # Un composant qui n'avait que cette photo ne dit plus rien.
+    content.parts = [part for part in content.parts if part.name or part.location or part.image_ids]
+    return True
 
 
 def _content_image_ids(content: dict | None) -> list[int]:
