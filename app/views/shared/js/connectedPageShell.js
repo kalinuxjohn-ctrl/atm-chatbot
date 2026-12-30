@@ -475,7 +475,9 @@ function renderPageShell(headerElement, currentUser, { isLoadingUser = false } =
       });
       if (!confirmed) return;
       try {
-        await requestJson("/api/auth/logout", { method: "POST" });
+        await requestJson("/api/auth/logout", { method: "POST" }).catch((error) => {
+          if (error.httpStatus !== 401) throw error; // 401 : session déjà expirée, donc déjà déconnecté
+        });
         forgetUserRole();
         window.location.assign("/auth/login.html");
       } catch (error) {
