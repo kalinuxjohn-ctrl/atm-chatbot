@@ -33,6 +33,19 @@ export function createConversationService({ technicianId }) {
     return message;
   }
 
+  /** Offres « Proposer une solution » des réponses précédentes : retirées de l'écran et de l'historique mémorisé. */
+  function dismissOffers() {
+    const offers = state.messages.filter((message) => message.canAddIntervention || message.canProposeSolution || message.proposalDraft);
+    if (!offers.length) return;
+    offers.forEach((message) => {
+      message.canAddIntervention = false;
+      message.canProposeSolution = false;
+      message.proposalDraft = null;
+    });
+    persist();
+    emit({ type: "offers-dismissed" });
+  }
+
   return {
     async restore() {
       state = await loadConversation(technicianId);
@@ -93,11 +106,16 @@ export function createConversationService({ technicianId }) {
             }));
 
       state.conversationId = result.conversationId;
-      if (userMessage && localPhoto.length) {
+      // Nouvel essai : le message est déjà affiché, c'est le dernier dont la photo n'a pas encore d'adresse.
+      const photoMessage = userMessage ?? state.messages.findLast((message) =>
+        message.role === "user" && message.images?.some((image) => !image.imageId));
+      if (photoMessage && localPhoto.length) {
         // Photo gardée par le serveur : son adresse remplace la copie locale dans l'historique mémorisé.
-        state = { ...state, messages: state.messages.map((message) => (message === userMessage ? { ...message, images: result.userImages ?? [] } : message)) };
+        state = { ...state, messages: state.messages.map((message) => (message === photoMessage ? { ...message, images: result.userImages ?? [] } : message)) };
         saveConversation(state, technicianId);
       }
+      // Un code d'erreur remplace la panne en cours : le serveur refuserait l'ancienne offre.
+      if (result.detectedErrorCode && !result.solutionProposalAvailable) dismissOffers();
       addMessage("assistant", result.text, channel, {
         canProposeSolution: result.solutionProposalAvailable === true,
         canAddIntervention: result.interventionAddAvailable === true,
@@ -115,6 +133,7 @@ export function createConversationService({ technicianId }) {
         errorCodeId, technicianId, conversationId: state.conversationId, deviceType: state.deviceType,
       });
       state.conversationId = result.conversationId;
+      dismissOffers(); // le code remplace la panne en cours
       const reference = { detectedErrorCode: result.detectedErrorCode, errorCodeId: result.errorCodeId };
       addMessage("user", `Code erreur ${result.detectedErrorCode}`, "text", reference);
       addMessage("assistant", result.reply, "text", reference);
@@ -143,14 +162,7 @@ export function createConversationService({ technicianId }) {
       return technicianId;
     },
 
-    dismissContributionOffers() {
-      state.messages.forEach((message) => {
-        message.canAddIntervention = false;
-        message.canProposeSolution = false;
-        message.proposalDraft = null;
-      });
-      persist();
-    },
+    dismissContributionOffers: dismissOffers,
 
     async reset() {
       state = { conversationId: null, deviceType: state.deviceType, messages: [] };

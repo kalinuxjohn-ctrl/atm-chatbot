@@ -40,6 +40,7 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
 
   let target = null; // { conversationId, technicianId } de la proposition en cours
   let requestToken = 0; // ignore les réponses d'une ouverture précédente (fenêtre fermée entre-temps)
+  let keptEntryKey = null; // proposition fermée sans être envoyée (Échap, Annuler) : retrouvée à la réouverture
 
   function setState(state) {
     dialog.dataset.state = state;
@@ -97,10 +98,16 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
   async function open({ conversationId, technicianId, prefill = null }) {
     target = { conversationId, technicianId };
     const token = ++requestToken;
-    form.reset();
-    imagePicker.reset();
-    partsEditor.reset();
-    if (prefill) {
+    // Même problème et même récit : on retrouve ce qui était écrit, photos comprises.
+    const entryKey = JSON.stringify([conversationId, prefill]);
+    const isSameEntry = entryKey === keptEntryKey;
+    keptEntryKey = entryKey;
+    if (!isSameEntry) {
+      form.reset();
+      imagePicker.reset();
+      partsEditor.reset();
+    }
+    if (prefill && !isSameEntry) {
       form.elements.proposedAction.value = prefill.proposedAction ?? "";
       form.elements.resultDescription.value = prefill.resultDescription ?? "";
       form.elements.outcomeStatus.value = prefill.outcomeStatus === "partial" ? "partial" : "resolved";
@@ -157,6 +164,7 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     setState("submitting");
     try {
       const { reply } = await submitProposal({ ...target, ...values });
+      keptEntryKey = null; // envoyée : la prochaine proposition repart d'un formulaire vide
       // Même si la fenêtre a été fermée pendant l'envoi : la proposition est
       // enregistrée côté serveur, la confirmation doit apparaître dans le fil.
       onSubmitted(reply);
@@ -173,5 +181,10 @@ export function createSolutionProposalDialog({ dialog, onSubmitted }) {
     requestToken += 1; // une réponse arrivant après la fermeture est ignorée
   });
 
-  return { open };
+  function close() {
+    requestToken += 1;
+    if (dialog.open) dialog.close();
+  }
+
+  return { open, close };
 }

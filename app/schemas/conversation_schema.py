@@ -28,6 +28,8 @@ class ChatRequest(BaseModel):
     # Photo de l'appareil, lue par Claude (photo_ocr_service.py), puis gardée
     # avec le message pour que le technicien la revoie dans l'historique.
     photo: Optional[PhotoAttachment] = None
+    # Choisi par la page : « Arrêter » (POST /chat/stream/cancel) désigne ainsi cette réponse.
+    request_id: Optional[str] = Field(None, min_length=8, max_length=64)
 
     @model_validator(mode="after")
     def _message_or_photo(self):
@@ -35,6 +37,13 @@ class ChatRequest(BaseModel):
         if not self.message and self.photo is None:
             raise ValueError("Message vide : écris un message ou joins une photo.")
         return self
+
+
+class CancelReplyRequest(BaseModel):
+    """Corps de POST /chat/stream/cancel : la réponse à arrêter."""
+
+    technician_id: int
+    request_id: str = Field(..., min_length=8, max_length=64)
 
 
 class ChatResponse(BaseModel):

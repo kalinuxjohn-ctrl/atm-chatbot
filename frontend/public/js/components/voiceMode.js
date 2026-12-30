@@ -269,7 +269,8 @@ export function createVoiceMode({ dialog, askAtmChatbot, getPreferences, getCont
     renderMuteButton();
     if (muted) {
       cancelListening();
-      if (!BUSY_STATES.has(state) && state !== VOICE_STATES.SPEAKING) setState(VOICE_STATES.MUTED);
+      // Réponse en préparation ou lue : elle continue. Sinon (même pendant la demande d'autorisation), on se tait.
+      if (state !== VOICE_STATES.THINKING && state !== VOICE_STATES.SPEAKING) setState(VOICE_STATES.MUTED);
     } else if (state === VOICE_STATES.MUTED || state === VOICE_STATES.IDLE) {
       silentRounds = 0;
       void startListening();
