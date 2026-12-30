@@ -109,6 +109,15 @@ def store_upload(
     file_name = f"{hashlib.sha256(data).hexdigest()}.{_EXTENSIONS[content_type]}"
 
     existing = db.query(Image).filter(Image.file_name == file_name).first()
+    if (
+        existing is not None and technician_id is not None
+        and existing.status != "published" and existing.uploaded_by_technician_id != technician_id
+    ):
+        # Même fichier, encore en attente chez un autre : chacun garde sa propre
+        # image, sinon l'envoi de ce technicien serait refusé (check_images).
+        own_hash = hashlib.sha256(data + f"|technicien:{technician_id}".encode()).hexdigest()
+        file_name = f"{own_hash}.{_EXTENSIONS[content_type]}"
+        existing = db.query(Image).filter(Image.file_name == file_name).first()
     if existing is not None:
         # Même fichier déjà connu : on le réutilise (sa légende est gardée si la nouvelle est vide).
         if upload.caption and existing.status == "pending":
@@ -203,6 +212,55 @@ def publish_images(db: Session, image_ids: list[int]) -> None:
         trace("IMAGES", "Photos publiées", image_count=len(image_ids))
 
 
+def existing_ids(db: Session, image_ids: list[int] | None) -> list[int]:
+    """Les images encore en base, dans le même ordre (une photo a pu être supprimée entre-temps)."""
+    return [image_id for image_id in dict.fromkeys(image_ids or []) if db.get(Image, image_id) is not None]
+
+
+def cited_elsewhere(
+    db: Session, image_ids: list[int] | None, *, add_id: int | None = None, proposal_id: int | None = None,
+) -> set[int]:
+    """
+    Images encore citées par une AUTRE demande (en attente ou approuvée) ou par
+    un message du chat : les supprimer casserait cette demande ou l'historique.
+    """
+    if not image_ids:
+        return set()
+    rows = db.execute(text(
+        "WITH citations AS ("
+        "SELECT image_id::int FROM ajout_intervention, "
+        "jsonb_array_elements_text(jsonb_path_query_array(content, '$.symptoms[*].image_ids[*]') "
+        "|| jsonb_path_query_array(content, '$.actions[*].image_ids[*]') "
+        "|| jsonb_path_query_array(content, '$.parts[*].image_ids[*]')) image_id "
+        "WHERE status <> 'rejected' AND intervention_add_id <> :add_id "
+        "UNION SELECT unnest(image_ids) FROM proposition_solution "
+        "WHERE status <> 'rejected' AND proposal_id <> :proposal_id "
+        "UNION SELECT image_id::int FROM proposition_solution, "
+        "jsonb_array_elements_text(jsonb_path_query_array(COALESCE(parts, '[]'::jsonb), '$[*].image_ids[*]')) image_id "
+        "WHERE status <> 'rejected' AND proposal_id <> :proposal_id "
+        "UNION SELECT image_id::int FROM message_conversation, "
+        "jsonb_array_elements_text(jsonb_path_query_array(COALESCE(images, '[]'::jsonb), '$[*].image_id')) image_id"
+        ") SELECT image_id FROM citations WHERE image_id = ANY(:ids)"
+    ), {"ids": list(image_ids), "add_id": add_id or 0, "proposal_id": proposal_id or 0}).all()
+    return {row.image_id for row in rows}
+
+
+def _hide_unlinked(db: Session, image_ids: list[int]) -> None:
+    """Images qui n'illustrent plus rien : de nouveau « en attente », donc plus annoncées comme montrées."""
+    if not image_ids:
+        return
+    part_images = _part_image_ids(db)
+    for image_id in image_ids:
+        if image_id in part_images or any(
+            db.query(link).filter_by(image_id=image_id).first() is not None for link in (ActionImage, SymptomImage)
+        ):
+            continue
+        image = db.get(Image, image_id)
+        if image is not None:
+            image.status = "pending"
+    db.flush()
+
+
 def _publish(db: Session, image_ids: list[int]) -> None:
     for image_id in image_ids:
         image = db.get(Image, image_id)
@@ -221,6 +279,7 @@ def add_action_images(db: Session, action_id: int, image_ids: list[int]) -> bool
 
 
 def _add_links(db: Session, link_model, key: str, item_id: int, image_ids: list[int]) -> bool:
+    image_ids = existing_ids(db, image_ids)
     if not image_ids:
         return False
     existing = {
@@ -250,24 +309,34 @@ def replace_action_images(db: Session, action_id: int, image_ids: list[int]) -> 
     if db.get(Action, action_id) is None:
         raise ReferenceNotFoundError(f"Action {action_id} introuvable dans le catalogue.")
     image_ids = check_images(db, image_ids)
+    removed = [
+        link.image_id for link in db.query(ActionImage).filter(ActionImage.action_id == action_id).all()
+        if link.image_id not in image_ids
+    ]
     db.query(ActionImage).filter(ActionImage.action_id == action_id).delete(synchronize_session=False)
     for order, image_id in enumerate(image_ids):
         db.add(ActionImage(action_id=action_id, image_id=image_id, display_order=order))
     _publish(db, image_ids)
     db.flush()
+    _hide_unlinked(db, removed)
     trace("IMAGES", "Images d'une solution remplacées", action_id=action_id, image_count=len(image_ids))
 
 
-def discard_pending(db: Session, image_ids: list[int] | None) -> list[Path]:
+def discard_pending(
+    db: Session, image_ids: list[int] | None, *, add_id: int | None = None, proposal_id: int | None = None,
+) -> list[Path]:
     """
     Images d'une demande rejetée ou retirées par l'admin : lignes supprimées
-    si elles sont encore en attente (une image publiée sert déjà ailleurs).
+    si elles sont encore en attente (une image publiée sert déjà ailleurs) et
+    si aucune autre demande ni aucun message du chat ne les cite.
+    add_id / proposal_id : la demande concernée, qui ne compte pas.
     flush seulement ; renvoie les fichiers à effacer APRÈS le commit (remove_files).
     """
     paths = []
+    still_cited = cited_elsewhere(db, image_ids, add_id=add_id, proposal_id=proposal_id)
     for image_id in dict.fromkeys(image_ids or []):
         image = db.get(Image, image_id)
-        if image is None or image.status != "pending":
+        if image is None or image.status != "pending" or image_id in still_cited:
             continue
         paths.append(image_path(image))
         db.delete(image)
@@ -294,6 +363,53 @@ def delete_images(db: Session, image_ids: list[int] | None) -> tuple[list[Path],
         paths.append(image_path(image))
         db.delete(image)
     db.flush()
+    return paths, sorted(action_ids), symptoms_changed
+
+
+def unlink_from_intervention(
+    db: Session, intervention_id: int, add_id: int,
+    action_links: set[tuple[int, int]], symptom_links: set[tuple[int, int]], removed_ids: list[int],
+) -> tuple[list[Path], list[int], bool]:
+    """
+    Photos retirées ou déplacées dans une intervention approuvée.
+    action_links / symptom_links : couples (élément du catalogue, image) que
+    cette intervention ne justifie plus ; gardés si une autre intervention
+    approuvée les justifie. removed_ids : photos que l'intervention ne cite
+    plus du tout, supprimées seulement si plus rien d'autre ne s'en sert.
+    flush seulement ; même retour que delete_images.
+    """
+    action_ids, symptoms_changed = set(), False
+    for link_model, key, links, table in (
+        (ActionImage, "action_id", action_links, "action_intervention"),
+        (SymptomImage, "symptom_id", symptom_links, "symptome_intervention"),
+    ):
+        for item_id, image_id in sorted(links):
+            justified = db.execute(text(
+                "SELECT 1 FROM ajout_intervention other "
+                f"JOIN {table} line ON line.intervention_id = other.created_intervention_id AND line.{key} = :item_id "
+                "WHERE other.intervention_add_id <> :add_id AND other.created_intervention_id <> :intervention_id "
+                "AND jsonb_path_exists(other.content, :path ::jsonpath, jsonb_build_object('image', :image_id ::int)) LIMIT 1"
+            ), {
+                "item_id": item_id, "image_id": image_id, "add_id": add_id, "intervention_id": intervention_id,
+                "path": f"$.{'actions' if link_model is ActionImage else 'symptoms'}[*].image_ids[*] ? (@ == $image)",
+            }).first()
+            if justified is not None:
+                continue
+            deleted = db.query(link_model).filter_by(**{key: item_id, "image_id": image_id}).delete(synchronize_session=False)
+            if deleted and link_model is ActionImage:
+                action_ids.add(item_id)
+            elif deleted:
+                symptoms_changed = True
+    db.flush()
+
+    cited = cited_elsewhere(db, removed_ids, add_id=add_id)
+    unused = [
+        image_id for image_id in removed_ids
+        if image_id not in cited and not any(
+            db.query(link).filter_by(image_id=image_id).first() is not None for link in (ActionImage, SymptomImage)
+        )
+    ]
+    paths, _, _ = delete_images(db, unused)
     return paths, sorted(action_ids), symptoms_changed
 
 
