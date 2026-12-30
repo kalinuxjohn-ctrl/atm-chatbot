@@ -24,6 +24,7 @@ const JPEG_QUALITY = 0.85;
 export function createComposerPhoto({ button, fileInput, preview, onChange }) {
   /** @type {{ mediaType: string, dataBase64: string, previewUrl: string } | null} */
   let photo = null;
+  let latestChoice = 0; // deux photos choisies coup sur coup : la dernière décide
   let isPreparing = false; // réduction de la photo en cours : l'envoi attend
 
   function render() {
@@ -66,14 +67,17 @@ export function createComposerPhoto({ button, fileInput, preview, onChange }) {
     const file = fileInput.files?.[0];
     fileInput.value = ""; // la même photo pourra être reprise
     if (!file) return;
+    const choice = ++latestChoice;
     isPreparing = true;
     onChange();
     try {
       const prepared = await shrinkPhoto(file);
+      if (choice !== latestChoice) return;
       isPreparing = false;
       setPhoto(prepared);
     } catch (error) {
       console.warn("[photo] Photo illisible :", error);
+      if (choice !== latestChoice) return;
       isPreparing = false;
       onChange();
       showError("Cette photo n’a pas pu être ouverte. Reprenez-la ou choisissez une image JPEG ou PNG.");
@@ -89,6 +93,8 @@ export function createComposerPhoto({ button, fileInput, preview, onChange }) {
       return isPreparing;
     },
     clear() {
+      latestChoice += 1; // une photo encore en préparation n'est plus attendue
+      isPreparing = false;
       setPhoto(null);
     },
     /** Affiche le bouton seulement si le backend accepte les photos. */
