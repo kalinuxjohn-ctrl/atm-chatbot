@@ -284,7 +284,7 @@ export function createChatView({
     sendButton.append(createIcon("send"), createElement("span", "", "Envoyer pour validation"));
     const editButton = createElement("button", "proposal-offer-button");
     editButton.type = "button";
-    editButton.append(createIcon("intervention"), createElement("span", "", "Modifier"));
+    editButton.append(createIcon("edit"), createElement("span", "", "Modifier"));
     const status = createElement("p", "proposal-draft-status");
     status.setAttribute("role", "status");
     sendButton.addEventListener("click", async () => {
@@ -518,7 +518,7 @@ export function createChatView({
       const openLink = createElement("a", "report-open-link");
       openLink.href = address;
       openLink.target = "_top";
-      openLink.append(createIcon("expand"), createElement("span", "", "Ouvrir dans Rapports"));
+      openLink.append(createIcon("externalLink"), createElement("span", "", "Ouvrir dans Rapports"));
       body.append(frame, openLink);
       whenUserMessageLanded(() => {
         conversationElement.append(message);

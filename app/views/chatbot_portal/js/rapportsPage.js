@@ -570,7 +570,7 @@ function renderList() {
     const open = document.createElement("button");
     open.type = "button";
     open.className = "button button-secondary button-small";
-    open.append(createIcon("edit"), " Ouvrir");
+    open.append(createIcon("eye"), " Ouvrir");
     open.addEventListener("click", () => openEditor(report));
     item.append(number, main, open);
     list.append(item);

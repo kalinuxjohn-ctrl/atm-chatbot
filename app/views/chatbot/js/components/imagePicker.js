@@ -44,7 +44,7 @@ export function createImagePicker({ getTechnicianId, label = "Ajouter des photos
   input.type = "file";
   input.accept = "image/*";
   input.multiple = true;
-  addButton.append(input, createIcon("image"), createElement("span", "", label));
+  addButton.append(input, createIcon("imagePlus"), createElement("span", "", label));
   // Prendre la photo sur place : appareil photo du téléphone, ou caméra de l'ordinateur (cameraCapture.js).
   const shootButton = createElement("label", "image-picker-add image-picker-shoot");
   const shootInput = createElement("input");

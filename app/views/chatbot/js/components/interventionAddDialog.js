@@ -93,7 +93,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
     const remove = createElement("button", "intervention-remove");
     remove.type = "button";
     remove.dataset.remove = "";
-    remove.append(createIcon("close"), createElement("span", "", "Retirer"));
+    remove.append(createIcon("trash"), createElement("span", "", "Retirer"));
     remove.addEventListener("click", async () => {
       if (kind === "symptom") {
         const linked = [...actions.children].map((action) => get(action, "target")).find((select) => select.value === row.dataset.key);
