@@ -9,6 +9,7 @@
  */
 
 import * as maplibreModule from "/map/vendor/maplibre-gl/maplibre-gl.mjs";
+import { showToast } from "/shared/js/toast.js";
 import { requestJson } from "/shared/js/apiClient.js";
 import "/shared/js/connectedPageShell.js";
 import { createButton, createElementWithText } from "/shared/js/domHelpers.js";
@@ -46,8 +47,8 @@ const CATEGORY_ICON_NAMES = {
   difficult_access: "alert",
   other: "dot",
 };
-// Vue de départ sans aucun point : France métropolitaine.
-const INITIAL_MAP_CENTER = [46.6, 2.4];
+// Vue de départ sans aucun point : le Cameroun.
+const INITIAL_MAP_CENTER = [7.4, 12.6];
 const INITIAL_MAP_ZOOM = 6;
 // Au premier affichage, la carte se cadre sur les points existants, sans zoomer plus près que ça.
 const MAXIMUM_ZOOM_WHEN_FITTING_POINTS = 14;
@@ -304,6 +305,7 @@ async function deletePoint(leafletMap, pointToDelete) {
   }
   try {
     await requestJson(`/api/map/points/${pointToDelete.id}`, { method: "DELETE" });
+    showToast(`Lieu « ${pointToDelete.title} » supprimé.`);
     closePointForm();
     await reloadVisiblePoints(leafletMap);
   } catch (error) {
@@ -389,7 +391,7 @@ function openPointForm({ pointToEdit = null, coordinates = null }) {
   pointActions.hidden = !pointToEdit;
   pointDeleteButton.hidden = !pointToEdit?.canModify;
   const { latitude, longitude } = pointToEdit ?? coordinates;
-  const author = pointToEdit?.createdByUsername ? ` · ajouté par ${pointToEdit.createdByUsername}` : "";
+  const author = pointToEdit?.createdByUsername ? ` - ajouté par ${pointToEdit.createdByUsername}` : "";
   pointFormCoordinates.textContent = `Position : ${latitude.toFixed(5)}, ${longitude.toFixed(5)}${author}`;
   if (!pointToEdit && selectedCategory) {
     pointForm.elements.category.value = selectedCategory; // filtre actif = catégorie proposée
@@ -438,6 +440,7 @@ async function savePointForm(leafletMap) {
     } else {
       await requestJson("/api/map/points", { method: "POST", body: { ...pointContent, ...coordinatesOfNewPoint } });
     }
+    showToast(`Lieu « ${pointContent.title.trim()} » ${pointBeingEdited ? "modifié" : "ajouté"}.`);
     // Un autre lieu a pu être ouvert entre-temps : on ne ferme que celui qui vient d'être enregistré.
     if (pointBeingEdited === savedPoint && coordinatesOfNewPoint === savedCoordinates) closePointForm();
     await reloadVisiblePoints(leafletMap);
