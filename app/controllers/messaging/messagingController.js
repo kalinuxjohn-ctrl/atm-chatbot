@@ -12,22 +12,36 @@ import {
   attachmentIdParametersSchema,
   contactSearchQuerySchema,
   conversationIdParametersSchema,
+  deleteMessageQuerySchema,
   directConversationRequestSchema,
+  forwardRequestSchema,
+  mediaQuerySchema,
+  messageIdParametersSchema,
   messagePageQuerySchema,
+  messageSearchQuerySchema,
+  reactionRequestSchema,
   readReceiptRequestSchema,
+  replyToFormFieldSchema,
   textMessageRequestSchema,
 } from "../../schemas/messaging/messagingSchemas.js";
 import {
+  deleteMessage,
   ensureUserParticipatesInConversation,
   findAttachmentFileForUser,
+  findMessagesMatching,
+  forwardMessage,
   getNotificationState,
   listContacts,
   listConversationsOfUser,
+  listMedia,
   markConversationAsRead,
   openDirectConversation,
+  reactToMessage,
+  readMessage,
   readMessages,
   sendAttachmentMessage,
   sendTextMessage,
+  signalTyping,
 } from "../../services/messaging/messagingService.js";
 import { openEventStream } from "../../services/messaging/messagingEventHub.js";
 
@@ -35,8 +49,8 @@ let attachmentUploadParser = null;
 
 /**
  * Lecteur multipart créé une fois, avec la taille maximale de la configuration.
- * Un seul fichier (champ « file ») et une légende (champ « caption ») : tout
- * autre champ ou fichier est refusé.
+ * Un seul fichier (champ « file »), une légende (« caption ») et le message
+ * auquel on répond (« replyToMessageId ») : tout le reste est refusé.
  */
 function getAttachmentUploadParser(configuration) {
   attachmentUploadParser ??= multer({
@@ -44,8 +58,8 @@ function getAttachmentUploadParser(configuration) {
     limits: {
       fileSize: configuration.MAIN_APP_UPLOAD_MAX_BYTES,
       files: 1,
-      fields: 1,
-      parts: 2,
+      fields: 2,
+      parts: 3,
       fieldSize: 16 * 1024,
       headerPairs: 20,
     },
@@ -91,14 +105,61 @@ export async function openConversation(request, response) {
 
 export async function listMessages(request, response) {
   const { conversationId } = parseWithSchema(conversationIdParametersSchema, request.params);
-  const { after } = parseWithSchema(messagePageQuerySchema, request.query);
-  response.json({ messages: await readMessages(request.user, conversationId, after) });
+  const page = parseWithSchema(messagePageQuerySchema, request.query);
+  response.json(await readMessages(request.user, conversationId, page));
 }
 
 export async function postTextMessage(request, response) {
   const { conversationId } = parseWithSchema(conversationIdParametersSchema, request.params);
-  const { text } = parseWithSchema(textMessageRequestSchema, request.body);
-  response.status(201).json({ message: await sendTextMessage(request.user, conversationId, text) });
+  const { text, replyToMessageId } = parseWithSchema(textMessageRequestSchema, request.body);
+  response.status(201).json({ message: await sendTextMessage(request.user, conversationId, text, replyToMessageId ?? null) });
+}
+
+export async function getMessage(request, response) {
+  const { messageId } = parseWithSchema(messageIdParametersSchema, request.params);
+  response.json({ message: await readMessage(request.user, messageId) });
+}
+
+export async function searchInMessages(request, response) {
+  const { search, conversationId } = parseWithSchema(messageSearchQuerySchema, request.query);
+  response.json({ messages: await findMessagesMatching(request.user, search, conversationId) });
+}
+
+export async function listConversationMedia(request, response) {
+  const { conversationId } = parseWithSchema(conversationIdParametersSchema, request.params);
+  const { kind, before } = parseWithSchema(mediaQuerySchema, request.query);
+  response.json(await listMedia(request.user, conversationId, kind, before));
+}
+
+export async function postTyping(request, response) {
+  const { conversationId } = parseWithSchema(conversationIdParametersSchema, request.params);
+  await signalTyping(request.user, conversationId);
+  response.status(204).end();
+}
+
+export async function putReaction(request, response) {
+  const { messageId } = parseWithSchema(messageIdParametersSchema, request.params);
+  const { emoji } = parseWithSchema(reactionRequestSchema, request.body);
+  response.json({ message: await reactToMessage(request.user, messageId, emoji) });
+}
+
+export async function removeMessage(request, response) {
+  const { messageId } = parseWithSchema(messageIdParametersSchema, request.params);
+  const { scope } = parseWithSchema(deleteMessageQuerySchema, request.query);
+  await deleteMessage(request.user, messageId, scope, request.app.locals.configuration.MAIN_APP_UPLOADS_DIRECTORY);
+  response.status(204).end();
+}
+
+export async function postForward(request, response) {
+  const { messageId } = parseWithSchema(messageIdParametersSchema, request.params);
+  const { participantTechnicianIds } = parseWithSchema(forwardRequestSchema, request.body);
+  const conversationIds = await forwardMessage(
+    request.user,
+    messageId,
+    participantTechnicianIds,
+    request.app.locals.configuration.MAIN_APP_UPLOADS_DIRECTORY,
+  );
+  response.status(201).json({ conversationIds });
 }
 
 export async function postAttachmentMessage(request, response) {
@@ -110,10 +171,11 @@ export async function postAttachmentMessage(request, response) {
     throw new InvalidReferenceError("Aucun fichier reçu (champ « file »).");
   }
   const caption = parseWithSchema(attachmentCaptionSchema, request.body?.caption);
+  const replyToMessageId = parseWithSchema(replyToFormFieldSchema, request.body?.replyToMessageId) ?? null;
   const message = await sendAttachmentMessage(
     request.user,
     conversationId,
-    { fileBytes: request.file.buffer, caption },
+    { fileBytes: request.file.buffer, caption, replyToMessageId },
     request.app.locals.configuration.MAIN_APP_UPLOADS_DIRECTORY,
   );
   response.status(201).json({ message });

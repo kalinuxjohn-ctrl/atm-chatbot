@@ -21,11 +21,16 @@
         <form class="contact-search" data-contact-search-form>
           <label class="contact-search-field">
             <span data-icon="search"></span>
-            <span class="visually-hidden">Nouvelle conversation : chercher un collègue</span>
-            <input name="search" type="search" placeholder="Chercher un collègue…" maxlength="30" autocomplete="off" autocapitalize="none">
+            <span class="visually-hidden">Chercher un collègue ou un message</span>
+            <input name="search" type="search" placeholder="Chercher un collègue ou un message…" maxlength="100" autocomplete="off" autocapitalize="none">
           </label>
         </form>
-        <ul class="contact-results" data-contact-results hidden></ul>
+        <div class="search-results" data-search-results hidden>
+          <h2 class="search-results-title">Collègues</h2>
+          <ul class="contact-results" data-contact-results></ul>
+          <h2 class="search-results-title" data-message-results-title>Messages</h2>
+          <ul class="contact-results" data-message-results></ul>
+        </div>
         <ul class="conversation-list" data-conversation-list></ul>
         <div class="empty-state" data-conversation-list-empty hidden>
           <span data-icon="message"></span>
@@ -38,16 +43,40 @@
         <div class="thread-header" data-thread-header hidden>
           <button class="icon-button thread-back-button" type="button" data-back-to-list aria-label="Retour aux conversations"><span data-icon="arrowLeft"></span></button>
           <span data-thread-avatar></span>
-          <h2 class="thread-title" data-thread-title></h2>
+          <div class="thread-heading">
+            <h2 class="thread-title" data-thread-title></h2>
+            <p class="thread-presence" data-thread-presence></p>
+          </div>
+          <button class="icon-button" type="button" data-call-peer title="Appeler" aria-label="Appeler"><span data-icon="phone"></span></button>
+          <button class="icon-button" type="button" data-open-search title="Rechercher dans la conversation" aria-label="Rechercher dans la conversation"><span data-icon="search"></span></button>
+          <button class="icon-button" type="button" data-open-media title="Photos et messages vocaux" aria-label="Photos et messages vocaux"><span data-icon="image"></span></button>
         </div>
+        <form class="thread-search" data-thread-search role="search" hidden>
+          <input name="search" type="search" placeholder="Rechercher dans la conversation…" aria-label="Rechercher dans la conversation" maxlength="100" autocomplete="off">
+          <span class="thread-search-count" data-thread-search-count role="status"></span>
+          <button class="icon-button" type="button" data-search-older title="Résultat plus ancien" aria-label="Résultat plus ancien"><span data-icon="chevronUp"></span></button>
+          <button class="icon-button" type="button" data-search-newer title="Résultat plus récent" aria-label="Résultat plus récent"><span data-icon="chevronDown"></span></button>
+          <button class="icon-button" type="button" data-search-close title="Fermer la recherche" aria-label="Fermer la recherche"><span data-icon="close"></span></button>
+        </form>
         <div class="empty-state thread-empty-state" data-thread-empty-state>
           <span data-icon="message"></span>
           <strong>Choisissez une conversation</strong>
           <span>Vos échanges avec les collègues apparaissent ici : texte, photos et messages vocaux.</span>
         </div>
-        <ol class="message-list" data-message-list></ol>
+        <div class="message-area">
+          <ol class="message-list" data-message-list></ol>
+          <button class="jump-to-bottom" type="button" data-jump-to-bottom title="Derniers messages" aria-label="Aller aux derniers messages" hidden>
+            <span data-icon="chevronDown"></span><span class="counter-badge" data-jump-count hidden></span>
+          </button>
+        </div>
         <p class="form-error thread-error" data-thread-error role="alert" hidden></p>
         <form class="message-composer" data-message-composer hidden>
+          <!-- Message auquel on répond. -->
+          <div class="composer-reply" data-composer-reply hidden>
+            <div class="message-quote" data-composer-reply-quote></div>
+            <button class="icon-button composer-icon-button" type="button" data-cancel-reply title="Ne plus répondre à ce message" aria-label="Ne plus répondre à ce message"><span data-icon="close"></span></button>
+          </div>
+
           <!-- Photos choisies, affichées avant l'envoi (on peut en retirer). -->
           <ul class="composer-previews" data-image-previews aria-label="Photos à envoyer" hidden></ul>
 
@@ -78,10 +107,44 @@
       </section>
     </main>
 
+    <dialog class="messaging-dialog" data-media-dialog aria-labelledby="media-title">
+      <header class="messaging-dialog-header">
+        <h2 id="media-title">Médias de la conversation</h2>
+        <button class="icon-button" type="button" data-media-close title="Fermer" aria-label="Fermer"><span data-icon="close"></span></button>
+      </header>
+      <div class="media-tabs">
+        <button class="media-tab" type="button" data-media-kind="image" aria-pressed="true"><span data-icon="image"></span> Photos</button>
+        <button class="media-tab" type="button" data-media-kind="audio" aria-pressed="false"><span data-icon="microphone"></span> Messages vocaux</button>
+      </div>
+      <div class="messaging-dialog-body">
+        <ul data-media-content></ul>
+        <p class="media-status" data-media-status role="status"></p>
+        <button class="button button-secondary" type="button" data-media-older hidden><span data-icon="history"></span> Voir les médias précédents</button>
+      </div>
+    </dialog>
+
+    <dialog class="messaging-dialog" data-forward-dialog aria-labelledby="forward-title">
+      <form method="dialog">
+        <h2 id="forward-title">Transférer à…</h2>
+        <label class="contact-search-field">
+          <span data-icon="search"></span>
+          <span class="visually-hidden">Chercher un collègue</span>
+          <input name="search" type="search" placeholder="Chercher un collègue…" maxlength="30" autocomplete="off" autocapitalize="none">
+        </label>
+        <ul class="forward-contacts" data-forward-contacts></ul>
+        <p class="form-error" data-forward-error role="alert" hidden></p>
+        <footer class="messaging-dialog-actions">
+          <button class="button button-secondary" type="button" data-forward-cancel>Annuler</button>
+          <button class="button button-add" type="submit" data-forward-submit disabled><span data-icon="forward"></span> Transférer</button>
+        </footer>
+      </form>
+    </dialog>
+
     <!-- Visionneuse de photos (comme WhatsApp) : plein écran, photo précédente / suivante, téléchargement. -->
     <dialog class="image-viewer" data-image-viewer aria-label="Photo">
       <div class="image-viewer-toolbar">
         <span class="image-viewer-info" data-image-viewer-info></span>
+        <button class="image-viewer-button" type="button" data-image-viewer-show title="Voir dans la conversation" aria-label="Voir dans la conversation"><span data-icon="message"></span></button>
         <a class="image-viewer-button" data-image-viewer-download download title="Télécharger" aria-label="Télécharger la photo"><span data-icon="download"></span></a>
         <button class="image-viewer-button" type="button" data-image-viewer-close title="Fermer (Échap)" aria-label="Fermer"><span data-icon="close"></span></button>
       </div>

@@ -59,6 +59,11 @@ const ICON_SHAPES = {
   paperclip: [["path", {"d": "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"}]], // lucide: paperclip
   close: [["path", {"d": "M18 6 6 18"}], ["path", {"d": "m6 6 12 12"}]], // lucide: x
   check: [["path", {"d": "M20 6 9 17l-5-5"}]], // lucide: check
+  checkDouble: [["path", {"d": "M18 6 7 17l-5-5"}], ["path", {"d": "m22 10-7.5 7.5L13 16"}]], // lucide: check-check
+  reply: [["path", {"d": "M20 18v-2a4 4 0 0 0-4-4H4"}], ["path", {"d": "m9 17-5-5 5-5"}]], // lucide: reply
+  forward: [["path", {"d": "m15 17 5-5-5-5"}], ["path", {"d": "M4 18v-2a4 4 0 0 1 4-4h12"}]], // lucide: forward
+  copy: [["rect", {"width": "14", "height": "14", "x": "8", "y": "8", "rx": "2", "ry": "2"}], ["path", {"d": "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]], // lucide: copy
+  chevronUp: [["path", {"d": "m18 15-6-6-6 6"}]], // lucide: chevron-up
   arrowLeft: [["path", {"d": "m12 19-7-7 7-7"}], ["path", {"d": "M19 12H5"}]], // lucide: arrow-left
   chevronRight: [["path", {"d": "m9 18 6-6-6-6"}]], // lucide: chevron-right
   chevronDown: [["path", {"d": "m6 9 6 6 6-6"}]], // lucide: chevron-down

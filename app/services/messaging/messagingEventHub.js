@@ -13,7 +13,7 @@
  */
 
 import { trace } from "../../core/main_app/tracing.js";
-import { findParticipantTechnicianIds } from "../../models/messaging/conversationModel.js";
+import { findConversationPeers, findParticipantTechnicianIds, updateLastSeen } from "../../models/messaging/conversationModel.js";
 
 // Une ligne de commentaire régulière : les proxys ne ferment pas une connexion muette.
 const HEARTBEAT_MILLISECONDS = 25_000;
@@ -21,12 +21,33 @@ const HEARTBEAT_MILLISECONDS = 25_000;
 const MAXIMUM_STREAM_MILLISECONDS = 10 * 60 * 1000;
 const MAXIMUM_STREAMS_PER_USER = 8;
 const RECONNECT_DELAY_MILLISECONDS = 3_000;
+// Changer de page coupe puis rouvre la connexion : on attend avant de dire « hors ligne ».
+const OFFLINE_DELAY_MILLISECONDS = 6_000;
 
 /** technicianId -> ensemble des réponses HTTP ouvertes (un onglet = une réponse). */
 const openStreamsByTechnicianId = new Map();
 
 function writeEvent(response, eventName, data) {
   response.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+/** « En ligne » : au moins une page de l'application est ouverte. */
+export function isTechnicianOnline(technicianId) {
+  return openStreamsByTechnicianId.has(technicianId);
+}
+
+/** Prévient les collègues qui ont une conversation avec ce technicien qu'il arrive ou s'en va. */
+async function publishPresence(technicianId, isOnline) {
+  try {
+    if (!isOnline) await updateLastSeen(technicianId);
+    for (const peer of await findConversationPeers(technicianId)) {
+      for (const response of openStreamsByTechnicianId.get(peer.technicianId) ?? []) {
+        writeEvent(response, "presence", { conversationId: peer.conversationId, isOnline });
+      }
+    }
+  } catch (error) {
+    trace("ERROR", "Présence non diffusée", { errorMessage: error.message });
+  }
 }
 
 /** Ouvre le flux pour l'utilisateur ; renvoie false si trop d'onglets sont déjà connectés. */
@@ -49,29 +70,40 @@ export function openEventStream(user, request, response) {
   response.flushHeaders();
   response.write(`retry: ${RECONNECT_DELAY_MILLISECONDS}\n\n`);
   writeEvent(response, "ready", {});
+  const wasOnline = isTechnicianOnline(technicianId);
   streams.add(response);
   openStreamsByTechnicianId.set(technicianId, streams);
+  if (!wasOnline) publishPresence(technicianId, true);
 
   const heartbeatTimer = setInterval(() => response.write(": ping\n\n"), HEARTBEAT_MILLISECONDS);
   const lifetimeTimer = setTimeout(() => response.end(), MAXIMUM_STREAM_MILLISECONDS);
+  let isClosed = false;
   const closeStream = () => {
+    if (isClosed) return;
+    isClosed = true;
     clearInterval(heartbeatTimer);
     clearTimeout(lifetimeTimer);
     const userStreams = openStreamsByTechnicianId.get(technicianId);
     userStreams?.delete(response);
     if (userStreams?.size === 0) {
       openStreamsByTechnicianId.delete(technicianId);
+      setTimeout(() => {
+        if (!isTechnicianOnline(technicianId)) publishPresence(technicianId, false);
+      }, OFFLINE_DELAY_MILLISECONDS).unref();
     }
   };
   request.on("close", closeStream);
   response.on("close", closeStream);
 }
 
-/** Prévient chaque participant connecté. Une erreur ici ne fait jamais échouer l'envoi du message. */
-export async function publishConversationEvent(conversationId, eventName, data) {
+/**
+ * Prévient chaque participant connecté (ou un seul avec `only`, ou tous sauf un avec `except`). Une erreur ici ne fait jamais échouer l'envoi du message.
+ */
+export async function publishConversationEvent(conversationId, eventName, data, { only = null, except = null } = {}) {
   try {
     const participantTechnicianIds = await findParticipantTechnicianIds(conversationId);
     for (const technicianId of participantTechnicianIds) {
+      if (technicianId === except || (only !== null && technicianId !== only)) continue;
       for (const response of openStreamsByTechnicianId.get(technicianId) ?? []) {
         writeEvent(response, eventName, { conversationId, ...data });
       }

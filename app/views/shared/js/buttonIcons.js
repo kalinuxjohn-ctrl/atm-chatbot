@@ -21,6 +21,7 @@ const RULES = [
   [/mot de passe|clé/i, "key"],
   [/modifier|renommer|éditer/i, "edit"],
   [/réessayer|relire|recharger|actualiser|synchronis|relancer/i, "refresh"],
+  [/transférer/i, "forward"],
   [/envoyer|transmettre/i, "send"],
   [/^retour/i, "arrowLeft"],
   [/photo|image/i, "image"],
