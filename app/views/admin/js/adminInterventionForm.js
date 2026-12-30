@@ -2,6 +2,9 @@ import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { interventionAddApi } from "./atmChatbotAdminApi.js";
+import { addDeviceTypeIcons } from "/shared/js/deviceTypeSelect.js";
+import { showToast } from "/shared/js/toast.js";
+import { createActionPicker } from "./actionPicker.js";
 import { createAdminImagePicker } from "./adminImagePicker.js";
 
 // Seules les actions qui ont marché sont enregistrées : le chatbot ne s'en sert que pour
@@ -32,6 +35,7 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   const addPart = form.querySelector("[data-admin-add-part]");
   const submit = form.querySelector("[data-admin-intervention-submit]");
   const deviceTypeSelect = form.elements.namedItem("device_type");
+  addDeviceTypeIcons(deviceTypeSelect);
   let catalogActions = [];
   let baseContent = null; // contenu d'origine : garde les champs absents du formulaire (dates, ticket…)
   let nextSymptomId = 0;
@@ -39,6 +43,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
   let busy = false;
   // Photos de chaque symptôme et de chaque action (ligne -> sélecteur).
   const imagePickers = new WeakMap();
+  // Choix de l'action du catalogue (ligne -> sélecteur).
+  const actionPickers = new WeakMap();
   // Symptôme ou action d'origine de chaque ligne : retirer une ligne ne décale pas les autres.
   const originals = new WeakMap();
 
@@ -78,36 +84,6 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       input.add(new Option(label, value));
     }
     return input;
-  }
-
-  /**
-   * Liste déroulante précédée d'une zone de recherche : taper quelques mots
-   * ne garde que les choix qui les contiennent (le choix en cours reste
-   * toujours visible). Évite de faire défiler tout le catalogue.
-   */
-  function searchableSelect(selectElement, placeholder) {
-    const wrapper = createElementWithText("div", "searchable-select");
-    const search = document.createElement("input");
-    search.type = "search";
-    search.placeholder = placeholder;
-    search.setAttribute("aria-label", placeholder);
-    const count = createElementWithText("small", "muted searchable-select-count");
-    search.addEventListener("input", () => {
-      const words = search.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-      let shown = 0;
-      for (const option of selectElement.options) {
-        const visible = !option.value || option.selected || words.every((word) => option.text.toLocaleLowerCase().includes(word));
-        option.hidden = !visible;
-        if (visible && option.value) shown += 1;
-      }
-      count.textContent = words.length ? `${shown} action${shown > 1 ? "s" : ""} trouvée${shown > 1 ? "s" : ""}` : "";
-      const firstMatch = [...selectElement.options].find((option) => option.value && !option.hidden);
-      if (words.length && firstMatch && !selectElement.value) selectElement.size = Math.min(6, shown + 1);
-      if (!words.length) selectElement.size = 0;
-    });
-    selectElement.addEventListener("change", () => { selectElement.size = 0; });
-    wrapper.append(search, selectElement, count);
-    return wrapper;
   }
 
   /** Sélectionne `value`, en l'ajoutant si c'est une ancienne valeur absente des choix. */
@@ -158,18 +134,8 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         target.value = previous;
       }
       // Rattachement au catalogue : choix de l'admin, sinon nouvelle action créée automatiquement.
-      const catalogSelect = row.querySelector("[data-action-catalog]");
-      const selectedCatalogAction = catalogSelect.value;
       const deviceType = deviceTypeSelect.value;
-      catalogSelect.replaceChildren(new Option("Créer une nouvelle action (automatique)", ""));
-      for (const action of catalogActions) {
-        if (!action.device_type || !deviceType || action.device_type === deviceType) {
-          catalogSelect.add(new Option(action.canonical_text, String(action.action_id)));
-        }
-      }
-      catalogSelect.value = [...catalogSelect.options].some((option) => option.value === selectedCatalogAction)
-        ? selectedCatalogAction
-        : "";
+      actionPickers.get(row).setActions(catalogActions.filter((action) => !action.device_type || !deviceType || action.device_type === deviceType));
     }
     addSymptom.disabled = symptoms.length >= 20;
     addAction.disabled = actions.length >= 30;
@@ -211,24 +177,17 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
     text.addEventListener("change", () => refreshRows());
     const result = textarea(2000, "Ce que vous avez diagnostiqué et constaté après l'action, ex. Courroie usée ; après remplacement, les cartes sont de nouveau lues.");
     result.dataset.actionResult = "";
-    const catalogAction = select([]);
-    catalogAction.dataset.actionCatalog = "";
-    const catalogSearch = searchableSelect(catalogAction, "Rechercher une action du catalogue…");
+    const catalogPicker = createActionPicker();
+    actionPickers.set(row, catalogPicker);
     const outcome = select(ACTION_OUTCOMES);
     outcome.value = "resolved";
     outcome.dataset.actionOutcome = "";
     const target = select([]);
     target.dataset.actionTarget = "";
-    const confirmed = document.createElement("input");
-    confirmed.type = "checkbox";
-    confirmed.dataset.actionConfirmed = "";
-    confirmed.checked = actionList.children.length === 0;
-    const confirmedLabel = createElementWithText("label", "admin-intervention-checkbox");
-    confirmedLabel.append(confirmed, "Cette action est une solution confirmée");
     row.append(document.createElement("legend"), field("Action effectuée", text),
-      field("Rattacher à une action du catalogue", catalogSearch),
+      catalogPicker.element,
       field("Diagnostic et résultat observé", result), field("Effet de l'action", outcome),
-      field("Symptôme visé", target), confirmedLabel, photosField(row, "Photos de la solution"),
+      field("Symptôme visé", target), photosField(row, "Photos de la solution"),
       removeButton(row, "Retirer cette action"));
     actionList.append(row);
     refreshRows();
@@ -315,14 +274,10 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
       row.querySelector("[data-action-result]").value = action.result_description;
       imagePickers.get(row)?.setImageIds(action.image_ids ?? []);
       selectValue(row.querySelector("[data-action-outcome]"), action.outcome_status);
-      row.querySelector("[data-action-confirmed]").checked = Boolean(action.is_confirmed_solution);
       row.querySelector("[data-action-target]").value = action.targets_symptom_number
         ? symptomRows[action.targets_symptom_number - 1]?.dataset.symptomId ?? ""
         : "";
-      const catalogSelect = row.querySelector("[data-action-catalog]");
-      catalogSelect.value = action.catalog_action_id && [...catalogSelect.options].some((option) => option.value === String(action.catalog_action_id))
-        ? String(action.catalog_action_id)
-        : "";
+      actionPickers.get(row).setValue(action.catalog_action_id);
     }
     // Composants après les actions : leur liste « Action concernée » en a besoin.
     for (const part of content.parts ?? []) appendPart(part, actionRows);
@@ -370,18 +325,17 @@ function createInterventionEditor(form, { onSubmit, submitLabel }) {
         text: row.querySelector("[data-action-text]").value.trim(),
         result_description: row.querySelector("[data-action-result]").value.trim(),
         outcome_status: row.querySelector("[data-action-outcome]").value,
-        is_confirmed_solution: row.querySelector("[data-action-confirmed]").checked,
-        catalog_action_id: row.querySelector("[data-action-catalog]").value
-          ? Number(row.querySelector("[data-action-catalog]").value)
-          : null,
+        // Solution confirmée = action qui a réglé le problème d'une intervention résolue : déduit
+        // de « Effet de l'action », sans case à cocher en plus.
+        is_confirmed_solution: value("final_outcome_status") === "resolved"
+          && row.querySelector("[data-action-outcome]").value === "resolved",
+        catalog_action_id: Number(actionPickers.get(row).getValue()) || null,
         targets_symptom_number: target ? symptomRows.findIndex((symptom) => symptom.dataset.symptomId === target) + 1 : null,
         image_ids: imageIdsOf(row),
       };
     });
-    const hasSolution = actions.some((action) => action.is_confirmed_solution);
-    if (actions.some((action) => action.is_confirmed_solution && action.outcome_status !== "resolved")
-      || hasSolution !== (value("final_outcome_status") === "resolved")) {
-      showError("Une intervention résolue doit avoir au moins une solution confirmée avec l'effet « A réglé le problème ». Pour un autre état final, décochez les solutions confirmées.");
+    if (value("final_outcome_status") === "resolved" && !actions.some((action) => action.is_confirmed_solution)) {
+      showError("Intervention « Résolue » : au moins une action doit avoir l'effet « A réglé le problème ». Sinon, choisissez l'état final « Résolue en partie ».");
       return;
     }
     const body = {
@@ -480,13 +434,13 @@ export function connectAdminInterventionForm(section, onCreated) {
       }
       editor.reset();
       close();
-      successLine.textContent = `Intervention n° ${created.created_intervention_id} ajoutée. Origine : admin. Les symptômes sont indexés et les statistiques mises à jour.`;
-      successLine.hidden = false;
+      showToast(`Intervention n° ${created.created_intervention_id} ajoutée.`);
       try {
         await onCreated();
       } catch (error) {
         console.error("L'intervention est enregistrée, mais l'actualisation de la liste a échoué.", error);
-        successLine.textContent += " La liste n'a pas pu être actualisée : rechargez la page sans ajouter à nouveau l'intervention.";
+        successLine.textContent = "Intervention ajoutée, mais la liste n'a pas pu être actualisée : rechargez la page sans l'ajouter à nouveau.";
+        successLine.hidden = false;
       }
     },
   });

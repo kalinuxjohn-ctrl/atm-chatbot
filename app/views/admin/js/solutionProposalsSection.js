@@ -54,10 +54,10 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
       proposal.model_name,
       proposal.component_name,
       proposal.error_code ? `code ${proposal.error_code}` : null,
-    ].filter(Boolean).join(" · ");
+    ].filter(Boolean).join(" - ");
     titleBlock.append(
       createElementWithText("h3", "", `Proposition du technicien ${proposal.technician_name || `n° ${proposal.technician_id}`}`),
-      createElementWithText("p", "muted", [formatDateTime(proposal.created_at), equipment].filter(Boolean).join(" · ")),
+      createElementWithText("p", "muted", [formatDateTime(proposal.created_at), equipment].filter(Boolean).join(" - ")),
     );
     header.append(titleBlock, createStatusPill(proposal.status));
 
@@ -115,7 +115,7 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
 
   function createDecisionSummary(proposal) {
     return createFactList([
-      ["Décision", `${STATUS_LABELS[proposal.status]} par ${proposal.reviewed_by ?? "?"} · ${formatDateTime(proposal.reviewed_at)}`],
+      ["Décision", `${STATUS_LABELS[proposal.status]} par ${proposal.reviewed_by ?? "?"} - ${formatDateTime(proposal.reviewed_at)}`],
       ["Commentaire", proposal.admin_comment],
     ]);
   }
@@ -183,7 +183,7 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
         showPendingCount(proposals.length);
       }
       const statusLabel = STATUS_LABELS[selectedStatus].toLowerCase();
-      showSectionStatus(statusLine, proposals.length ? `${proposals.length} proposition${proposals.length > 1 ? "s" : ""} · ${statusLabel}` : "");
+      showSectionStatus(statusLine, proposals.length ? `${proposals.length} proposition${proposals.length > 1 ? "s" : ""} - ${statusLabel}` : "");
       proposalList.replaceChildren(
         ...(proposals.length
           ? proposals.map(createProposalCard)

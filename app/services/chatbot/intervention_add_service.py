@@ -937,11 +937,16 @@ def _existing_device_values(db: Session, existing: Device) -> dict:
 
 
 def _device_label(device: dict) -> str | None:
-    """Ex. « GAB · Opteva 720 · Branch 14, Main St », ou « … (nouvel appareil) »."""
+    """Ex. « GAB - Modèle : Opteva 720 - Lieu : Maroua », ou « … (nouvel appareil) »."""
     if not device:
         return None
-    parts = [(device.get("device_type") or "").upper(), device.get("model_name"), device.get("site_name") or device.get("serial_number")]
-    label = " · ".join(part for part in parts if part)
+    parts = [
+        (device.get("device_type") or "").upper(),
+        f"Modèle : {device['model_name']}" if device.get("model_name") else "",
+        f"Lieu : {device['site_name']}" if device.get("site_name") else "",
+        f"N° de série : {device['serial_number']}" if device.get("serial_number") and not device.get("site_name") else "",
+    ]
+    label = " - ".join(part for part in parts if part)
     return label if device.get("device_id") is not None else f"{label} (nouvel appareil)"
 
 

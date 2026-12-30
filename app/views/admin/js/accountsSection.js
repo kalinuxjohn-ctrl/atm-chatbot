@@ -5,6 +5,7 @@
  */
 
 import { requestJson } from "/shared/js/apiClient.js";
+import { showToast } from "/shared/js/toast.js";
 import { createAvatar, createButton, createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
 import { addPasswordVisibilityToggle } from "/shared/js/passwordVisibility.js";
@@ -49,7 +50,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
       showMessage(accountsError, error.message);
       return false;
     }
-    showMessage(accountsSuccess, successMessage);
+    showToast(successMessage);
     await loadAccounts();
     return true;
   }
@@ -148,7 +149,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
           method: "PUT",
           body: { username: fields.username.value.trim(), fullName: fields.fullName.value.trim(), phone: fields.phone.value.trim() },
         });
-        showMessage(accountsSuccess, `Compte « ${updatedAccount.username} » modifié.`);
+        showToast(`Compte « ${updatedAccount.username} » modifié.`);
         editRow.remove();
         await loadAccounts();
       } catch (error) {
@@ -213,7 +214,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     const userNames = createElementWithText("div", "user-identity-names");
     userNames.append(
       createElementWithText("strong", "", account.username),
-      createElementWithText("span", "muted", [account.fullName, account.phone].filter(Boolean).join(" · ")),
+      createElementWithText("span", "muted", [account.fullName, account.phone].filter(Boolean).join(" - ")),
     );
     userIdentity.append(createAvatar(account.username, { sizeClassName: "avatar-small" }), userNames);
     userCell.append(userIdentity);
@@ -281,7 +282,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     try {
       const { account } = await requestJson("/api/auth/accounts", { method: "POST", body: accountRequest });
       setCreationFormVisible(false);
-      showMessage(accountsSuccess, `Compte « ${account.username} » créé.`);
+      showToast(`Compte « ${account.username} » créé.`);
       await loadAccounts();
     } catch (error) {
       showMessage(creationError, error.message);

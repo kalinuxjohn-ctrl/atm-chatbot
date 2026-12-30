@@ -11,6 +11,7 @@
  */
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
+import { showToast } from "/shared/js/toast.js";
 import { createIcon } from "/shared/js/icons.js";
 import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { createZoomButton } from "/shared/js/imageLightbox.js";
@@ -54,7 +55,7 @@ export function connectDiagnosticImagesSection(section) {
 
     function refreshChosen() {
       const labels = targets[kind].filter((target) => selected.has(target.key)).map((target) => target.label);
-      chosen.textContent = labels.length ? `Choisi : ${labels.join(" · ")}` : "Rien de choisi.";
+      chosen.textContent = labels.length ? `Choisi : ${labels.join(" - ")}` : "Rien de choisi.";
     }
 
     function createOption(target) {
@@ -73,7 +74,7 @@ export function connectDiagnosticImagesSection(section) {
         DEVICE_LABELS[target.device_type] ?? "GAB / TPE",
         `${target.case_count} intervention${target.case_count > 1 ? "s" : ""}`,
         target.in_catalog ? null : "sera ajouté au catalogue",
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(" - ");
       label.append(checkbox, text, createElementWithText("small", "muted", details));
       item.append(label);
       item.dataset.search = target.label.toLocaleLowerCase();
@@ -166,12 +167,14 @@ export function connectDiagnosticImagesSection(section) {
       save.disabled = !changed;
       save.title = changed ? "" : "Aucune modification à enregistrer";
       message.textContent = changed ? "Modifications non enregistrées." : "";
+      message.classList.toggle("is-unsaved", changed);
     }
     for (const eventName of ["input", "change"]) body.addEventListener(eventName, refreshSaveState);
 
     save.addEventListener("click", async () => {
       if (!isChanged()) return;
       card.inert = true;
+      message.classList.remove("is-unsaved");
       message.textContent = "Enregistrement…";
       try {
         const updated = await imageApi.setLinks(image.image_id, {
@@ -200,8 +203,7 @@ export function connectDiagnosticImagesSection(section) {
         const result = updated.status === "published"
           ? `Image n° ${updated.image_id} enregistrée : l'ATM-Chatbot la montrera dans ses diagnostics.`
           : `Image n° ${updated.image_id} enregistrée, mais elle n'illustre encore aucune solution ni aucun symptôme.`;
-        updatedCard.showMessage(result);
-        showSectionStatus(statusLine, result);
+        showToast(result);
         if (isNew) updatedCard.element.scrollIntoView({ block: "nearest" });
       } catch (error) {
         card.inert = false;
@@ -221,7 +223,7 @@ export function connectDiagnosticImagesSection(section) {
         (isNew ? newCards : savedCards).delete(image.image_id);
         card.remove();
         refreshEmptyMessage();
-        showSectionStatus(statusLine, `Image n° ${image.image_id} supprimée.`);
+        showToast(`Image n° ${image.image_id} supprimée.`);
       } catch (error) {
         message.textContent = error.message;
         remove.disabled = false;
@@ -239,7 +241,6 @@ export function connectDiagnosticImagesSection(section) {
         solutions.refresh();
         symptoms.refresh();
       },
-      showMessage: (text) => { message.textContent = text; },
     };
   }
 

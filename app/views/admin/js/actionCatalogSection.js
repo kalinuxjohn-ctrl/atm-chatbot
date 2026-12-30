@@ -1,12 +1,15 @@
 import { createElementWithText } from "/shared/js/domHelpers.js";
+import { showToast } from "/shared/js/toast.js";
 import { actionCatalogApi, imageApi } from "./atmChatbotAdminApi.js";
 import { createAdminImagePicker } from "./adminImagePicker.js";
 import { showSectionStatus } from "./administrationWidgets.js";
+import { addDeviceTypeIcons } from "/shared/js/deviceTypeSelect.js";
 
 export function connectActionCatalogSection(section, onActionsChanged) {
   const form = section.querySelector("[data-action-catalog-form]");
   const actionInput = form.elements.canonical_text;
   const deviceTypeInput = form.elements.device_type;
+  addDeviceTypeIcons(deviceTypeInput);
   const statusLine = section.querySelector("[data-action-catalog-status]");
   const searchInput = section.querySelector("[data-action-catalog-search]");
   const lists = {
@@ -49,11 +52,18 @@ export function connectActionCatalogSection(section, onActionsChanged) {
         return;
       }
       panel = createElementWithText("div", "action-catalog-photos");
-      const picker = createAdminImagePicker({ label: "Ajouter des photos" });
+      const picker = createAdminImagePicker({ label: "Ajouter des photos", onChange: () => refreshSaveState() });
+      let refreshSaveState = () => {};
       picker.setImageIds(action.image_ids ?? []);
       const hint = createElementWithText("p", "muted", "Ces photos accompagnent la solution quand l'ATM-Chatbot la propose. Elles sont aussi écrites dans le fichier JSON de la solution.");
-      const save = createElementWithText("button", "button button-add button-small", "Enregistrer les photos");
+      const save = createElementWithText("button", "button button-add button-small", "Sauvegarder les modifications");
       save.type = "button";
+      const savedIds = () => (action.image_ids ?? []).join();
+      refreshSaveState = () => {
+        save.disabled = picker.getImageIds().join() === savedIds();
+        save.title = save.disabled ? "Aucune modification à enregistrer" : "";
+      };
+      refreshSaveState();
       const message = createElementWithText("p", "admin-image-picker-message");
       message.hidden = true;
       save.addEventListener("click", async () => {
@@ -66,16 +76,15 @@ export function connectActionCatalogSection(section, onActionsChanged) {
         try {
           const saved = await imageApi.replaceForAction(action.action_id, picker.getImageIds());
           action.image_ids = saved.map((image) => image.image_id);
+          // Le panneau reste ouvert : refermé, la liste remontait et on perdait l'action des yeux.
           refreshPhotoCounts(action);
-          panel.remove();
-          panel = null;
-          toggle.setAttribute("aria-expanded", "false");
-          showSectionStatus(statusLine, `Photos de « ${action.canonical_text} » enregistrées.`);
+          message.hidden = true;
+          showToast(`Photos de « ${action.canonical_text} » enregistrées.`);
         } catch (error) {
           message.textContent = error.message;
           message.hidden = false;
         } finally {
-          save.disabled = false;
+          refreshSaveState();
         }
       });
       panel.append(hint, picker.element, save, message);
@@ -156,7 +165,7 @@ export function connectActionCatalogSection(section, onActionsChanged) {
       onActionsChanged(actions);
       renderActions();
       form.reset();
-      showSectionStatus(statusLine, `« ${action.canonical_text} » ajoutée au catalogue.`);
+      showToast(`« ${action.canonical_text} » ajoutée au catalogue.`);
       actionInput.focus();
     } catch (error) {
       showSectionStatus(statusLine, error.message, { isError: true });

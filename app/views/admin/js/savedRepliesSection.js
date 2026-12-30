@@ -7,7 +7,10 @@
  */
 
 import { createButton, createElementWithText } from "/shared/js/domHelpers.js";
+import { showToast } from "/shared/js/toast.js";
 import { createIcon } from "/shared/js/icons.js";
+import { addDeviceTypeIcons } from "/shared/js/deviceTypeSelect.js";
+import { searchRank } from "./searchRanking.js";
 import { errorCodeResource, usualProblemResource } from "./atmChatbotAdminApi.js";
 import {
   DEVICE_TYPE_LABELS,
@@ -17,7 +20,7 @@ import {
   showSectionStatus,
 } from "./administrationWidgets.js";
 
-const DEVICE_TYPE_OPTIONS = [["", "Choisir…"], ["gab", "GAB"], ["tpe", "TPE"]];
+const DEVICE_TYPE_OPTIONS = [["tpe", "TPE"], ["gab", "GAB"]];
 const REPLY_HINT = "Une ligne = un paragraphe dans le chat. Ex. « 1. Mettez l'appareil hors service. »";
 
 /** Champ de formulaire décrit par { name, label, type, required, maxLength, options, hint, placeholder }. */
@@ -34,8 +37,11 @@ function createFormField(fieldDescription, currentValue) {
   if (fieldDescription.type === "select") {
     input = document.createElement("select");
     for (const [optionValue, optionLabel] of fieldDescription.options) {
-      input.add(new Option(optionLabel, optionValue, false, String(currentValue ?? "") === optionValue));
+      input.add(new Option(optionLabel, optionValue, false, currentValue === optionValue));
     }
+    // Fiche ancienne sans équipement : aucun choix fait à sa place.
+    if (currentValue === null) input.selectedIndex = -1;
+    if (fieldDescription.name === "device_type") addDeviceTypeIcons(input);
   } else if (fieldDescription.type === "textarea") {
     input = document.createElement("textarea");
     input.rows = 5;
@@ -110,18 +116,15 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fieldGroups, 
   const noRecordMessage = createEmptyListMessage("inbox", `Aucun ${nouns.one} pour l'instant.`);
   const noResultMessage = createEmptyListMessage("search", "Aucun résultat pour cette recherche.");
 
-  function matchesSearch(record) {
-    const searchedText = searchInput.value.trim().toLowerCase();
-    if (!searchedText) {
-      return true;
-    }
+  /** Rang de la fiche pour la recherche en cours (0 = le plus proche), null si elle ne correspond pas. */
+  function rankOf(record) {
     const { title, pills, body } = describeRecord(record);
-    return [title, body, ...pills].join(" ").toLowerCase().includes(searchedText);
+    return searchRank(searchInput.value, { code: record.code, title: record.code ? record.label : title, body, details: pills.join(" ") });
   }
 
   /** Formulaire d'ajout (record = null) ou de modification, à la place de `placeholderElement`. */
   function createRecordForm(record, onClose) {
-    const recordForm = createElementWithText("form", "card record-form");
+    const recordForm = createElementWithText("form", `card record-form${record ? "" : " is-new-record"}`);
     recordForm.noValidate = true;
     const formTitle = createElementWithText("h3", "", record ? `Modifier « ${describeRecord(record).title} »` : `Nouveau ${nouns.one}`);
     const errorMessage = createElementWithText("p", "form-error");
@@ -153,7 +156,7 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fieldGroups, 
         }
         placeRecord(savedRecord, record);
         renderRecords();
-        showSectionStatus(statusLine, record ? `« ${describeRecord(savedRecord).title} » enregistré.` : `« ${describeRecord(savedRecord).title} » ajouté.`);
+        showToast(record ? `« ${describeRecord(savedRecord).title} » enregistré.` : `« ${describeRecord(savedRecord).title} » ajouté.`);
       } catch (error) {
         errorMessage.textContent = error.message;
         errorMessage.hidden = false;
@@ -190,7 +193,7 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fieldGroups, 
           records = records.filter((item) => item.id !== record.id);
           elementsByRecordId.delete(record.id);
           renderRecords();
-          showSectionStatus(statusLine, `« ${title} » supprimé.`);
+          showToast(`« ${title} » supprimé.`);
         } catch (error) {
           deleteButton.disabled = false;
           showSectionStatus(statusLine, error.message, { isError: true });
@@ -221,13 +224,20 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fieldGroups, 
     records = others;
   }
 
-  /** La recherche masque les cartes ; un formulaire ouvert reste toujours visible. */
+  /** La recherche masque les cartes et met les plus proches en tête ; un formulaire ouvert reste toujours visible. */
   function applySearch() {
     let visibleCount = 0;
+    const ranks = new Map(records.map((record) => [record, rankOf(record)]));
+    // Tri stable : sans recherche, ou à rang égal, l'ordre habituel est gardé.
+    const sorted = [...records].sort((first, second) => (ranks.get(first) ?? 99) - (ranks.get(second) ?? 99));
+    const elements = sorted.map((record) => elementsByRecordId.get(record.id)).filter(Boolean);
+    // On ne déplace que si l'ordre change : un champ en cours de saisie garde le curseur.
+    const shown = [...recordList.children].filter((element) => elements.includes(element));
+    if (shown.some((element, index) => element !== elements[index])) noRecordMessage.before(...elements);
     for (const record of records) {
       const element = elementsByRecordId.get(record.id);
       if (!element) continue;
-      element.hidden = element.tagName !== "FORM" && !matchesSearch(record);
+      element.hidden = element.tagName !== "FORM" && ranks.get(record) === null;
       if (!element.hidden) visibleCount += 1;
     }
     noRecordMessage.hidden = records.length > 0 || Boolean(newRecordForm);
@@ -292,19 +302,14 @@ export function createErrorCodesSection({ showRecordCount }) {
       { title: "La réponse", icon: "message", fields: [
         { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", maxLength: 5000, hint: REPLY_HINT },
       ] },
-      { title: "D'où vient l'information (facultatif)", icon: "clipboardList", fields: [
-        { name: "documentation.source", label: "Manuel d'origine", type: "text", maxLength: 200, placeholder: "Ex. CMD V4_ET_MAJ.pdf", hint: "Pour retrouver et vérifier l'information plus tard." },
-        { name: "documentation.source_page", label: "Page du manuel", type: "number", placeholder: "Ex. 6" },
-      ] },
     ],
     describeRecord: (record) => ({
       title: record.label ? `${record.code} - ${record.label}` : record.code,
       pills: [
-        `N° ${record.catalog_number} - JSON ${record.catalog_number}.json`,
-        ...(record.documentation?.module ? [record.documentation.module] : []),
-        ...(record.documentation?.source ? [`${record.documentation.source}${record.documentation.source_page ? ` - p. ${record.documentation.source_page}` : ""}`] : []),
-        record.device_type && record.reply ? `Dans l’ATM-Chatbot - ${DEVICE_TYPE_LABELS[record.device_type]}` : "Absent du menu",
-        ...(record.fault ? [`Panne ${record.fault.code || record.fault.name}`] : []),
+        record.device_type ? `Type : ${DEVICE_TYPE_LABELS[record.device_type]}` : "Type : à choisir",
+        ...(record.documentation?.module ? [`Modèle : ${record.documentation.module}`] : []),
+        ...(record.documentation?.component ? [`Composant : ${record.documentation.component}`] : []),
+        ...(record.fault ? [`Panne : ${record.fault.code || record.fault.name}`] : []),
       ],
       body: record.reply || "Aucune réponse enregistrée.",
     }),
@@ -331,7 +336,7 @@ export function createUsualProblemsSection({ showRecordCount }) {
     ],
     describeRecord: (record) => ({
       title: record.label,
-      pills: [DEVICE_TYPE_LABELS[record.device_type] ?? record.device_type, `Position ${record.display_order}`],
+      pills: [`Type : ${DEVICE_TYPE_LABELS[record.device_type] ?? record.device_type}`, `Position : ${record.display_order}`],
       body: record.reply,
     }),
   });

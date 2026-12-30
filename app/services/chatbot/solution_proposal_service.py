@@ -436,7 +436,7 @@ def _resolve_active_problem(db: Session, context: dict) -> ActiveProblem:
         "label": getattr(symptom, "canonical_text", None) or problem_text,
         "description": problem_text,
         "component_name": getattr(component, "name", None),
-        "device_label": " · ".join(part for part in (device_type.upper(), model_name) if part),
+        "device_label": " - ".join(part for part in (device_type.upper(), f"Modèle : {model_name}" if model_name else "") if part),
         "error_code": getattr(error_code, "code", None) or context.get("error_code"),
     }
     return ActiveProblem(

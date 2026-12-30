@@ -11,6 +11,7 @@
  */
 
 import { claudeAccessApi } from "./atmChatbotAdminApi.js";
+import { showToast } from "/shared/js/toast.js";
 import { showSectionStatus } from "./administrationWidgets.js";
 
 /** Change le texte d'un bouton sans effacer son icône. */
@@ -63,10 +64,10 @@ export function connectClaudeAccessSection(section) {
       detail.classList.toggle("is-active", detail.dataset.claudeAccessDetail === access.access_mode);
     }
     section.querySelector('[data-claude-access-configuration="api"]').textContent = access.is_api_configured
-      ? `Clé configurée sur le serveur · modèle ${access.api_model}`
+      ? `Clé configurée sur le serveur - modèle ${access.api_model}`
       : "Aucune clé API configurée sur le serveur.";
     section.querySelector('[data-claude-access-configuration="claude_code"]').textContent = access.is_claude_code_configured
-      ? `Jeton d’abonnement configuré sur le serveur · modèle ${access.claude_code_model}`
+      ? `Jeton d’abonnement configuré sur le serveur - modèle ${access.claude_code_model}`
       : "Aucun jeton d’abonnement configuré sur le serveur.";
     historyLine.textContent = access.is_chosen_by_administrator
       ? `Mode actif : ${ACCESS_MODE_LABELS[access.access_mode]}, choisi le ${formatDateTime(access.updated_at)}${access.updated_by ? ` par ${access.updated_by}` : ""}.`
@@ -118,7 +119,8 @@ export function connectClaudeAccessSection(section) {
       renderAccess(await claudeAccessApi.change(requestedMode));
       testResult.hidden = true;  // l'ancien résultat concernait l'autre mode
       setButtonLabel(testButton, "Lancer le test");
-      showSectionStatus(statusLine, `Claude est maintenant utilisé par « ${ACCESS_MODE_LABELS[requestedMode]} ».`);
+      showSectionStatus(statusLine, "");
+      showToast(`Claude est maintenant utilisé par « ${ACCESS_MODE_LABELS[requestedMode]} ».`);
     } catch (error) {
       // Mode refusé par le serveur (non configuré) : l'interrupteur reste sur le mode actif.
       errorLine.textContent = error.message;
@@ -205,7 +207,7 @@ export function connectClaudeAccessSection(section) {
       const result = await claudeAccessApi.synchronizeToken();
       renderAccess(await claudeAccessApi.read());
       if (result.is_synchronized) {
-        showSectionStatus(tokenStatusLine, "Clé synchronisée.");
+        showToast("Clé synchronisée.");
       } else {
         tokenErrorLine.textContent = `Clé non synchronisée. ${result.cause}`;
         tokenErrorLine.hidden = false;

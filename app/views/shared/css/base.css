@@ -3318,3 +3318,93 @@ html.is-embedded-page body { padding: 0 !important; }
 :root:root .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)):hover:not(:disabled) { background: #ffd9b0; border-color: #b85f0c; }
 :root:root[data-theme="dark"] .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)) { background: #4a2d12; border-color: #e08a3c; color: #ffd9b0; }
 :root:root[data-theme="dark"] .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)):hover:not(:disabled) { background: #5d3a18; }
+
+:root { --choice-accent: #2f74c9; --device-gab: #1d5fb8; --device-tpe: #1f8a4c; }
+:root[data-theme="gab"] { --choice-accent: #8a5a2b; --device-gab: #8a4b14; --device-tpe: #2f7a44; }
+:root[data-theme="ardoise"] { --choice-accent: #bf5619; --device-gab: #bf5619; --device-tpe: #24707f; }
+:root[data-theme="dark"] { --choice-accent: #7fb2ff; --device-gab: #7fb2ff; --device-tpe: #6fd39a; }
+
+/* ---------- Menus déroulants : même présentation partout ---------- */
+:root:root select:not([multiple]) {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--color-surface);
+  border: 1.5px solid color-mix(in srgb, var(--choice-accent) 45%, transparent);
+  border-radius: 12px;
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+:root:root select:not([multiple]):hover { border-color: var(--choice-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--choice-accent) 16%, transparent); }
+@supports (appearance: base-select) {
+  :root:root select:not([multiple]), :root:root select:not([multiple])::picker(select) { appearance: base-select; }
+  :root:root select:not([multiple]) { align-items: center; }
+  :root:root select::picker-icon { color: var(--choice-accent); transition: rotate 150ms ease; }
+  :root:root select:open::picker-icon { rotate: 180deg; }
+  :root:root select::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    background: var(--color-surface);
+    border: 1px solid color-mix(in srgb, var(--choice-accent) 45%, transparent);
+    border-radius: 14px;
+    box-shadow: 0 16px 36px rgb(15 23 42 / 24%);
+    max-height: min(360px, 60dvh);
+    overflow-y: auto;
+  }
+  :root:root select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    color: var(--color-text);
+    font-weight: 600;
+    white-space: normal;
+  }
+  :root:root select option + option { margin-top: 3px; padding-top: 8px; }
+  :root:root select option::checkmark { order: 2; margin-left: auto; color: var(--choice-accent); font-weight: 800; }
+  :root:root select option:is(:hover, :focus) { background: color-mix(in srgb, var(--choice-accent) 12%, transparent); color: var(--color-text); }
+  :root:root select option:checked { background: color-mix(in srgb, var(--choice-accent) 20%, transparent); color: var(--color-text); }
+}
+
+/* Choix GAB / TPE : icône dans le menu ouvert et dans le champ fermé (deviceTypeSelect.js). */
+select selectedcontent { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+select > button { display: contents; }
+.device-type-icon { flex: none; width: 24px; height: 24px; color: var(--choice-accent); }
+.device-type-icon.is-gab { color: var(--device-gab); }
+.device-type-icon.is-tpe { color: var(--device-tpe); }
+
+/* ---------- Confirmation en haut de l'écran, quelques secondes (toast.js) ---------- */
+.app-toast {
+  position: fixed;
+  inset: 14px auto auto 50%;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(92vw, 560px);
+  margin: 0;
+  padding: 9px 16px;
+  translate: -50% 0;
+  background: #eceff3;
+  border: 1px solid #c3cad4;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 24%);
+  color: #4b5563;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  animation: app-toast-enter 200ms ease-out;
+}
+.app-toast .icon { flex: none; width: 17px; height: 17px; color: #1f8a4c; }
+:root[data-theme="dark"] .app-toast { background: #2b3036; border-color: #49515b; color: #c9d1da; }
+:root[data-theme="dark"] .app-toast .icon { color: #6fd39a; }
+@keyframes app-toast-enter { from { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .app-toast { animation: none; } }
+
+/* Choix du thème : place pour la pastille de couleur. */
+:root:root .theme-picker select:not([multiple]) { min-height: 50px; padding-left: 52px; }
