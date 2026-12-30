@@ -53,6 +53,10 @@ export async function createAccount({ username, password, role, existingTechnici
         if (technician.hasAccount) {
           throw new StateConflictError("Ce technicien a déjà un compte.");
         }
+        // Nom ou téléphone saisis avec le n° : ils complètent la fiche ; laissés vides, elle garde les siens.
+        if (fullName !== undefined || phone !== undefined) {
+          await updateTechnicianNameAndPhone(accountTechnicianId, fullName ?? technician.fullName, phone ?? technician.phone, databaseClient);
+        }
       } else {
         accountTechnicianId = await insertMinimalTechnician(fullName ?? username, databaseClient, phone);
       }

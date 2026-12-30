@@ -18,6 +18,8 @@ import { createImageStrip } from "./adminImagePicker.js";
 import {
   STATUS_LABELS,
   connectStatusFilter,
+  mayLeaveUnsavedCards,
+  watchUnsavedCards,
   createDecisionForm,
   createDecisionNotice,
   createEmptyListMessage,
@@ -249,6 +251,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
             },
             onCancel() {
               editorForm.remove();
+              card.removeAttribute("data-unsaved");
               shown.forEach((child) => { child.hidden = false; });
               modifyButton.focus();
             },
@@ -303,10 +306,12 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
   }
 
   async function loadInterventionAdds() {
+    const requestedStatus = selectedStatus;
     showSectionStatus(statusLine, "Chargement…");
     requestList.replaceChildren();
     try {
-      const interventionAdds = await interventionAddApi.list(selectedStatus);
+      const interventionAdds = await interventionAddApi.list(requestedStatus);
+      if (requestedStatus !== selectedStatus) return; // un autre onglet a été ouvert entre-temps
       if (selectedStatus === "pending") {
         showPendingCount(interventionAdds.length);
       }
@@ -318,14 +323,15 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
           : [createEmptyListMessage(selectedStatus === "pending" ? "inbox" : "history", `Aucune demande ${statusLabel}.`, selectedStatus === "pending" ? "Tout est à jour." : "")]),
       );
     } catch (error) {
-      showSectionStatus(statusLine, error.message, { isError: true });
+      if (requestedStatus === selectedStatus) showSectionStatus(statusLine, error.message, { isError: true });
     }
   }
 
   connectStatusFilter(sectionElement.querySelector('[data-status-filter="interventions"]'), (status) => {
     selectedStatus = status;
     loadInterventionAdds();
-  });
+  }, () => mayLeaveUnsavedCards(requestList));
+  watchUnsavedCards(requestList);
 
   const interventionForm = connectAdminInterventionForm(sectionElement, async () => {
     const approvedTab = sectionElement.querySelector('[data-status="approved"]');

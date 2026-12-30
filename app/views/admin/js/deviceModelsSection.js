@@ -51,12 +51,12 @@ export function connectDeviceModelsSection(section) {
     }));
   }
 
-  async function load() {
+  async function load(successMessage = "") {
     showSectionStatus(statusLine, "Chargement des modèles…");
     try {
       const models = await deviceModelCatalogApi.list();
       renderModels(models);
-      showSectionStatus(statusLine, `${models.length} modèle${models.length === 1 ? "" : "s"} au catalogue.`);
+      showSectionStatus(statusLine, successMessage || `${models.length} modèle${models.length === 1 ? "" : "s"} au catalogue.`);
     } catch (error) {
       showSectionStatus(statusLine, error.message, { isError: true });
     }
@@ -84,11 +84,7 @@ export function connectDeviceModelsSection(section) {
     try {
       const created = await deviceModelCatalogApi.create(payload);
       form.reset();
-      showSectionStatus(
-        statusLine,
-        `Modèle « ${created.model_name} » (${DEVICE_TYPE_LABELS[created.device_type]}) ajouté au catalogue.`,
-      );
-      await load();
+      await load(`Modèle « ${created.model_name} » (${DEVICE_TYPE_LABELS[created.device_type]}) ajouté au catalogue.`);
     } catch (error) {
       errorLine.textContent = error.message;
       errorLine.hidden = false;
@@ -97,5 +93,5 @@ export function connectDeviceModelsSection(section) {
     }
   });
 
-  return { load };
+  return { load: () => load() };
 }
