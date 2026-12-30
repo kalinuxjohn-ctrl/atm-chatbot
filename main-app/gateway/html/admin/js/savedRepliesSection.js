@@ -7,6 +7,7 @@
  */
 
 import { createButton, createElementWithText } from "/shared/js/domHelpers.js";
+import { createIcon } from "/shared/js/icons.js";
 import { errorCodeResource, usualProblemResource } from "./atmChatbotAdminApi.js";
 import {
   DEVICE_TYPE_LABELS,
@@ -16,11 +17,19 @@ import {
   showSectionStatus,
 } from "./administrationWidgets.js";
 
+const DEVICE_TYPE_OPTIONS = [["", "Choisir…"], ["gab", "GAB"], ["tpe", "TPE"]];
 const REPLY_HINT = "Une ligne = un paragraphe dans le chat. Ex. « 1. Mettez l'appareil hors service. »";
 
-/** Champ de formulaire décrit par { name, label, type, required, maxLength, options, hint }. */
+/** Champ de formulaire décrit par { name, label, type, required, maxLength, options, hint, placeholder }. */
 function createFormField(fieldDescription, currentValue) {
-  const fieldLabel = createElementWithText("label", `form-field${fieldDescription.type === "textarea" ? " form-field-wide" : ""}`, fieldDescription.label);
+  const fieldLabel = createElementWithText("label", `form-field${fieldDescription.type === "textarea" ? " form-field-wide" : ""}`);
+  const title = createElementWithText("span", "form-field-title", fieldDescription.label);
+  if (fieldDescription.required) {
+    const mark = createElementWithText("span", "required-mark", "*");
+    mark.setAttribute("aria-hidden", "true");
+    title.append(mark);
+  }
+  fieldLabel.append(title);
   let input;
   if (fieldDescription.type === "select") {
     input = document.createElement("select");
@@ -38,6 +47,7 @@ function createFormField(fieldDescription, currentValue) {
   }
   input.name = fieldDescription.name;
   input.required = Boolean(fieldDescription.required);
+  if (fieldDescription.placeholder) input.placeholder = fieldDescription.placeholder;
   if (fieldDescription.maxLength) {
     input.maxLength = fieldDescription.maxLength;
   }
@@ -46,6 +56,18 @@ function createFormField(fieldDescription, currentValue) {
     fieldLabel.append(createElementWithText("span", "muted form-field-hint", fieldDescription.hint));
   }
   return fieldLabel;
+}
+
+/** Parties du formulaire : { title, icon, fields }, chacune dans son cadre titré. */
+function createFieldGroup(group, record) {
+  const box = createElementWithText("fieldset", "record-form-group");
+  const legend = createElementWithText("legend");
+  legend.append(createIcon(group.icon), createElementWithText("span", "", group.title));
+  const grid = createElementWithText("div", "form-grid");
+  grid.append(...group.fields.map((fieldDescription) => createFormField(fieldDescription,
+    fieldDescription.name.split(".").reduce((value, key) => value?.[key], record))));
+  box.append(legend, grid);
+  return box;
 }
 
 /** Valeurs du formulaire prêtes à envoyer : champ vide -> null, nombre -> Number. */
@@ -68,12 +90,13 @@ function readFormValues(formElement, fieldDescriptions, record) {
  * @param {string} configuration.sectionName        valeur de data-section dans index.html
  * @param {object} configuration.resource           client { list, create, update, remove }
  * @param {{ one: string, many: string }} configuration.nouns
- * @param {object[]} configuration.fields           champs du formulaire
+ * @param {object[]} configuration.fieldGroups      parties du formulaire
  * @param {(record) => { title, pills: string[], body }} configuration.describeRecord
  * @param {(first, second) => number} configuration.compareRecords  même ordre que le serveur
  * @param {(count: number) => void} configuration.showRecordCount
  */
-function createSavedRepliesSection({ sectionName, resource, nouns, fields, describeRecord, compareRecords, showRecordCount }) {
+function createSavedRepliesSection({ sectionName, resource, nouns, fieldGroups, describeRecord, compareRecords, showRecordCount }) {
+  const fields = fieldGroups.flatMap((group) => group.fields);
   const sectionElement = document.querySelector(`[data-section="${sectionName}"]`);
   const statusLine = sectionElement.querySelector(`[data-section-status="${sectionName}"]`);
   const recordList = sectionElement.querySelector(`[data-record-list="${sectionName}"]`);
@@ -101,16 +124,13 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
     const recordForm = createElementWithText("form", "card record-form");
     recordForm.noValidate = true;
     const formTitle = createElementWithText("h3", "", record ? `Modifier « ${describeRecord(record).title} »` : `Nouveau ${nouns.one}`);
-    const fieldGrid = createElementWithText("div", "form-grid");
-    fieldGrid.append(...fields.map((fieldDescription) => createFormField(fieldDescription,
-      fieldDescription.name.split(".").reduce((value, key) => value?.[key], record))));
     const errorMessage = createElementWithText("p", "form-error");
     errorMessage.setAttribute("role", "alert");
     errorMessage.hidden = true;
     const actions = createElementWithText("div", "form-actions");
     const saveButton = createButton(record ? "Enregistrer" : "Ajouter", { className: record ? "button" : "button button-add", type: "submit" });
     actions.append(createButton("Annuler", { className: "button button-secondary", onClick: onClose }), saveButton);
-    recordForm.append(formTitle, fieldGrid, errorMessage, actions);
+    recordForm.append(formTitle, ...fieldGroups.map((group) => createFieldGroup(group, record)), errorMessage, actions);
 
     recordForm.addEventListener("submit", async (submitEvent) => {
       submitEvent.preventDefault();
@@ -261,28 +281,29 @@ export function createErrorCodesSection({ showRecordCount }) {
     compareRecords: (first, second) => first.code.localeCompare(second.code, "fr"),
     nouns: { one: "code d'erreur", many: "codes d'erreur" },
     showRecordCount,
-    fields: [
-      { name: "code", label: "Code", type: "text", required: true, maxLength: 50, hint: "Tel qu'affiché par l'équipement, ex. E42." },
-      { name: "documentation.module", label: "Module concerné", type: "text", maxLength: 100, hint: "Ex. CMD-V4 (142, 153), pas le modèle complet du GAB." },
-      { name: "documentation.component", label: "Composant concerné", type: "text", maxLength: 300 },
-      { name: "documentation.source", label: "Document source", type: "text", maxLength: 200 },
-      { name: "documentation.source_page", label: "Page source", type: "number" },
-      { name: "label", label: "Libellé", type: "text", maxLength: 500, hint: "Affiché dans le menu, à côté du code." },
-      {
-        name: "device_type",
-        label: "Équipement",
-        type: "select",
-        options: [["", "Aucun (absent du menu de l’ATM-Chatbot)"], ["gab", "GAB"], ["tpe", "TPE"]],
-      },
-      { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", maxLength: 5000, hint: REPLY_HINT },
+    fieldGroups: [
+      { title: "Le code", icon: "errorCode", fields: [
+        { name: "device_type", label: "Type d'équipement", type: "select", required: true, options: DEVICE_TYPE_OPTIONS },
+        { name: "code", label: "Code", type: "text", required: true, maxLength: 50, placeholder: "Ex. E42", hint: "Tel qu'affiché par l'équipement." },
+        { name: "label", label: "Libellé", type: "text", maxLength: 500, placeholder: "Ex. Logiciel défectueux", hint: "Affiché dans le menu, à côté du code." },
+        { name: "documentation.module", label: "Modèle concerné", type: "text", maxLength: 100, placeholder: "Ex. CMD-V4 (142, 153)" },
+        { name: "documentation.component", label: "Composant concerné", type: "text", maxLength: 300, placeholder: "Ex. Lecteur de carte" },
+      ] },
+      { title: "La réponse", icon: "message", fields: [
+        { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", maxLength: 5000, hint: REPLY_HINT },
+      ] },
+      { title: "D'où vient l'information (facultatif)", icon: "clipboardList", fields: [
+        { name: "documentation.source", label: "Manuel d'origine", type: "text", maxLength: 200, placeholder: "Ex. CMD V4_ET_MAJ.pdf", hint: "Pour retrouver et vérifier l'information plus tard." },
+        { name: "documentation.source_page", label: "Page du manuel", type: "number", placeholder: "Ex. 6" },
+      ] },
     ],
     describeRecord: (record) => ({
       title: record.label ? `${record.code} - ${record.label}` : record.code,
       pills: [
-        `N° ${record.catalog_number} · JSON ${record.catalog_number}.json`,
+        `N° ${record.catalog_number} - JSON ${record.catalog_number}.json`,
         ...(record.documentation?.module ? [record.documentation.module] : []),
-        ...(record.documentation?.source ? [`${record.documentation.source}${record.documentation.source_page ? ` · p. ${record.documentation.source_page}` : ""}`] : []),
-        record.device_type && record.reply ? `Dans l’ATM-Chatbot · ${DEVICE_TYPE_LABELS[record.device_type]}` : "Absent du menu",
+        ...(record.documentation?.source ? [`${record.documentation.source}${record.documentation.source_page ? ` - p. ${record.documentation.source_page}` : ""}`] : []),
+        record.device_type && record.reply ? `Dans l’ATM-Chatbot - ${DEVICE_TYPE_LABELS[record.device_type]}` : "Absent du menu",
         ...(record.fault ? [`Panne ${record.fault.code || record.fault.name}`] : []),
       ],
       body: record.reply || "Aucune réponse enregistrée.",
@@ -298,11 +319,15 @@ export function createUsualProblemsSection({ showRecordCount }) {
       || first.display_order - second.display_order || first.id - second.id,
     nouns: { one: "problème usuel", many: "problèmes usuels" },
     showRecordCount,
-    fields: [
-      { name: "device_type", label: "Équipement", type: "select", required: true, options: [["gab", "GAB"], ["tpe", "TPE"]] },
-      { name: "label", label: "Libellé du menu", type: "text", required: true, maxLength: 300, hint: "Ex. « Le GAB a avalé la carte du client »." },
-      { name: "display_order", label: "Ordre dans le menu", type: "number", hint: "Vide : en fin de menu." },
-      { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", required: true, maxLength: 5000, hint: REPLY_HINT },
+    fieldGroups: [
+      { title: "Le problème", icon: "alert", fields: [
+        { name: "device_type", label: "Type d'équipement", type: "select", required: true, options: DEVICE_TYPE_OPTIONS },
+        { name: "label", label: "Libellé du menu", type: "text", required: true, maxLength: 300, placeholder: "Ex. Le GAB a avalé la carte du client" },
+        { name: "display_order", label: "Ordre dans le menu", type: "number", hint: "Vide : en fin de menu." },
+      ] },
+      { title: "La réponse", icon: "message", fields: [
+        { name: "reply", label: "Réponse de l’ATM-Chatbot", type: "textarea", required: true, maxLength: 5000, hint: REPLY_HINT },
+      ] },
     ],
     describeRecord: (record) => ({
       title: record.label,

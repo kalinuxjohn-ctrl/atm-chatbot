@@ -210,7 +210,7 @@
 .device-model-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 0 16px;
 }
 
 .device-model-error,
@@ -676,10 +676,21 @@
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  /* Champs alignés en bas : un libellé sur deux lignes ne décale plus son champ. */
-  align-items: end;
-  gap: 0 14px;
+  gap: 0 16px;
 }
+
+/* Titre, champ et aide sur trois lignes communes à toute la rangée : les champs restent alignés
+   même si l'un a un titre sur deux lignes ou une aide dessous et pas son voisin. */
+:is(.form-grid, .device-model-form) > .form-field {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+  align-items: start;
+}
+
+:is(.form-grid, .device-model-form) > .form-field > .form-field-title { align-self: end; }
 
 .form-field-wide {
   grid-column: 1 / -1;
@@ -1627,7 +1638,7 @@
 }
 
 .admin-image-picker-item,
-.admin-image-strip a {
+.admin-image-strip .image-zoom-button {
   position: relative;
   display: block;
   width: 84px;
@@ -1643,12 +1654,12 @@
   margin-top: 6px;
 }
 
-.admin-image-strip a {
+.admin-image-strip .image-zoom-button {
   width: 64px;
   height: 64px;
 }
 
-.admin-image-picker-item a {
+.admin-image-picker-item .image-zoom-button {
   display: block;
   width: 100%;
   height: 100%;
@@ -2249,66 +2260,6 @@
   display: none;
 }
 
-.camera-capture {
-  width: min(760px, 96vw);
-  max-height: 96dvh;
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  background: #111317;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
-  color: #f5f5f5;
-}
-
-.camera-capture[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-.camera-capture::backdrop {
-  background: rgb(10 12 16 / 75%);
-}
-
-.camera-capture-header {
-  padding: 14px 18px 8px;
-}
-
-.camera-capture-header h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.camera-capture-header p {
-  margin: 4px 0 0;
-  color: #b9bec7;
-  font-size: 0.86rem;
-}
-
-.camera-capture-video {
-  width: 100%;
-  max-height: 70dvh;
-  background: #000000;
-  object-fit: contain;
-}
-
-.camera-capture-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 12px 18px 16px;
-}
-
-.camera-capture-footer .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.camera-capture-footer svg {
-  width: 18px;
-  height: 18px;
-}
-
 /* Sections du formulaire d'intervention (Symptômes constatés, Actions et
    résultats, Composant en cause) : bordure jaune et titre en jaune foncé,
    pour les distinguer d'un coup d'œil des lignes grises qu'elles contiennent. */
@@ -2635,3 +2586,43 @@
 [data-status-filter] button[data-status="approved"] { --status-color: #25894a; }
 [data-status-filter] button[data-status="rejected"] { --status-color: #c62839; }
 :root[data-theme="dark"]:root [data-status-filter] button[data-status][aria-selected="false"] { color: color-mix(in srgb, var(--status-color) 35%, #ffffff); }
+
+/* Nouvelle intervention : toute la zone d'ajout est entourée de rouge, pour ne pas la confondre
+   avec les interventions déjà enregistrées, plus bas. */
+:root:root .administration-section .admin-intervention-form {
+  border: 2px solid #d92d20;
+  box-shadow: 0 0 0 4px rgb(217 45 32 / 10%);
+}
+:root:root .administration-section .admin-intervention-form .admin-intervention-row { border-color: rgb(217 45 32 / 55%); }
+:root:root[data-theme="dark"] .administration-section .admin-intervention-form { border-color: #f0685d; }
+:root:root[data-theme="dark"] .administration-section .admin-intervention-form .admin-intervention-row { border-color: rgb(240 104 93 / 60%); }
+
+/* Codes d'erreur et problèmes usuels : le formulaire en parties, chacune avec son titre et sa couleur. */
+.record-form-group {
+  --group-color: #1d5fb8;
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 14px 16px 2px;
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--group-color) 32%, transparent);
+  border-left: 4px solid var(--group-color);
+  border-radius: 12px;
+}
+.record-form-group:nth-of-type(2) { --group-color: #1f8a4c; }
+.record-form-group:nth-of-type(3) { --group-color: #7a3fa8; }
+.record-form-group > legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  color: var(--group-color);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.record-form-group > legend .icon { width: 17px; height: 17px; }
+.record-form-group .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.record-form-group :is(input, select) { height: 44px; }
+.record-form-group textarea { min-height: 130px; line-height: 1.5; }
+:root[data-theme="dark"] .record-form-group { --group-color: #7fb2ff; }
+:root[data-theme="dark"] .record-form-group:nth-of-type(2) { --group-color: #6fd39a; }
+:root[data-theme="dark"] .record-form-group:nth-of-type(3) { --group-color: #cda2f2; }

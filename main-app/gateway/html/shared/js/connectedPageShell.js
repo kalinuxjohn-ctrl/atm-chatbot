@@ -68,7 +68,9 @@ function createNavigationSection(label) {
   const section = createElementWithText("div", "app-navigation-section");
   section.setAttribute("role", "group");
   section.setAttribute("aria-label", label);
-  section.append(createElementWithText("p", "app-sidebar-section-title", label));
+  const title = createElementWithText("p", "app-sidebar-section-title", label);
+  title.dataset.titleTone = label === "Administration" ? "administration" : "features"; // couleur du titre (base.css)
+  section.append(title);
   return section;
 }
 
