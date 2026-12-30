@@ -3404,6 +3404,7 @@ body:has(.error-code-dialog[open]) {
 
 .composer-photo-preview {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   /* Au-dessus de la zone de saisie : l'espace va EN DESSOUS de l'aperçu. */
@@ -3426,7 +3427,7 @@ body:has(.error-code-dialog[open]) {
 }
 
 .composer-photo-label {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -3449,7 +3450,9 @@ body:has(.error-code-dialog[open]) {
   height: 16px;
 }
 
+/* Sous la photo déjà jointe, s'il y en a une, sur toute la largeur. */
 .composer-photo-error {
+  flex: 1 0 100%;
   color: var(--danger);
   font-weight: 600;
 }
