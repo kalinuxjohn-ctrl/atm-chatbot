@@ -23,6 +23,8 @@ class DeviceModel(Base):
     model_name = Column(String, nullable=False)
     category = Column(String)
     release_year = Column(Integer)
+    # Photo du modèle, montrée dans l'administration (migration 0037).
+    image_id = Column(Integer, ForeignKey("image.image_id", ondelete="SET NULL"))
 
 
 class DeviceModelVersion(Base):
@@ -58,6 +60,8 @@ class Device(Base):
         nullable=False,
         default="active",
     )
+    # Renseigné seulement pour les appareils fictifs des données de référence.
+    source_key = Column(String)
     source_key = Column(String)
 
     interventions = relationship("Intervention", back_populates="device")
