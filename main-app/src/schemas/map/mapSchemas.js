@@ -30,7 +30,7 @@ const FORBIDDEN_INVISIBLE_CHARACTERS = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F
 function plainTextSchema(maximumLength, { allowLineBreaks }) {
   return z
     .string()
-    .transform((text) => text.replace(/\r\n?/g, "\n").trim())
+    .transform((text) => text.replace(/\r\n?/g, "\n").replaceAll("\t", " ").trim())
     .refine((text) => !FORBIDDEN_INVISIBLE_CHARACTERS.test(text), "caractères de contrôle interdits")
     .refine((text) => allowLineBreaks || !text.includes("\n"), "une seule ligne")
     // Longueur en caractères affichés (un emoji = 1), pas en unités UTF-16.
