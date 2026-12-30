@@ -59,6 +59,7 @@ const conversationField = document.querySelector("[data-report-conversation-fiel
 const statusLine = document.querySelector("[data-report-status]");
 const sourceLine = document.querySelector("[data-report-source]");
 const legend = document.querySelector("[data-report-legend]");
+const completeButton = document.querySelector("[data-report-complete]");
 
 // API du chatbot, relayée par le gateway (il impose l'identité du technicien connecté).
 const CHATBOT_API = "/atm-chatbot/app/api/chat";
@@ -128,8 +129,12 @@ function localTime(date) {
  * (moment où le rapport est demandé), date et heure de constat = premier message.
  * Ce que le technicien a dit dans la conversation prime.
  */
+function fetchDraft(conversationId) {
+  return fetchJson(`/conversations/${conversationId}/report-draft?technician_id=${technicianId}`);
+}
+
 async function loadDraft(conversationId) {
-  const draft = await fetchJson(`/conversations/${conversationId}/report-draft?technician_id=${technicianId}`);
+  const draft = await fetchDraft(conversationId);
   const now = new Date();
   const started = draft.started_at ? new Date(draft.started_at) : null;
   const known = {
@@ -141,7 +146,7 @@ async function loadDraft(conversationId) {
       constat_time: localTime(started),
     } : {}),
   };
-  return { ...known, ...(draft.fields ?? {}) };
+  return { fields: { ...known, ...(draft.fields ?? {}) }, chatFields: draft.fields ?? {} };
 }
 
 /* ---------- Stockage (maquette : navigateur) ---------- */
@@ -351,6 +356,7 @@ function openEditor(report) {
   sourceLine.textContent = report.conversationLabel
     ? `Pré-rempli depuis la conversation : ${report.conversationLabel}`
     : "Rapport vierge";
+  completeButton.hidden = !(report.id && report.conversationId);
   home.hidden = true;
   editor.hidden = false;
   window.scrollTo({ top: 0 });
@@ -405,11 +411,12 @@ async function createReport() {
     return;
   }
   let draft = {};
+  let chatFields = null;
   if (conversation) {
     const button = document.querySelector("[data-report-create]");
     button.disabled = true;
     try {
-      draft = await loadDraft(conversation.id);
+      ({ fields: draft, chatFields } = await loadDraft(conversation.id));
     } catch {
       showStatus("Impossible de lire ce que l’ATM-Chatbot a retenu de cette conversation. Réessayez.");
       return;
@@ -434,6 +441,7 @@ async function createReport() {
     conversationLabel: conversation?.label ?? null,
     fields: { ...base, ...draft },
     prefilled: Object.keys(draft),
+    chatFields, // ce que la conversation disait à ce moment : pour ne compléter qu'avec la suite
     signatures: {},
   });
 }
@@ -465,9 +473,58 @@ function saveReport() {
     return;
   }
   currentReport = saved;
+  completeButton.hidden = !saved.conversationId;
   savedContent = readContent();
   sheet.querySelector("[data-report-number]").textContent = saved.number;
   showStatus(`Rapport ${saved.number} enregistré.`);
+}
+
+/**
+ * Ajoute à un rapport enregistré ce que le technicien a dit DEPUIS dans la conversation.
+ * Une case est remplie si elle est vide, ou si elle contient encore le texte mis par
+ * l'ATM-Chatbot (jamais retouché). Ce que le technicien a écrit n'est jamais modifié ;
+ * une case qu'il a vidée le reste, sauf si la conversation dit autre chose depuis.
+ */
+async function completeFromConversation() {
+  const report = currentReport;
+  completeButton.disabled = true;
+  let chatFields;
+  try {
+    chatFields = (await fetchDraft(report.conversationId)).fields ?? {};
+  } catch {
+    showStatus("Impossible de lire la suite de la conversation. Réessayez.");
+    return;
+  } finally {
+    completeButton.disabled = false;
+  }
+  if (currentReport !== report) return; // une autre fiche a été ouverte entre-temps
+  let completedCount = 0;
+  for (const [name, value] of Object.entries(chatFields)) {
+    if (report.chatFields && report.chatFields[name] === value) continue; // déjà connu à la création
+    const elements = [...sheet.querySelectorAll(`[name="${name}"]`)];
+    if (elements.length === 0) continue;
+    const isChoice = elements[0].type === "radio" || elements[0].type === "checkbox";
+    const isEmpty = isChoice ? !elements.some((element) => element.checked) : !elements[0].value.trim();
+    const isUntouched = elements.some((element) => element.classList.contains("is-prefilled"))
+      || (name === "recommendations" && elements[0].value === "RAS"); // valeur mise d'office par la page
+    if (!isEmpty && !isUntouched) continue;
+    const changed = elements.filter((element) => (element.type === "checkbox" ? element.checked !== Boolean(value)
+      : element.type === "radio" ? element.checked !== (element.value === value) : element.value !== String(value)));
+    if (changed.length === 0) continue;
+    for (const element of elements) {
+      if (element.type === "checkbox") element.checked = Boolean(value);
+      else if (element.type === "radio") element.checked = element.value === value;
+      else element.value = value;
+      element.classList.toggle("is-prefilled", element.type !== "radio" || element.checked);
+    }
+    completedCount += 1;
+  }
+  report.chatFields = chatFields;
+  markEmptyDates();
+  if (completedCount) legend.hidden = false;
+  showStatus(completedCount
+    ? `${completedCount} case${completedCount > 1 ? "s complétées" : " complétée"} : vérifiez, puis enregistrez.`
+    : "Rien de nouveau à ajouter depuis la conversation.");
 }
 
 function sheetStartChoice() {
@@ -533,6 +590,7 @@ document.querySelector("[data-report-create]").addEventListener("click", createR
 document.querySelector("[data-report-back]").addEventListener("click", leaveEditor);
 document.querySelector("[data-report-save]").addEventListener("click", saveReport);
 document.querySelector("[data-report-print]").addEventListener("click", () => window.print());
+completeButton.addEventListener("click", completeFromConversation);
 
 /* ---------- Nom du fichier PDF ---------- */
 function toUpperCaseName(name) {
