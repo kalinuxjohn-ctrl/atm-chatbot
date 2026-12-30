@@ -48,6 +48,7 @@ let signalingSocket = null;
 let reconnectDelayMilliseconds = 2_000;
 /** Appel en cours : { callId, role: "caller"|"callee", otherUsername, peerConnection, microphoneStream, pendingIceCandidates } */
 let currentCall = null;
+let microphoneIsOpening = false; // autorisation du micro en cours : un second clic ne lance rien
 
 function showError(message) {
   callsError.textContent = message;
@@ -87,11 +88,14 @@ function hideCallPanelSoon(finalStatus) {
 // --- WebRTC ------------------------------------------------------------------
 
 async function openMicrophone() {
+  microphoneIsOpening = true;
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch {
     showError("Micro inaccessible : autorisez le micro pour ce site.");
     return null;
+  } finally {
+    microphoneIsOpening = false;
   }
 }
 
@@ -149,6 +153,7 @@ function releaseCallResources() {
 // --- Actions de l'utilisateur ---------------------------------------------------
 
 async function callColleague(contact) {
+  if (microphoneIsOpening) return;
   if (currentCall) {
     showError("Un appel est déjà en cours.");
     return;
@@ -158,14 +163,27 @@ async function callColleague(contact) {
   if (!microphoneStream) {
     return;
   }
+  // Pendant l'autorisation : la liaison est tombée, ou un appel est arrivé.
+  if (currentCall || signalingSocket?.readyState !== WebSocket.OPEN) {
+    microphoneStream.getTracks().forEach((track) => track.stop());
+    showError(currentCall ? "Un appel est déjà en cours." : "Service d'appel indisponible pour le moment. Réessayez dans quelques secondes.");
+    return;
+  }
   currentCall = { callId: null, role: "caller", otherUsername: contact.username, microphoneStream, peerConnection: null, pendingIceCandidates: [] };
   showCallPanel({ title: `Appel vers ${contact.username}`, status: "Connexion…", buttons: ["hangUp"] });
   sendSignalingMessage({ type: "call.start", calleeTechnicianId: contact.technicianId });
 }
 
 async function acceptIncomingCall() {
+  if (microphoneIsOpening) return;
+  const answeredCall = currentCall;
   const microphoneStream = await openMicrophone();
-  if (!microphoneStream || !currentCall) {
+  if (currentCall !== answeredCall || !answeredCall) {
+    // L'appel s'est arrêté pendant l'autorisation : le micro ne doit pas rester ouvert.
+    microphoneStream?.getTracks().forEach((track) => track.stop());
+    return;
+  }
+  if (!microphoneStream) {
     declineIncomingCall();
     return;
   }
