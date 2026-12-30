@@ -13,7 +13,7 @@ import { requestJson } from "/shared/js/apiClient.js";
 import "/shared/js/connectedPageShell.js";
 import { createButton, createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
-import { confirmDeletion } from "/shared/js/confirmationDialog.js";
+import { confirmAction, confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { createRoutePlanner } from "./routePlanner.js";
 
 // Le pont Leaflet <-> MapLibre (script UMD) attend MapLibre en variable globale.
@@ -204,15 +204,19 @@ function requestPointsInBoundingBox(boundingBox) {
   return requestJson(`/api/map/points?${searchParameters}`);
 }
 
+let latestPointsRequest = 0;
+
 async function reloadVisiblePoints(leafletMap) {
+  const requestNumber = ++latestPointsRequest;
   try {
     const { points } = await requestPointsInBoundingBox(readVisibleBoundingBox(leafletMap));
+    if (requestNumber !== latestPointsRequest) return; // la carte a bougé depuis : une réponse plus récente arrive
     showStatus("");
     lastLoadedPoints = points;
     renderCategoryFilters(leafletMap);
     displayPoints(leafletMap);
   } catch (error) {
-    showStatus(`Points non chargés : ${error.message}`);
+    if (requestNumber === latestPointsRequest) showStatus(`Points non chargés : ${error.message}`);
   }
 }
 
@@ -256,6 +260,9 @@ function displayPoints(leafletMap) {
     }
   }
   for (const point of visiblePoints) {
+    // Point inchangé : son épingle reste, sinon sa bulle ouverte se refermerait toute seule.
+    const pointSignature = JSON.stringify(point);
+    if (markersByPointId.get(point.id)?.pointSignature === pointSignature) continue;
     markersByPointId.get(point.id)?.remove();
     const marker = L.marker([point.latitude, point.longitude], { icon: createPinIcon(point.category), alt: point.title, riseOnHover: true });
     // Élément DOM (pas de texte HTML) : Leaflet insérerait une chaîne avec innerHTML.
@@ -263,6 +270,7 @@ function displayPoints(leafletMap) {
     // Clic sur un point : petit menu (Itinéraire / Modifier / Supprimer) plutôt
     // que d'ouvrir directement le formulaire. Indispensable sur téléphone.
     marker.bindPopup(() => createPointMenu(point, leafletMap), { className: "map-point-menu-popup", minWidth: 190, closeButton: true, autoPanPadding: [24, 24] });
+    marker.pointSignature = pointSignature;
     marker.addTo(leafletMap);
     markersByPointId.set(point.id, marker);
   }
@@ -311,14 +319,14 @@ function createPointMenu(point, leafletMap) {
 
   const routeButton = createButton("Itinéraire", {
     className: "button button-route button-small",
-    onClick: () => { leafletMap.closePopup(); routePlanner?.open(point); },
+    onClick: async () => { leafletMap.closePopup(); if (await mayLeavePointForm()) routePlanner?.open(point); },
   });
   routeButton.prepend(createIcon("navigation"));
   actions.append(routeButton);
 
   const editButton = createButton(point.canModify ? "Modifier" : "Voir le lieu", {
     className: "button button-secondary button-small",
-    onClick: () => { leafletMap.closePopup(); openPointForm({ pointToEdit: point }); },
+    onClick: async () => { leafletMap.closePopup(); if (await mayLeavePointForm()) openPointForm({ pointToEdit: point }); },
   });
   editButton.prepend(createIcon(point.canModify ? "edit" : "eye"));
   actions.append(editButton);
@@ -336,6 +344,25 @@ function createPointMenu(point, leafletMap) {
 }
 
 // --- Formulaire de création / modification ----------------------------------
+
+/** Contenu du formulaire à son ouverture, pour savoir si quelque chose a été saisi. */
+let openedPointContent = "";
+
+function readPointContent() {
+  return JSON.stringify(["title", "category", "description"].map((name) => pointForm.elements[name].value));
+}
+
+/** Vrai si rien n'est en cours de saisie, ou si l'utilisateur accepte de l'abandonner. */
+async function mayLeavePointForm() {
+  if (pointFormPanel.hidden || readPointContent() === openedPointContent) return true;
+  return confirmAction({
+    title: "Abandonner la saisie ?",
+    message: "Ce que vous avez écrit pour ce lieu n'est pas enregistré.",
+    confirmLabel: "Abandonner",
+    cancelLabel: "Continuer la saisie",
+    danger: true,
+  });
+}
 
 function openPointForm({ pointToEdit = null, coordinates = null }) {
   routePlanner?.close();
@@ -367,10 +394,21 @@ function openPointForm({ pointToEdit = null, coordinates = null }) {
   if (!pointToEdit && selectedCategory) {
     pointForm.elements.category.value = selectedCategory; // filtre actif = catégorie proposée
   }
+  openedPointContent = readPointContent();
   pointFormPanel.hidden = false;
   if (!readOnly) {
     pointForm.elements.title.focus();
   }
+}
+
+/** Nouveau lieu à cet endroit. Déjà en train d'en saisir un : seule sa position change. */
+async function openNewPointForm(coordinates) {
+  if (!pointFormPanel.hidden && !pointBeingEdited) {
+    coordinatesOfNewPoint = coordinates;
+    pointFormCoordinates.textContent = `Position : ${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`;
+    return;
+  }
+  if (await mayLeavePointForm()) openPointForm({ coordinates });
 }
 
 function closePointForm() {
@@ -381,6 +419,8 @@ function closePointForm() {
 }
 
 async function savePointForm(leafletMap) {
+  if (pointFormSubmitButton.disabled) return; // déjà en cours : un double clic créerait deux lieux
+  const [savedPoint, savedCoordinates] = [pointBeingEdited, coordinatesOfNewPoint];
   const pointContent = {
     title: pointForm.elements.title.value,
     category: pointForm.elements.category.value,
@@ -391,17 +431,21 @@ async function savePointForm(leafletMap) {
     pointFormError.hidden = false;
     return;
   }
+  pointFormSubmitButton.disabled = true;
   try {
     if (pointBeingEdited) {
       await requestJson(`/api/map/points/${pointBeingEdited.id}`, { method: "PATCH", body: pointContent });
     } else {
       await requestJson("/api/map/points", { method: "POST", body: { ...pointContent, ...coordinatesOfNewPoint } });
     }
-    closePointForm();
+    // Un autre lieu a pu être ouvert entre-temps : on ne ferme que celui qui vient d'être enregistré.
+    if (pointBeingEdited === savedPoint && coordinatesOfNewPoint === savedCoordinates) closePointForm();
     await reloadVisiblePoints(leafletMap);
   } catch (error) {
     pointFormError.textContent = error.message;
     pointFormError.hidden = false;
+  } finally {
+    pointFormSubmitButton.disabled = false;
   }
 }
 
@@ -437,6 +481,7 @@ function locateCurrentUser(leafletMap) {
 }
 
 async function showNearbyPoints(leafletMap) {
+  if (!(await mayLeavePointForm())) return;
   routePlanner.close();
   const center = currentPositionMarker?.getLatLng() ?? leafletMap.getCenter();
   const searchParameters = new URLSearchParams({ lat: center.lat.toFixed(6), lng: center.lng.toFixed(6), radius: NEARBY_RADIUS_METERS });
@@ -449,7 +494,8 @@ async function showNearbyPoints(leafletMap) {
         const listItem = document.createElement("li");
         const focusButton = createButton("", {
           className: "nearby-point-button",
-          onClick: () => {
+          onClick: async () => {
+            if (!(await mayLeavePointForm())) return;
             leafletMap.setView([point.latitude, point.longitude], Math.max(leafletMap.getZoom(), 16));
             openPointForm({ pointToEdit: point });
           },
@@ -499,14 +545,15 @@ try {
   });
   leafletMap.on("click", ({ latlng }) => {
     if (routePlanner.selectStart(latlng)) return;
-    openPointForm({ coordinates: { latitude: latlng.lat, longitude: L.Util.wrapNum(latlng.lng, [-180, 180], true) } });
+    openNewPointForm({ latitude: latlng.lat, longitude: L.Util.wrapNum(latlng.lng, [-180, 180], true) });
   });
   pointForm.addEventListener("submit", (submitEvent) => {
     submitEvent.preventDefault();
     savePointForm(leafletMap);
   });
-  document.querySelector("[data-point-route]").addEventListener("click", () => {
+  document.querySelector("[data-point-route]").addEventListener("click", async () => {
     const destination = pointBeingEdited;
+    if (!(await mayLeavePointForm())) return;
     closePointForm();
     routePlanner.open(destination);
   });
@@ -521,7 +568,7 @@ try {
   document.querySelector("[data-show-nearby]").addEventListener("click", () => showNearbyPoints(leafletMap));
   document.querySelector("[data-save-my-position]").addEventListener("click", async () => {
     const position = await locateCurrentUser(leafletMap);
-    if (position) openPointForm({ coordinates: position });
+    if (position) await openNewPointForm(position);
   });
   document.querySelector("[data-toggle-filters]").addEventListener("click", (event) => {
     event.stopPropagation();
