@@ -23,6 +23,7 @@ const RULES = [
   [/modifier|renommer|éditer/i, "edit"],
   [/réessayer|relire|recharger|actualiser|synchronis|relancer/i, "refresh"],
   [/envoyer|transmettre/i, "send"],
+  [/^ajouter.*(photo|image)/i, "imagePlus"],
   [/photo|image/i, "image"],
   [/télécharg|exporter/i, "download"],
   [/recherch|filtrer/i, "search"],
