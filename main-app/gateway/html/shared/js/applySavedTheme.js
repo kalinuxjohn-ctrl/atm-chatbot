@@ -26,7 +26,9 @@
   const storedTheme = readSavedTheme();
   const savedTheme = ["sauge", "verre"].includes(storedTheme) ? "ardoise" : storedTheme;
   const systemPrefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const theme = ["dark", "light", "gab", "ardoise"].includes(savedTheme) ? savedTheme : userRole === "admin" ? "ardoise" : systemPrefersDark ? "dark" : "light";
+  // Connexion et inscription : même apparence (avec la photo) quel que soit le thème choisi.
+  const { fixedTheme } = document.documentElement.dataset;
+  const theme = fixedTheme ? fixedTheme : ["dark", "light", "gab", "ardoise"].includes(savedTheme) ? savedTheme : userRole === "admin" ? "ardoise" : systemPrefersDark ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
   // Pas d'animation de la barre latérale pendant le premier affichage (retirée par connectedPageShell.js) :
   // sinon le contenu glissait de gauche à droite à chaque rafraîchissement.

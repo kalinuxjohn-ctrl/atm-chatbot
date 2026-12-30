@@ -119,16 +119,6 @@
   backdrop-filter: blur(20px) saturate(135%);
 }
 
-:root[data-theme="dark"] .login-page .authentication-card {
-  background: rgb(24 27 30 / 62%);
-  border-color: rgb(255 255 255 / 18%);
-}
-
-:root[data-theme="gab"] .login-page .authentication-card {
-  background: rgb(255 255 255 / 62%);
-  border-color: rgb(255 255 255 / 72%);
-}
-
 .login-page .authentication-card-brand {
   margin: 0 0 6px;
   color: var(--color-accent-strong);
@@ -180,12 +170,9 @@
   .login-page .authentication-layout {
     width: min(440px, 100%);
   }
-}
 
-/* Thème « Ardoise » : carte blanche sur fond gris-bleu. */
-:root[data-theme="ardoise"] .login-page .authentication-card {
-  background: #ffffff;
-  border-color: #e3e8ef;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 12px 32px rgb(15 23 42 / 10%);
-  backdrop-filter: none;
+  /* La carte passe devant l'uniforme foncé : plus opaque, le texte gris reste lisible. */
+  .login-page .authentication-card {
+    background: rgb(255 255 255 / 80%);
+  }
 }
