@@ -58,6 +58,7 @@ class DeviceModelAdminCreate(BaseModel):
     version_label: Optional[NonEmptyStr] = Field(None, max_length=100)
     hardware_rev: Optional[str] = Field(None, max_length=100)
     notes: Optional[str] = Field(None, max_length=2000)
+    image_id: Optional[int] = Field(None, gt=0)
 
     @model_validator(mode="after")
     def version_details_need_a_label(self):
@@ -72,7 +73,14 @@ class DeviceModelAdminOut(BaseModel):
     manufacturer_name: Optional[str] = None
     model_name: Optional[str] = None
     release_year: Optional[int] = None
+    image_id: Optional[int] = None
     versions: list[DeviceModelVersionAdminOut] = Field(default_factory=list)
+
+
+class DeviceModelImageUpdate(BaseModel):
+    """Photo d'un modèle ; null la retire."""
+
+    image_id: Optional[int] = Field(None, gt=0)
 
 
 class ResolveActionRequest(BaseModel):

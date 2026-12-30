@@ -221,8 +221,8 @@ def cited_elsewhere(
     db: Session, image_ids: list[int] | None, *, add_id: int | None = None, proposal_id: int | None = None,
 ) -> set[int]:
     """
-    Images encore citées par une AUTRE demande (en attente ou approuvée) ou par
-    un message du chat : les supprimer casserait cette demande ou l'historique.
+    Images encore citées par une AUTRE demande (en attente ou approuvée), par
+    un message du chat ou par un modèle d'équipement : les supprimer casserait cette demande ou l'historique.
     """
     if not image_ids:
         return set()
@@ -239,7 +239,8 @@ def cited_elsewhere(
         "jsonb_array_elements_text(jsonb_path_query_array(COALESCE(parts, '[]'::jsonb), '$[*].image_ids[*]')) image_id "
         "WHERE status <> 'rejected' AND proposal_id <> :proposal_id "
         "UNION SELECT image_id::int FROM message_conversation, "
-        "jsonb_array_elements_text(jsonb_path_query_array(COALESCE(images, '[]'::jsonb), '$[*].image_id')) image_id"
+        "jsonb_array_elements_text(jsonb_path_query_array(COALESCE(images, '[]'::jsonb), '$[*].image_id')) image_id "
+        "UNION SELECT image_id FROM modele_appareil WHERE image_id IS NOT NULL"
         ") SELECT image_id FROM citations WHERE image_id = ANY(:ids)"
     ), {"ids": list(image_ids), "add_id": add_id or 0, "proposal_id": proposal_id or 0}).all()
     return {row.image_id for row in rows}
@@ -779,6 +780,11 @@ def _normalized(text_value: str) -> str:
 
 def list_admin_images(db: Session) -> list[dict]:
     images = db.query(Image).order_by(Image.created_at.desc(), Image.image_id.desc()).all()
+    # Photo d'un modèle d'équipement, sans autre usage : elle se gère dans sa rubrique.
+    model_images = {row.image_id for row in db.execute(text(
+        "SELECT image_id FROM modele_appareil WHERE image_id IS NOT NULL"
+    )).all()}
+    images = [image for image in images if image.status == "published" or image.image_id not in model_images]
     if not images:
         return []
     ids = [image.image_id for image in images]

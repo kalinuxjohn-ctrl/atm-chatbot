@@ -31,6 +31,7 @@ from app.schemas.catalog_schema import (
     ActionCatalogAdminOut,
     DeviceModelAdminCreate,
     DeviceModelAdminOut,
+    DeviceModelImageUpdate,
 )
 from app.services import catalog_service, device_model_catalog_service, error_code_service, image_service, usual_problem_service
 
@@ -88,6 +89,13 @@ def ajouter_modele_equipement(
     payload: DeviceModelAdminCreate, db: Session = Depends(get_db)
 ) -> DeviceModelAdminOut:
     return device_model_catalog_service.create_device_model(db, payload)
+
+
+@device_model_router.put("/{model_id}/image", response_model=DeviceModelAdminOut)
+def changer_image_modele(
+    model_id: int, payload: DeviceModelImageUpdate, db: Session = Depends(get_db)
+) -> DeviceModelAdminOut:
+    return device_model_catalog_service.set_device_model_image(db, model_id, payload.image_id)
 
 
 # ---------- Codes d'erreur ----------
