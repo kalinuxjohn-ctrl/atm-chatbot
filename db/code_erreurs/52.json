@@ -6,8 +6,6 @@
   "reply": "CMD-V4 — code 74, cassette 4 : avertisseur de retrait PSD4 (détecteur) encrassé ou capteur de pression défectueux.\nAppeler le SAV.",
   "documentation": {
     "module": "CMD-V4 (142, 153)",
-    "source": "CMD V4_ET_MAJ.pdf",
-    "source_page": 11,
     "family": "7x",
     "cassette": 4,
     "component": "PSD4 / capteur de pression",

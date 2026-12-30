@@ -6,8 +6,6 @@
   "reply": "CMD-V4 — code 91 : barrière photoélectrique PS18 encrassée.\nLa mesure prescrite par ce document est de contacter le SAV.",
   "documentation": {
     "module": "CMD-V4 (142, 153)",
-    "source": "CMD V4_ET_MAJ.pdf",
-    "source_page": 11,
     "component": "PS18",
     "kind": "error"
   }
