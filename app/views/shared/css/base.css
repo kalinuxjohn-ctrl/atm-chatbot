@@ -3312,3 +3312,9 @@ html.is-embedded-page body { padding: 0 !important; }
   width: 18px;
   height: 18px;
 }
+
+/* ---------- Croix « Fermer » : orange clair partout, comme les boutons Annuler et Fermer ---------- */
+:root:root .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)) { background: #ffe9d1; border-color: #d97a1e; color: #7d3a05; }
+:root:root .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)):hover:not(:disabled) { background: #ffd9b0; border-color: #b85f0c; }
+:root:root[data-theme="dark"] .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)) { background: #4a2d12; border-color: #e08a3c; color: #ffd9b0; }
+:root:root[data-theme="dark"] .icon-button[aria-label^="Fermer"]:where(:not(.app-sidebar *)):hover:not(:disabled) { background: #5d3a18; }
