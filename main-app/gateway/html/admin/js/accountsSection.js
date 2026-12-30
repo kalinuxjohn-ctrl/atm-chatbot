@@ -32,16 +32,26 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
   const creationToggleButton = sectionElement.querySelector("[data-account-creation-toggle]");
   const creationPassword = addPasswordVisibilityToggle(creationForm.elements.password);
 
+  /** technicianId -> { account, row }. Une ligne n'est refaite que si son compte a changé :
+      les formulaires ouverts sur les autres comptes gardent leur saisie. */
+  const rowsByTechnicianId = new Map();
+
+  const editRowOf = (tableRow) =>
+    (tableRow.nextElementSibling?.classList.contains("account-edit-row") ? tableRow.nextElementSibling : null);
+
+  /** Renvoie false en cas de refus : ce qui était affiché ou saisi reste alors en place. */
   async function runThenReload(action, successMessage = "") {
     showMessage(accountsError, "");
     showMessage(accountsSuccess, "");
     try {
       await action();
-      showMessage(accountsSuccess, successMessage);
     } catch (error) {
       showMessage(accountsError, error.message);
+      return false;
     }
+    showMessage(accountsSuccess, successMessage);
     await loadAccounts();
+    return true;
   }
 
   function createRoleSelector(account, isOwnAccount) {
@@ -52,12 +62,13 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
       roleSelector.add(new Option(roleLabel, roleValue, false, roleValue === account.role));
     }
     roleSelector.disabled = isOwnAccount; // un admin ne peut pas se retirer lui-même ses droits
-    roleSelector.addEventListener("change", () =>
-      runThenReload(
+    roleSelector.addEventListener("change", async () => {
+      const isSaved = await runThenReload(
         () => requestJson(`/api/auth/accounts/${account.technicianId}/role`, { method: "PUT", body: { role: roleSelector.value } }),
         `Rôle de « ${account.username} » : ${ROLE_LABELS[roleSelector.value]}.`,
-      ),
-    );
+      );
+      if (!isSaved) roleSelector.value = account.role;
+    });
     return roleSelector;
   }
 
@@ -71,15 +82,20 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     passwordInput.autocomplete = "new-password";
     passwordInput.placeholder = "Nouveau mot de passe (10 car. min.)";
     passwordInput.setAttribute("aria-label", `Nouveau mot de passe pour ${account.username}`);
-    const cancelButton = createButton("Annuler", { className: "button button-secondary button-small", onClick: () => loadAccounts() });
+    const cancelButton = createButton("Annuler", { className: "button button-secondary button-small", onClick: () => closePasswordForm() });
     const saveButton = createButton("Enregistrer", { className: "button button-small", type: "submit" });
     passwordForm.append(addPasswordVisibilityToggle(passwordInput).wrapper, cancelButton, saveButton);
-    passwordForm.addEventListener("submit", (submitEvent) => {
+    const replacedActions = [...actionsContainer.children];
+    const closePasswordForm = () => passwordForm.replaceWith(...replacedActions);
+    passwordForm.addEventListener("submit", async (submitEvent) => {
       submitEvent.preventDefault();
-      runThenReload(
+      saveButton.disabled = true;
+      const isSaved = await runThenReload(
         () => requestJson(`/api/auth/accounts/${account.technicianId}/password`, { method: "PUT", body: { newPassword: passwordInput.value } }),
         `Mot de passe de « ${account.username} » changé : ses sessions ont été fermées.`,
       );
+      saveButton.disabled = false;
+      if (isSaved) closePasswordForm();
     });
     actionsContainer.replaceChildren(passwordForm);
     passwordInput.focus();
@@ -133,6 +149,7 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
           body: { username: fields.username.value.trim(), fullName: fields.fullName.value.trim(), phone: fields.phone.value.trim() },
         });
         showMessage(accountsSuccess, `Compte « ${updatedAccount.username} » modifié.`);
+        editRow.remove();
         await loadAccounts();
       } catch (error) {
         showMessage(formError, error.message);
@@ -216,7 +233,18 @@ export function createAccountsSection({ currentUser, showAccountCount }) {
     try {
       const { accounts } = await requestJson("/api/auth/accounts");
       showAccountCount(accounts.length);
-      accountsTableBody.replaceChildren(...accounts.map(createAccountRow));
+      const tableRows = accounts.flatMap((account) => {
+        const shown = rowsByTechnicianId.get(account.technicianId);
+        const editRow = shown && editRowOf(shown.row);
+        const isUnchanged = shown && JSON.stringify(shown.account) === JSON.stringify(account);
+        const row = isUnchanged ? shown.row : createAccountRow(account);
+        // Compte modifié pendant qu'on saisit son mot de passe : le formulaire en cours passe sur la nouvelle ligne.
+        const passwordForm = isUnchanged ? null : shown?.row.querySelector(".inline-password-form");
+        if (passwordForm) row.querySelector(".data-table-actions").replaceChildren(passwordForm.parentElement);
+        rowsByTechnicianId.set(account.technicianId, { account, row });
+        return editRow ? [row, editRow] : [row];
+      });
+      accountsTableBody.replaceChildren(...tableRows);
     } catch (error) {
       showMessage(accountsError, error.message);
     }

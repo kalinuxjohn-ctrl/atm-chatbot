@@ -81,7 +81,7 @@ export async function countActiveAdministrators() {
 /** Le technicien du chatbot, et s'il a déjà un compte (un technicien = un compte au plus). */
 export async function findTechnicianWithAccountState(technicianId, databaseClient = null) {
   const [technicianRow] = await queryDatabase(
-    `SELECT technicians.technician_id, technicians.full_name, accounts.technician_id IS NOT NULL AS has_account
+    `SELECT technicians.technician_id, technicians.full_name, technicians.phone, accounts.technician_id IS NOT NULL AS has_account
        FROM public.technicien AS technicians
        LEFT JOIN main_app.comptes AS accounts ON accounts.technician_id = technicians.technician_id
       WHERE technicians.technician_id = $1`,
@@ -89,7 +89,7 @@ export async function findTechnicianWithAccountState(technicianId, databaseClien
     databaseClient,
   );
   return technicianRow
-    ? { technicianId: technicianRow.technician_id, fullName: technicianRow.full_name, hasAccount: technicianRow.has_account }
+    ? { technicianId: technicianRow.technician_id, fullName: technicianRow.full_name, phone: technicianRow.phone, hasAccount: technicianRow.has_account }
     : null;
 }
 

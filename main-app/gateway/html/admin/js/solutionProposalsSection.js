@@ -12,6 +12,8 @@ import {
   DEVICE_TYPE_LABELS,
   STATUS_LABELS,
   connectStatusFilter,
+  mayLeaveUnsavedCards,
+  watchUnsavedCards,
   createDecisionForm,
   createDecisionNotice,
   createEmptyListMessage,
@@ -171,10 +173,12 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
   }
 
   async function loadProposals() {
+    const requestedStatus = selectedStatus;
     showSectionStatus(statusLine, "Chargement…");
     proposalList.replaceChildren();
     try {
-      const proposals = await solutionProposalApi.list(selectedStatus);
+      const proposals = await solutionProposalApi.list(requestedStatus);
+      if (requestedStatus !== selectedStatus) return; // un autre onglet a été ouvert entre-temps
       if (selectedStatus === "pending") {
         showPendingCount(proposals.length);
       }
@@ -186,14 +190,15 @@ export function createSolutionProposalsSection({ reviewerName, showPendingCount 
           : [createEmptyListMessage(selectedStatus === "pending" ? "inbox" : "history", `Aucune proposition ${statusLabel}.`, selectedStatus === "pending" ? "Tout est à jour." : "")]),
       );
     } catch (error) {
-      showSectionStatus(statusLine, error.message, { isError: true });
+      if (requestedStatus === selectedStatus) showSectionStatus(statusLine, error.message, { isError: true });
     }
   }
 
   connectStatusFilter(sectionElement.querySelector('[data-status-filter="propositions"]'), (status) => {
     selectedStatus = status;
     loadProposals();
-  });
+  }, () => mayLeaveUnsavedCards(proposalList));
+  watchUnsavedCards(proposalList);
 
   return { load: loadProposals, refreshPendingCount };
 }

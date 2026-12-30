@@ -6,7 +6,7 @@
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
-import { confirmDeletion } from "/shared/js/confirmationDialog.js";
+import { confirmAction, confirmDeletion } from "/shared/js/confirmationDialog.js";
 
 export const STATUS_LABELS = { pending: "En attente", approved: "Approuvée", rejected: "Rejetée" };
 const STATUS_ICON_NAMES = { pending: "clock", approved: "approved", rejected: "rejected" };
@@ -172,16 +172,38 @@ export function createDecisionNotice(text, { isRejection = false } = {}) {
  * Filtre de statut (boutons « En attente / Approuvées / Rejetées ») d'une rubrique.
  * Appelle onChange(status) au clic.
  */
-export function connectStatusFilter(filterElement, onChange) {
+export function connectStatusFilter(filterElement, onChange, mayLeave = async () => true) {
   const statusButtons = [...filterElement.querySelectorAll("[data-status]")];
   for (const statusButton of statusButtons) {
-    statusButton.addEventListener("click", () => {
+    statusButton.addEventListener("click", async () => {
+      if (!(await mayLeave())) return;
       for (const otherButton of statusButtons) {
         otherButton.setAttribute("aria-selected", String(otherButton === statusButton));
       }
       onChange(statusButton.dataset.status);
     });
   }
+}
+
+/** Marque les fiches d'une liste où quelque chose a été saisi sans être enregistré. */
+export function watchUnsavedCards(listElement) {
+  for (const eventName of ["input", "change"]) {
+    listElement.addEventListener(eventName, (event) => {
+      [...listElement.children].find((card) => card.contains(event.target))?.setAttribute("data-unsaved", "");
+    });
+  }
+}
+
+/** Demande confirmation avant de remplacer une liste où une saisie est en cours. */
+export async function mayLeaveUnsavedCards(listElement) {
+  if (!listElement.querySelector(":scope > [data-unsaved]")) return true;
+  return confirmAction({
+    title: "Abandonner la saisie ?",
+    message: "Ce que vous avez écrit dans une fiche n'est pas enregistré.",
+    confirmLabel: "Abandonner",
+    cancelLabel: "Continuer la saisie",
+    danger: true,
+  });
 }
 
 /**

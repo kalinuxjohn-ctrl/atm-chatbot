@@ -70,15 +70,22 @@ function readFormValues(formElement, fieldDescriptions, record) {
  * @param {{ one: string, many: string }} configuration.nouns
  * @param {object[]} configuration.fields           champs du formulaire
  * @param {(record) => { title, pills: string[], body }} configuration.describeRecord
+ * @param {(first, second) => number} configuration.compareRecords  même ordre que le serveur
  * @param {(count: number) => void} configuration.showRecordCount
  */
-function createSavedRepliesSection({ sectionName, resource, nouns, fields, describeRecord, showRecordCount }) {
+function createSavedRepliesSection({ sectionName, resource, nouns, fields, describeRecord, compareRecords, showRecordCount }) {
   const sectionElement = document.querySelector(`[data-section="${sectionName}"]`);
   const statusLine = sectionElement.querySelector(`[data-section-status="${sectionName}"]`);
   const recordList = sectionElement.querySelector(`[data-record-list="${sectionName}"]`);
   const searchInput = sectionElement.querySelector(`[data-record-search="${sectionName}"]`);
   const addButton = sectionElement.querySelector(`[data-record-add="${sectionName}"]`);
   let records = [];
+  /** id -> élément affiché : sa carte, ou son formulaire ouvert. Jamais recréé tant que la fiche ne change pas,
+      pour ne pas effacer ce qui est écrit dans les autres. */
+  const elementsByRecordId = new Map();
+  let newRecordForm = null;
+  const noRecordMessage = createEmptyListMessage("inbox", `Aucun ${nouns.one} pour l'instant.`);
+  const noResultMessage = createEmptyListMessage("search", "Aucun résultat pour cette recherche.");
 
   function matchesSearch(record) {
     const searchedText = searchInput.value.trim().toLowerCase();
@@ -119,7 +126,12 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
       try {
         const values = readFormValues(recordForm, fields, record);
         const savedRecord = record ? await resource.update(record.id, values) : await resource.create(values);
-        records = record ? records.map((item) => (item.id === record.id ? savedRecord : item)) : [savedRecord, ...records];
+        if (record) {
+          showElement(savedRecord, createRecordCard(savedRecord));
+        } else {
+          newRecordForm = null;
+        }
+        placeRecord(savedRecord, record);
         renderRecords();
         showSectionStatus(statusLine, record ? `« ${describeRecord(savedRecord).title} » enregistré.` : `« ${describeRecord(savedRecord).title} » ajouté.`);
       } catch (error) {
@@ -145,13 +157,18 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
     actions.append(
       createIconTextButton("edit", "Modifier", {
         className: "button button-secondary button-small",
-        onClick: () => card.replaceWith(createRecordForm(record, renderRecords)),
+        onClick: () => {
+          const recordForm = createRecordForm(record, () => showElement(record, createRecordCard(record)));
+          showElement(record, recordForm);
+          recordForm.querySelector("input, select, textarea")?.focus();
+        },
       }),
       createDeleteButton({ title: `Supprimer « ${title} » ?` }, async (deleteButton) => {
         deleteButton.disabled = true;
         try {
           await resource.remove(record.id);
           records = records.filter((item) => item.id !== record.id);
+          elementsByRecordId.delete(record.id);
           renderRecords();
           showSectionStatus(statusLine, `« ${title} » supprimé.`);
         } catch (error) {
@@ -165,23 +182,58 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
     return card;
   }
 
-  function renderRecords() {
-    showRecordCount(records.length);
-    addButton.hidden = false;
-    const visibleRecords = records.filter(matchesSearch);
-    if (!records.length) {
-      recordList.replaceChildren(createEmptyListMessage("inbox", `Aucun ${nouns.one} pour l'instant.`));
+  /** Remplace sur place l'élément d'une fiche (carte <-> formulaire). */
+  function showElement(record, element) {
+    elementsByRecordId.get(record.id)?.replaceWith(element);
+    elementsByRecordId.set(record.id, element);
+    applySearch();
+  }
+
+  /** Range la fiche enregistrée ; elle ne change de place que si son rang a vraiment changé. */
+  function placeRecord(savedRecord, previousRecord) {
+    if (previousRecord && compareRecords(savedRecord, previousRecord) === 0) {
+      records = records.map((item) => (item.id === savedRecord.id ? savedRecord : item));
       return;
     }
+    const others = records.filter((item) => item.id !== savedRecord.id);
+    const nextIndex = others.findIndex((item) => compareRecords(savedRecord, item) < 0);
+    others.splice(nextIndex < 0 ? others.length : nextIndex, 0, savedRecord);
+    records = others;
+  }
+
+  /** La recherche masque les cartes ; un formulaire ouvert reste toujours visible. */
+  function applySearch() {
+    let visibleCount = 0;
+    for (const record of records) {
+      const element = elementsByRecordId.get(record.id);
+      if (!element) continue;
+      element.hidden = element.tagName !== "FORM" && !matchesSearch(record);
+      if (!element.hidden) visibleCount += 1;
+    }
+    noRecordMessage.hidden = records.length > 0 || Boolean(newRecordForm);
+    noResultMessage.hidden = !records.length || visibleCount > 0;
+  }
+
+  function renderRecords() {
+    showRecordCount(records.length);
+    addButton.hidden = Boolean(newRecordForm);
+    for (const record of records) {
+      if (!elementsByRecordId.has(record.id)) elementsByRecordId.set(record.id, createRecordCard(record));
+    }
     recordList.replaceChildren(
-      ...(visibleRecords.length ? visibleRecords.map(createRecordCard) : [createEmptyListMessage("search", "Aucun résultat pour cette recherche.")]),
+      ...(newRecordForm ? [newRecordForm] : []),
+      ...records.map((record) => elementsByRecordId.get(record.id)),
+      noRecordMessage,
+      noResultMessage,
     );
+    applySearch();
   }
 
   async function loadRecords() {
     showSectionStatus(statusLine, "Chargement…");
     try {
       records = await resource.list();
+      elementsByRecordId.clear();
       showSectionStatus(statusLine, "");
       renderRecords();
     } catch (error) {
@@ -190,12 +242,14 @@ function createSavedRepliesSection({ sectionName, resource, nouns, fields, descr
   }
 
   addButton.addEventListener("click", () => {
-    addButton.hidden = true;
-    const recordForm = createRecordForm(null, renderRecords);
-    recordList.prepend(recordForm);
-    recordForm.querySelector("input, select, textarea")?.focus();
+    newRecordForm = createRecordForm(null, () => {
+      newRecordForm = null;
+      renderRecords();
+    });
+    renderRecords();
+    newRecordForm.querySelector("input, select, textarea")?.focus();
   });
-  searchInput.addEventListener("input", renderRecords);
+  searchInput.addEventListener("input", applySearch);
 
   return { load: loadRecords };
 }
@@ -204,6 +258,7 @@ export function createErrorCodesSection({ showRecordCount }) {
   return createSavedRepliesSection({
     sectionName: "codes-erreur",
     resource: errorCodeResource,
+    compareRecords: (first, second) => first.code.localeCompare(second.code, "fr"),
     nouns: { one: "code d'erreur", many: "codes d'erreur" },
     showRecordCount,
     fields: [
@@ -239,6 +294,8 @@ export function createUsualProblemsSection({ showRecordCount }) {
   return createSavedRepliesSection({
     sectionName: "pannes-frequentes",
     resource: usualProblemResource,
+    compareRecords: (first, second) => first.device_type.localeCompare(second.device_type)
+      || first.display_order - second.display_order || first.id - second.id,
     nouns: { one: "problème usuel", many: "problèmes usuels" },
     showRecordCount,
     fields: [

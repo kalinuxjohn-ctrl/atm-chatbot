@@ -15,6 +15,18 @@ export function connectActionCatalogSection(section, onActionsChanged) {
   };
   const submitButton = form.querySelector('button[type="submit"]');
   let actions = [];
+  /** Lignes affichées { action, deviceType, item, showCount }. Gardées d'un affichage à l'autre : un panneau
+      de photos ouvert n'est pas perdu quand on cherche ou ajoute une action. */
+  let rows = [];
+  const emptyMessages = Object.fromEntries(Object.keys(lists).map((deviceType) =>
+    [deviceType, createElementWithText("li", "muted action-catalog-empty")]));
+
+  /** Une action commune GAB / TPE a une ligne dans chaque liste : les deux affichent le même nombre. */
+  function refreshPhotoCounts(action) {
+    for (const row of rows) {
+      if (row.action === action) row.showCount(action.image_ids?.length ?? 0);
+    }
+  }
 
   /** Bouton « Voir les photos (n) » d'une solution : ouvre sous la ligne la gestion de ses images. */
   function createPhotosControls(action, item) {
@@ -54,7 +66,7 @@ export function connectActionCatalogSection(section, onActionsChanged) {
         try {
           const saved = await imageApi.replaceForAction(action.action_id, picker.getImageIds());
           action.image_ids = saved.map((image) => image.image_id);
-          showCount(action.image_ids.length);
+          refreshPhotoCounts(action);
           panel.remove();
           panel = null;
           toggle.setAttribute("aria-expanded", "false");
@@ -70,37 +82,45 @@ export function connectActionCatalogSection(section, onActionsChanged) {
       item.append(panel);
       toggle.setAttribute("aria-expanded", "true");
     });
-    return toggle;
+    return { toggle, showCount };
   }
 
+  function createRow(action, deviceType) {
+    const item = createElementWithText("li", "card action-catalog-item");
+    const details = createElementWithText("div", "action-catalog-item-details");
+    details.append(createElementWithText("span", "", action.canonical_text));
+    if (!action.device_type) {
+      details.append(createElementWithText("small", "action-catalog-shared-label", "Commun GAB / TPE"));
+    }
+    const { toggle, showCount } = createPhotosControls(action, item);
+    item.append(details, toggle);
+    return { action, deviceType, item, showCount };
+  }
+
+  /** Place une ligne par action et par liste, dans l'ordre du catalogue. */
   function renderActions() {
-    const search = searchInput.value.trim().toLocaleLowerCase();
     for (const [deviceType, list] of Object.entries(lists)) {
-      const filteredActions = actions.filter((action) =>
-        (!action.device_type || action.device_type === deviceType)
-        && action.canonical_text.toLocaleLowerCase().includes(search),
-      );
-      list.replaceChildren(...filteredActions.map((action) => {
-        const item = createElementWithText("li", "card action-catalog-item");
-        const details = createElementWithText("div", "action-catalog-item-details");
-        details.append(createElementWithText("span", "", action.canonical_text));
-        if (!action.device_type) {
-          details.append(createElementWithText("small", "action-catalog-shared-label", "Commun GAB / TPE"));
+      const shownActions = actions.filter((action) => !action.device_type || action.device_type === deviceType);
+      const items = shownActions.map((action) => {
+        let row = rows.find((candidate) => candidate.action === action && candidate.deviceType === deviceType);
+        if (!row) {
+          row = createRow(action, deviceType);
+          rows.push(row);
         }
-        item.append(
-          details,
-          createPhotosControls(action, item),
-        );
-        return item;
-      }));
-      if (filteredActions.length === 0) {
-        const hasCategoryActions = actions.some((action) => !action.device_type || action.device_type === deviceType);
-        list.append(createElementWithText(
-          "li",
-          "muted action-catalog-empty",
-          hasCategoryActions ? "Aucune action correspondante." : "Aucune action dans cette catégorie.",
-        ));
-      }
+        return row.item;
+      });
+      list.replaceChildren(...items, emptyMessages[deviceType]);
+    }
+    applySearch();
+  }
+
+  function applySearch() {
+    const search = searchInput.value.trim().toLocaleLowerCase();
+    for (const deviceType of Object.keys(lists)) {
+      const listRows = rows.filter((row) => row.deviceType === deviceType);
+      for (const row of listRows) row.item.hidden = !row.action.canonical_text.toLocaleLowerCase().includes(search);
+      emptyMessages[deviceType].textContent = listRows.length ? "Aucune action correspondante." : "Aucune action dans cette catégorie.";
+      emptyMessages[deviceType].hidden = listRows.some((row) => !row.item.hidden);
     }
   }
 
@@ -108,6 +128,7 @@ export function connectActionCatalogSection(section, onActionsChanged) {
     showSectionStatus(statusLine, "Chargement du catalogue…");
     try {
       actions = await actionCatalogApi.list();
+      rows = [];
       onActionsChanged(actions);
       renderActions();
       showSectionStatus(statusLine, `${actions.length} action${actions.length === 1 ? "" : "s"} au catalogue. Les actions communes apparaissent dans les deux listes.`);
@@ -116,7 +137,7 @@ export function connectActionCatalogSection(section, onActionsChanged) {
     }
   }
 
-  searchInput.addEventListener("input", renderActions);
+  searchInput.addEventListener("input", applySearch);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!form.reportValidity()) return;
