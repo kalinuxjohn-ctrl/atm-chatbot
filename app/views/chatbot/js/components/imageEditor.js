@@ -22,7 +22,7 @@
  */
 
 import {
-  Canvas, Ellipse, FabricImage, IText, Path, PencilBrush, Rect, util,
+  ActiveSelection, Canvas, Ellipse, FabricImage, IText, Path, PencilBrush, Rect, util,
 } from "../../vendor/fabric/fabric.min.js";
 import { createElement as createElementWithText } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
@@ -227,6 +227,21 @@ export function openImageEditor(file, label = "") {
     }
 
     function snapshot() {
+      // Plusieurs éléments choisis ensemble : leurs positions sont relatives à la
+      // sélection. On la défait le temps de noter leur vraie place sur l'image.
+      const active = canvas.getActiveObject();
+      if (active instanceof ActiveSelection) {
+        const selected = active.getObjects();
+        silently(() => {
+          canvas.discardActiveObject();
+        });
+        const saved = snapshot();
+        silently(() => {
+          canvas.setActiveObject(new ActiveSelection(selected, { canvas }));
+          canvas.requestRenderAll();
+        });
+        return saved;
+      }
       return { base, objects: canvas.getObjects().filter((object) => object !== cropFrame).map((object) => object.toObject()) };
     }
 
@@ -478,7 +493,7 @@ export function openImageEditor(file, label = "") {
       context.drawImage(flat, 0, 0);
       replaceBase(turned);
     });
-    applyCropButton.addEventListener("click", () => {
+    function applyCrop() {
       if (!cropFrame) return;
       const box = cropFrame.getBoundingRect();
       const left = Math.max(0, box.left);
@@ -488,7 +503,8 @@ export function openImageEditor(file, label = "") {
       if (width < 10 || height < 10) return;
       replaceBase(flatten({ left, top, width, height }));
       hint.textContent = "Image recadrée. « Annuler » revient en arrière.";
-    });
+    }
+    applyCropButton.addEventListener("click", applyCrop);
 
     cancelButton.addEventListener("click", () => finish(null));
     dialog.addEventListener("cancel", (event) => {
@@ -501,6 +517,8 @@ export function openImageEditor(file, label = "") {
     validateButton.addEventListener("click", () => {
       const active = canvas.getActiveObject();
       if (active?.isEditing) active.exitEditing();
+      // Cadre encore affiché : l'image part telle qu'on la voit cadrée.
+      if (cropFrame) applyCrop();
       removeCropFrame();
       canvas.discardActiveObject();
       canvas.renderAll();
