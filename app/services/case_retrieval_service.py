@@ -22,6 +22,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.tracing import trace
+from app.models.device import DeviceModel
 from app.models.intervention import Diagnosis, Intervention, InterventionSymptom
 from app.models.solution_proposal import SolutionProposal
 from app.models.technician import Technician
@@ -48,15 +49,19 @@ def find_similar_cases(
     search_text: str,
     device_type: str,
     symptom_limit: int = 8,
-    case_limit: int = 3,
+    case_limit: int = 5,
     model_name: str | None = None,
+    site_name: str | None = None,
     symptoms: list[dict] | None = None,
     screen_symptoms: dict[int, int] | None = None,
 ) -> list[dict]:
     """
     Jusqu'à `case_limit` interventions passées similaires au problème,
     triées de la plus à la moins pertinente. Limitées aux appareils du
-    modèle `model_name` s'il est fourni.
+    modèle `model_name` s'il est fourni : un cas sans modèle, moins précis que
+    la demande, est alors ignoré. À l'inverse, une demande large retrouve aussi
+    les cas plus détaillés (leurs conditions sont données à la rédaction).
+    `site_name` (lieu cité) : les cas de ce lieu passent en tête.
 
     `symptoms` : symptômes numérotés du technicien ([{"number": 1, "text":
     ...}], voir UnderstoodMessage.symptoms), cherchés CHACUN séparément.
@@ -92,9 +97,10 @@ def find_similar_cases(
         trace("SEARCH", "Aucun cas similaire trouvé", count=0, symptom_count=len(query_symptoms))
         return []
 
+    same_site = _interventions_at_site(db, matches_by_intervention, site_name)
     ranked_ids = sorted(
         matches_by_intervention,
-        key=lambda iid: (iid not in screen_of, *_case_rank_key(matches_by_intervention[iid])),
+        key=lambda iid: (iid not in screen_of, iid not in same_site, *_case_rank_key(matches_by_intervention[iid])),
     )[:case_limit]
 
     cases = []
@@ -124,6 +130,33 @@ def find_similar_cases(
         matched_symptoms_per_case=[len(case["matched_symptoms"]) for case in cases],
     )
     return cases
+
+
+def _interventions_at_site(db: Session, intervention_ids, site_name: str | None) -> set[int]:
+    """Parmi ces interventions, celles faites au lieu `site_name`."""
+    if not site_name:
+        return set()
+    rows = db.execute(
+        text(
+            "SELECT iv.intervention_id FROM intervention iv JOIN appareil d ON d.device_id = iv.device_id "
+            "WHERE iv.intervention_id = ANY(:ids) AND UPPER(TRIM(d.site_name)) = UPPER(TRIM(:site_name))"
+        ),
+        {"ids": list(intervention_ids), "site_name": site_name},
+    ).all()
+    return {row[0] for row in rows}
+
+
+def _case_conditions(db: Session, device) -> dict:
+    """Modèle et lieu de l'appareil du cas ({} pour les cas du référentiel, valables partout)."""
+    if device is None or getattr(device, "source_key", None):
+        return {}
+    model_id = getattr(device, "model_id", None)
+    model = db.get(DeviceModel, model_id) if model_id is not None else None
+    return {
+        key: value for key, value in {
+            "model_name": getattr(model, "model_name", None), "site_name": getattr(device, "site_name", None),
+        }.items() if value
+    }
 
 
 def build_case(
@@ -162,6 +195,7 @@ def build_case(
         "origin": "admin" if admin_author else "technician",
         # `or` en cascade : un attribut présent mais NULL ne doit jamais s'afficher "None".
         "device_label": getattr(device, "site_name", None) or getattr(device, "serial_number", None) or "appareil non identifié",
+        "conditions": _case_conditions(db, device),
         "opened_at": None if admin_author else intervention.opened_at,
         "matched_symptom_text": matched_symptom_text,
         "matched_intervention_symptom_id": matched_intervention_symptom_id,

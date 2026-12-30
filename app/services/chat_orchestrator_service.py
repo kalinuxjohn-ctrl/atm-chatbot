@@ -558,6 +558,13 @@ def _handle_symptom_search(
         trace("CONTEXT", "Modèle lu sur la photo seulement : pas de filtre modèle")
         model_name = None
 
+    # Modèle et lieu enregistrés cités par le technicien, même mal écrits (pg_trgm).
+    known_details = technical_reference_resolver_service.find_known_device_details(
+        db, own_words, model_name, device_type,
+    )
+    if known_details.get("model_name"):
+        model_name = known_details["model_name"]
+
     # Photo d'écran du technicien : si son texte ressemble à celui d'un écran
     # connu (image de symptôme), le symptôme de cet écran est cherché aussi.
     # Écran enregistré qui ressemble à la photo : ses interventions passent en
@@ -587,7 +594,7 @@ def _handle_symptom_search(
 
     cases = case_retrieval_service.find_similar_cases(
         db, search_text=search_text, device_type=device_type, model_name=model_name, symptoms=query_symptoms,
-        screen_symptoms=screen_symptoms,
+        screen_symptoms=screen_symptoms, site_name=known_details.get("site_name"),
     )
     for case in cases:
         if case.get("screen_symptom_id") in screen_by_symptom:
@@ -600,6 +607,7 @@ def _handle_symptom_search(
         # réponse (ligne <tri> cachée au technicien, voir _answer_with_cases).
         reply, cases, discarded = _answer_with_cases(
             search_text, cases, device_type, query_symptoms, photo_text=understood.photo_text,
+            known_details=known_details,
         )
         # Cas retenus renumérotés 1, 2… comme dans la réponse : « détaille le cas 1 »
         # ouvre le bon dossier. Les cas écartés restent dans le contexte pour le suivi.
@@ -739,7 +747,7 @@ def _split_selection(raw: str) -> tuple[dict | None, str]:
 
 def _answer_with_cases(
     problem_text: str, cases: list[dict], device_type: str | None, symptoms: list[dict] | None,
-    photo_text: str | None = None,
+    photo_text: str | None = None, known_details: dict | None = None,
 ) -> tuple[str, list[dict], list[dict]]:
     """
     Appel de rédaction unique : Claude trie les cas candidats et rédige la
@@ -750,7 +758,7 @@ def _answer_with_cases(
     forward = claude_service.current_reply_callback()
     header_filter = _SelectionHeaderFilter(forward) if forward is not None else None
     with claude_service.stream_reply(header_filter.feed if header_filter else None):
-        raw = _summarize_cases(problem_text, cases, device_type, symptoms, photo_text=photo_text)
+        raw = _summarize_cases(problem_text, cases, device_type, symptoms, photo_text=photo_text, known_details=known_details)
     verdict, answer = _split_selection(raw)
     if verdict is None:
         trace(
@@ -830,7 +838,7 @@ def _format_stat_result(resultat: dict) -> str:
 
 def _summarize_cases(
     problem_text: str, cases: list[dict], device_type: str | None = None, symptoms: list[dict] | None = None,
-    photo_text: str | None = None,
+    photo_text: str | None = None, known_details: dict | None = None,
 ) -> str:
     lignes = "\n".join(_format_case(case, index + 1) for index, case in enumerate(cases)) or "Aucun cas candidat."
     # Consigne ajoutée seulement s'il y a plusieurs symptômes : avec un seul,
@@ -850,6 +858,8 @@ def _summarize_cases(
         else ""
     )
 
+    details_instruction = _format_known_details(known_details) if cases else ""
+
     # Tri des cas dans CE même appel : verdict en tête, retiré du flux par _answer_with_cases.
     selection_instruction = (
         "1. Tri. Pour chaque cas candidat, vérifie s'il correspond vraiment au problème du technicien "
@@ -857,6 +867,10 @@ def _summarize_cases(
         "panne générique ou une action générique comme un reset ne suffisent pas. "
         "Si le technicien ne précise pas le composant (ex. « trop de rejets » sans dire de quoi), n'écarte pas "
         "un cas qui décrit le même symptôme sur un composant précis : garde-le et nomme ce composant dans ta réponse. "
+        "Même règle pour l'appareil : une « condition du cas » (modèle, lieu) que le technicien n'a pas citée "
+        "n'est JAMAIS une raison d'écarter le cas. Garde-le si le problème correspond, et dis en une phrase, juste "
+        "après « Ce qui s'est passé », dans quelles conditions il s'est produit (ex. « Ce cas concerne un GAB "
+        "modèle X, à Y : vérifie que c'est bien ton cas »). "
         "Un cas avec un « ÉCRAN ENREGISTRÉ » : compare ce texte au texte lu sur la photo du technicien. "
         "S'ils montrent le même message (même erreur, même état, même code), malgré des fautes de lecture, "
         "des lignes en plus ou en moins ou un autre cadrage, garde ce cas, même si sa description emploie "
@@ -881,6 +895,7 @@ def _summarize_cases(
         f"Un technicien décrit ce symptôme : « {problem_text} ».\n"
         f"{multi_symptom_instruction}"
         f"{photo_instruction}"
+        f"{details_instruction}"
         "Voici des cas candidats issus d'une recherche vectorielle, classés par similarité. "
         "Leur présence dans cette liste ne garantit PAS leur pertinence technique :\n"
         f"{lignes}"
@@ -923,7 +938,8 @@ def _summarize_cases(
         "- Au plus une question courte à la fin, seulement si une précision manque vraiment.\n"
         "3. Interdits. Ne parle jamais d'essais sans effet, de résultats négatifs, de numéros de symptômes, "
         "de « recoupements », de fiabilité ni de doutes sur le lien entre les cas. Ne mentionne jamais la "
-        "provenance, l'administrateur, le nom du technicien, le ticket, la date ou l'agence. "
+        "provenance, l'administrateur, le nom du technicien, le ticket ou la date. Le lieu et le modèle ne sont "
+        "cités que s'ils figurent dans les conditions du cas. "
         "N'invente ni cause, ni code, ni procédure : les étapes viennent des cas, plus au besoin une "
         "vérification de sécurité évidente et conforme aux procédures constructeur.\n"
         "4. Sans cas similaire (ou si tous sont écartés), OU si le problème décrit est trop vague pour savoir ce qui "
@@ -951,6 +967,24 @@ def _summarize_cases(
     return claude_service.generate_chat_reply(
         instructions, [{"role": "user", "content": turn_context}], cache_history=True,
     )
+
+
+def _format_known_details(details: dict | None) -> str:
+    """Modèle et lieu reconnus dans le message ; prévient d'une faute de frappe probable."""
+    lines = []
+    for key, label in (("model", "modèle"), ("site", "lieu")):
+        name = (details or {}).get(f"{key}_name")
+        if not name:
+            continue
+        if details.get(f"{key}_is_approximate"):
+            lines.append(
+                f"Le technicien a sans doute mal écrit le {label} : le plus proche enregistré est « {name} ». Si tu "
+                f"retiens un cas de ce {label}, commence ta réponse (juste après la première ligne) par "
+                f"« Je suppose que tu parles du {label} {name}. »"
+            )
+        else:
+            lines.append(f"Le technicien cite le {label} « {name} ».")
+    return "\n".join(lines) + "\n" if lines else ""
 
 
 def _format_case(case: dict, index: int | None = None) -> str:
@@ -995,11 +1029,15 @@ def _format_case(case: dict, index: int | None = None) -> str:
         f"\n<<<\n{screen['screen_text']}\n>>>\n "
         if screen and screen.get("screen_text") else ""
     )
+    conditions = case.get("conditions") or {}
+    conditions_txt = " Conditions du cas : " + ", ".join(
+        f"{label} « {conditions[key]} »" for key, label in (("model_name", "modèle"), ("site_name", "lieu")) if conditions.get(key)
+    ) + "." if conditions else ""
     author = "origine admin, ajout direct" if case.get("origin") == "admin" else case["technician_name"]
     return (
         f"{prefixe} ({author}, {case['device_label']}{date_txt}) : {_format_matched_symptoms(case)}. "
         f"Bilan : {_FINAL_OUTCOME_LABELS.get(case.get('final_outcome_status'), 'non renseigné')}{fiabilite}."
-        f"{screen_txt}{diagnostic_txt}{parts_txt}"
+        f"{conditions_txt}{screen_txt}{diagnostic_txt}{parts_txt}"
         f"\n  Actions qui ont marché :{actions_txt}{additions_txt}"
     )
 

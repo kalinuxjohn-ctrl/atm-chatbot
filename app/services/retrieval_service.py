@@ -42,6 +42,11 @@ from app.services.embeddings_service import generate_embedding, generate_embeddi
 # pertinence, ce n'est pas un réglage qu'on attend de faire varier.
 MAX_SYMPTOM_LIMIT = 50
 DEFAULT_SYMPTOM_LIMIT = 5
+# Candidats lus avant le classement final (par le sens, puis par les mots).
+_CANDIDATE_POOL = 50
+# Ressemblance des MOTS (pg_trgm) qui suffit à garder un symptôme, même si son sens est mal reconnu
+# (« la bag ne s'allume pas » pour « le GAB ne s'allume pas » : 0,59).
+_MIN_TEXT_SIMILARITY = 0.5
 
 
 def cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:
@@ -68,8 +73,11 @@ def _clamp_limit(limit: int, default: int = DEFAULT_SYMPTOM_LIMIT) -> int:
 
 
 def _apply_relevance_threshold(candidates: list[dict], threshold: float, method: str) -> list[dict]:
-    """Applique le seuil de pertinence aux candidats vectoriels."""
-    retained = [c for c in candidates if c["similarity"] >= threshold]
+    """Garde les candidats assez proches par le sens OU par les mots (voir _MIN_TEXT_SIMILARITY)."""
+    retained = [
+        c for c in candidates
+        if c["similarity"] >= threshold or float(c.get("text_similarity") or 0) >= _MIN_TEXT_SIMILARITY
+    ]
     eliminated_count = len(candidates) - len(retained)
 
     if retained:
@@ -175,19 +183,33 @@ def fetch_similar_symptoms(
         rows = db.execute(
             text(
                 f"""
-                SELECT isym.intervention_symptom_id, isym.intervention_id,
-                       isym.symptom_id, isym.raw_text,
-                       1 - (isym.embedding <=> CAST(:query_vector AS vector)) AS similarity
-                FROM symptome_intervention isym
-                JOIN intervention iv ON iv.intervention_id = isym.intervention_id
-                JOIN appareil d ON d.device_id = iv.device_id
-                WHERE isym.embedding IS NOT NULL
-                  AND d.device_type = :device_type{model_filter}
-                ORDER BY isym.embedding <=> CAST(:query_vector AS vector)
+                WITH eligibles AS (
+                    SELECT isym.intervention_symptom_id, isym.intervention_id,
+                           isym.symptom_id, isym.raw_text,
+                           1 - (isym.embedding <=> CAST(:query_vector AS vector)) AS vector_similarity,
+                           similarity(isym.raw_text, :search_text) AS text_similarity
+                    FROM symptome_intervention isym
+                    JOIN intervention iv ON iv.intervention_id = isym.intervention_id
+                    JOIN appareil d ON d.device_id = iv.device_id
+                    WHERE isym.embedding IS NOT NULL
+                      AND d.device_type = :device_type{model_filter}
+                ), candidats AS (
+                    (SELECT * FROM eligibles ORDER BY vector_similarity DESC LIMIT :pool)
+                    UNION
+                    (SELECT * FROM eligibles ORDER BY text_similarity DESC LIMIT :pool)
+                )
+                -- Le sens d'abord ; des mots presque identiques remontent un symptôme mal orthographié.
+                SELECT intervention_symptom_id, intervention_id, symptom_id, raw_text, text_similarity,
+                       LEAST(1, vector_similarity + 0.3 * GREATEST(text_similarity - 0.3, 0)) AS similarity
+                FROM candidats
+                ORDER BY similarity DESC, intervention_symptom_id DESC
                 LIMIT :limit
                 """
             ),
-            {"query_vector": str(query_vector), "device_type": device_type, "limit": limit, **model_params},
+            {
+                "query_vector": str(query_vector), "search_text": cleaned_text, "device_type": device_type,
+                "limit": limit, "pool": _CANDIDATE_POOL, **model_params,
+            },
         ).mappings().all()
         candidates = [dict(row) for row in rows]
         savepoint.commit()
