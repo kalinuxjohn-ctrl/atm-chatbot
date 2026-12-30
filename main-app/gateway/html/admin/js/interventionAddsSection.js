@@ -11,6 +11,7 @@
  */
 
 import { createElementWithText } from "/shared/js/domHelpers.js";
+import { showToast } from "/shared/js/toast.js";
 import { createIcon } from "/shared/js/icons.js";
 import { actionCatalogApi, interventionAddApi } from "./atmChatbotAdminApi.js";
 import { connectAdminInterventionForm } from "./adminInterventionForm.js";
@@ -24,6 +25,7 @@ import {
   createDecisionNotice,
   createEmptyListMessage,
   createFactList,
+  describeDevice,
   createStatusPill,
   createIconTextButton,
   createTextBlock,
@@ -91,7 +93,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
       const details = [
         ACTION_OUTCOME_LABELS[action.outcome_status] ?? action.outcome_status,
         action.targets_symptom_number ? `vise le symptôme ${action.targets_symptom_number}` : "tous les symptômes",
-      ].join(" · ");
+      ].join(" - ");
       listItem.append(actionTitle, createElementWithText("span", "", action.result_description), createElementWithText("small", "muted", details));
       if (action.image_ids?.length) listItem.append(createImageStrip(action.image_ids));
       actionList.append(listItem);
@@ -116,7 +118,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         const preview = await interventionAddApi.preview(interventionAdd.intervention_add_id);
         const device = preview.device;
         const deviceText = device.is_new
-          ? `Nouvel appareil ${device.device_type?.toUpperCase() ?? ""}${device.model_name ? ` · ${device.model_name}` : ""}${device.is_new_model ? " (nouveau modèle)" : ""}`
+          ? `Nouvel appareil ${device.device_type?.toUpperCase() ?? ""}${device.model_name ? ` - ${device.model_name}` : ""}${device.is_new_model ? " (nouveau modèle)" : ""}`
           : `Appareil existant n° ${device.device_id}`;
 
         const symptomLinks = createElementWithText("ul", "plain-list");
@@ -136,8 +138,8 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
           createFactList([
             ["Appareil", deviceText],
             ["Site", [device.site_name, device.address].filter(Boolean).join(", ")],
-            ["Nouveaux symptômes au catalogue", preview.new_catalog_symptoms.length ? preview.new_catalog_symptoms.join(" · ") : "aucun"],
-            ["Nouvelles actions au catalogue", preview.new_catalog_actions.length ? preview.new_catalog_actions.join(" · ") : "aucune"],
+            ["Nouveaux symptômes au catalogue", preview.new_catalog_symptoms.length ? preview.new_catalog_symptoms.join(" - ") : "aucun"],
+            ["Nouvelles actions au catalogue", preview.new_catalog_actions.length ? preview.new_catalog_actions.join(" - ") : "aucune"],
             ["Statistiques", preview.recomputes_stats ? "recalculées après l'écriture" : null],
           ]),
           createElementWithText("h4", "", "Symptômes → catalogue"),
@@ -160,13 +162,13 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
     const header = createElementWithText("header", "review-card-header");
     const titleBlock = createElementWithText("div", "review-card-title");
     titleBlock.append(
-      createElementWithText("h3", "", interventionAdd.device_label || "Appareil non précisé"),
+      createElementWithText("h3", "", describeDevice(content.device) || interventionAdd.device_label || "Appareil non précisé"),
       createElementWithText(
         "p",
         "muted",
         interventionAdd.origin === "admin"
-          ? `Ajout n° ${interventionAdd.intervention_add_id} · Admin (${interventionAdd.created_by_admin}) · ${formatDateTime(interventionAdd.created_at)}`
-          : `Demande n° ${interventionAdd.intervention_add_id} · ${interventionAdd.technician_name || `Technicien ${interventionAdd.technician_id}`} · ${formatDateTime(interventionAdd.created_at)}`,
+          ? `Ajout n° ${interventionAdd.intervention_add_id} - Admin (${interventionAdd.created_by_admin}) - ${formatDateTime(interventionAdd.created_at)}`
+          : `Demande n° ${interventionAdd.intervention_add_id} - ${interventionAdd.technician_name || `Technicien ${interventionAdd.technician_id}`} - ${formatDateTime(interventionAdd.created_at)}`,
       ),
     );
     const headerBadges = createElementWithText("div", "review-card-badges");
@@ -225,7 +227,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         try {
           await interventionAddApi.remove(interventionAdd.intervention_add_id);
           card.remove();
-          showSectionStatus(statusLine, interventionAdd.created_intervention_id
+          showToast(interventionAdd.created_intervention_id
             ? `Intervention n° ${interventionAdd.created_intervention_id} supprimée de la base.`
             : `Demande n° ${interventionAdd.intervention_add_id} supprimée.`);
         } catch (error) {
@@ -234,7 +236,6 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         }
       });
       deleteButton.classList.remove("button-small");
-      actionBar.append(deleteButton);
       if (interventionAdd.status === "approved" && interventionAdd.created_intervention_id) {
         // « Modifier » remplace l'affichage par le formulaire ; « Annuler » le remet.
         const modifyButton = createIconTextButton("edit", "Modifier", { className: "button button-secondary" });
@@ -261,6 +262,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         });
         actionBar.append(modifyButton);
       }
+      actionBar.append(deleteButton); // toujours après « Modifier »
       card.append(createDecisionFacts(interventionAdd), actionBar);
     }
     return card;
@@ -268,11 +270,11 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
 
   function createDecisionFacts(interventionAdd) {
     return createFactList([
-      ["Décision", `${STATUS_LABELS[interventionAdd.status]} par ${interventionAdd.reviewed_by ?? "?"} · ${formatDateTime(interventionAdd.reviewed_at)}`],
+      ["Décision", `${STATUS_LABELS[interventionAdd.status]} par ${interventionAdd.reviewed_by ?? "?"} - ${formatDateTime(interventionAdd.reviewed_at)}`],
       ["Commentaire", interventionAdd.admin_comment],
       ["Intervention créée", interventionAdd.created_intervention_id ? `n° ${interventionAdd.created_intervention_id}` : null],
       ["Dernière modification", interventionAdd.last_edited_at && interventionAdd.status === "approved"
-        ? `${interventionAdd.last_edited_by ?? "?"} · ${formatDateTime(interventionAdd.last_edited_at)}`
+        ? `${interventionAdd.last_edited_by ?? "?"} - ${formatDateTime(interventionAdd.last_edited_at)}`
         : null],
     ]);
   }
@@ -316,7 +318,7 @@ export function createInterventionAddsSection({ reviewerName, showPendingCount }
         showPendingCount(interventionAdds.length);
       }
       const statusLabel = STATUS_LABELS[selectedStatus].toLowerCase();
-      showSectionStatus(statusLine, interventionAdds.length ? `${interventionAdds.length} demande${interventionAdds.length > 1 ? "s" : ""} · ${statusLabel}` : "");
+      showSectionStatus(statusLine, interventionAdds.length ? `${interventionAdds.length} demande${interventionAdds.length > 1 ? "s" : ""} - ${statusLabel}` : "");
       requestList.replaceChildren(
         ...(interventionAdds.length
           ? interventionAdds.map(createInterventionAddCard)

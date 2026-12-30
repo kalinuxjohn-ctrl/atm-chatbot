@@ -227,54 +227,42 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  max-height: 480px;
   margin: 0;
   padding: 0;
-  overflow: auto;
   list-style: none;
 }
 
+/* Informations à gauche, photo du modèle à droite. */
 .device-model-item {
   display: grid;
-  align-content: start;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 190px);
+  align-items: start;
+  gap: 14px;
   padding: 14px;
 }
-
-.device-model-item-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.device-model-item-heading h3,
-.device-model-item p {
-  margin: 0;
-}
-
-.device-model-type {
-  flex: 0 0 auto;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--color-surface-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.device-model-manufacturer {
-  font-weight: 600;
-}
-
-.device-model-versions {
+.device-model-details h3 { margin: 0 0 10px; }
+.device-model-form-layout {
   display: grid;
-  gap: 6px;
-  margin: 0;
-  padding-left: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  align-items: start;
+  gap: 12px 20px;
 }
-
-.device-model-versions p {
-  margin-top: 3px;
+.device-model-photo {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 150px;
+  padding: 10px;
+  border: 1.5px dashed color-mix(in srgb, var(--choice-accent) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--choice-accent) 5%, transparent);
 }
+.device-model-photo.is-new-photo { align-self: stretch; }
+.device-model-photo-title { margin: 0; font-size: 0.9rem; font-weight: 700; }
+@media (max-width: 720px) { .device-model-form-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .device-model-item { grid-template-columns: minmax(0, 1fr); } }
 
 .device-model-empty {
   grid-column: 1 / -1;
@@ -302,18 +290,6 @@
 .admin-intervention-row > button,
 .admin-intervention-group > button {
   justify-self: start;
-}
-
-.admin-intervention-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-}
-
-.admin-intervention-checkbox input {
-  width: auto;
-  flex: none;
 }
 
 .segmented-control {
@@ -2105,20 +2081,6 @@
   border-left: 6px solid var(--card-accent);
 }
 
-/* Liste du catalogue avec sa zone de recherche (rattacher une action). */
-.searchable-select {
-  display: grid;
-  gap: 6px;
-}
-
-.searchable-select input[type="search"] {
-  width: 100%;
-}
-
-.searchable-select-count:empty {
-  display: none;
-}
-
 /* ---------------------------------------------------------------------------
    Fenêtre de retouche : panneau d'outils rangé à gauche (sections titrées :
    Dessiner, Couleur, Taille, Image, Corriger), image à droite. Sur téléphone,
@@ -2669,3 +2631,54 @@
 .image-crop-handle.is-w::after { left: 9px; }
 .image-crop-handle.is-e { right: -14px; }
 .image-crop-handle.is-e::after { right: 9px; }
+
+/* Nouveau code d'erreur, nouveau problème usuel : toutes les bordures de l'ajout en rouge. */
+:root:root .administration-section .record-form.is-new-record { border: 2px solid #d92d20; box-shadow: 0 0 0 4px rgb(217 45 32 / 10%); }
+:root:root .record-form.is-new-record .record-form-group { border-color: rgb(217 45 32 / 60%); }
+:root:root .record-form.is-new-record :is(input, textarea, select) { border-color: rgb(217 45 32 / 50%); }
+:root:root[data-theme="dark"] .administration-section .record-form.is-new-record { border-color: #f0685d; }
+:root:root[data-theme="dark"] .record-form.is-new-record :is(.record-form-group, input, textarea, select) { border-color: rgb(240 104 93 / 60%); }
+
+/* « Modifications non enregistrées. » */
+.section-status.is-unsaved { color: #c62839; font-weight: 700; }
+:root[data-theme="dark"] .section-status.is-unsaved { color: #ff8a80; }
+
+/* Accès à Claude : icône du bouton « Lancer le test ». */
+:root:root [data-claude-access-test] .icon { width: 28px; height: 28px; }
+
+/* Rattacher une action : recherche bien visible, résultats juste dessous (actionPicker.js). */
+.action-picker {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--choice-accent) 45%, transparent);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.action-picker-title { margin: 0; font-weight: 700; }
+.action-picker-search { position: relative; display: block; }
+.action-picker-search > .icon { position: absolute; top: 50%; left: 14px; width: 20px; height: 20px; translate: 0 -50%; color: var(--choice-accent); pointer-events: none; }
+:root:root .administration-section .action-picker .action-picker-search input[type="search"] { width: 100%; height: 48px; padding-left: 44px; border: 2px solid var(--choice-accent); border-radius: 12px; font-size: 1rem; }
+.action-picker-count { color: var(--color-text-muted); }
+.action-picker-list { display: grid; gap: 4px; max-height: 232px; margin: 0; padding: 2px; overflow-y: auto; list-style: none; }
+.action-picker-choice { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
+.action-picker-choice > input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--choice-accent); }
+.action-picker-choice > .icon { flex: none; width: 18px; height: 18px; color: var(--choice-accent); }
+.action-picker-choice:hover { background: color-mix(in srgb, var(--choice-accent) 10%, transparent); }
+.action-picker-choice:has(:checked) { background: color-mix(in srgb, var(--choice-accent) 18%, transparent); font-weight: 700; }
+
+/* Photo d'un modèle : grande vignette, entière, sans légende. */
+.device-model-photo .admin-image-picker { width: 100%; justify-items: center; }
+.device-model-photo .admin-image-picker-list { width: 100%; justify-content: center; }
+.device-model-photo .admin-image-picker-item, .device-model-photo .admin-image-picker-thumbnail { width: 100%; height: auto; }
+.device-model-photo .admin-image-picker-item img { height: 150px; object-fit: contain; }
+.device-model-photo .admin-image-picker-caption { display: none; }
+.device-model-photo .admin-image-picker-actions { display: flex; flex-wrap: wrap; justify-content: center; }
+
+/* Fiche d'un modèle : « Type : GAB », une information par ligne. */
+.device-model-details .fact-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.device-model-details .fact-list > div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.device-model-details .fact-list dt { font-size: 0.9rem; letter-spacing: 0; text-transform: none; }
+.device-model-item .device-model-photo .button { padding: 7px 10px; min-height: 0; font-size: 0.8rem; }
+.device-model-item .device-model-photo .button .icon { width: 16px; height: 16px; }
+.device-model-panel .device-model-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); }

@@ -15,6 +15,7 @@
  */
 
 import { currentUserPromise } from "/shared/js/connectedPageShell.js";
+import { showToast } from "/shared/js/toast.js";
 import { confirmAction, confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { createIcon, replaceIconPlaceholders } from "/shared/js/icons.js";
 
@@ -476,7 +477,7 @@ function saveReport() {
   completeButton.hidden = !saved.conversationId;
   savedContent = readContent();
   sheet.querySelector("[data-report-number]").textContent = saved.number;
-  showStatus(`Rapport ${saved.number} enregistré.`);
+  showToast(`Rapport ${saved.number} enregistré.`);
 }
 
 /**

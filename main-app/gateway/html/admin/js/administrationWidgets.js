@@ -58,6 +58,16 @@ export function showSectionStatus(statusElement, message, { isError = false } = 
   statusElement.classList.toggle("is-error", isError);
 }
 
+/** Titre d'une intervention : « GAB - Modèle : NCR 22 - Lieu : Maroua ». */
+export function describeDevice(device) {
+  const parts = [
+    DEVICE_TYPE_LABELS[device?.device_type],
+    device?.model_name && `Modèle : ${device.model_name}`,
+    device?.site_name && `Lieu : ${device.site_name}`,
+  ].filter(Boolean);
+  return parts.join(" - ");
+}
+
 /** Message d'une liste vide, avec une icône. */
 export function createEmptyListMessage(iconName, title, detail = "") {
   const emptyState = createElementWithText("div", "card empty-state");

@@ -33,7 +33,7 @@ const RULES = [
   [/voir|ouvrir|afficher|détails/i, "eye"],
   [/compte|utilisateur/i, "userPlus"],
   [/^(ajouter|créer|nouvel|nouveau)/i, "plus"],
-  [/enregistr|valider|confirmer|appliquer|terminer|ok$/i, "check"],
+  [/enregistr|sauvegard|valider|confirmer|appliquer|terminer|ok$/i, "check"],
 ];
 
 const SELECTOR = ".button, .signature-clear";
