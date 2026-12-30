@@ -15,7 +15,7 @@
  */
 
 import { currentUserPromise } from "/shared/js/connectedPageShell.js";
-import { confirmDeletion } from "/shared/js/confirmationDialog.js";
+import { confirmAction, confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { createIcon, replaceIconPlaceholders } from "/shared/js/icons.js";
 
 const STORAGE_KEY = "rapports-maquette-v1";
@@ -153,6 +153,11 @@ function loadReports() {
   }
 }
 
+/** Rapports de ce technicien ; ceux d'avant cette distinction, sans propriétaire connu, restent visibles. */
+function isOwnReport(report) {
+  return report.technicianId == null || report.technicianId === technicianId;
+}
+
 function storeReports(reports) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
@@ -235,6 +240,7 @@ function setUpSignaturePad(pad) {
   function draw(dataUrl) {
     const picture = new Image();
     picture.onload = () => {
+      if (image !== dataUrl) return; // une autre fiche a été ouverte, ou la signature effacée, entre-temps
       const { width, height } = canvas.getBoundingClientRect();
       context.drawImage(picture, 0, 0, width, height);
     };
@@ -348,9 +354,37 @@ function openEditor(report) {
   home.hidden = true;
   editor.hidden = false;
   window.scrollTo({ top: 0 });
-  for (const pad of signaturePads.values()) pad.resize();
+  for (const pad of signaturePads.values()) {
+    pad.clear(); // la signature de la fiche précédente ne doit pas être redessinée
+    pad.resize();
+  }
   signaturePads.get("client").set(report.signatures?.client);
   signaturePads.get("technician").set(report.signatures?.technician);
+  savedContent = readContent();
+}
+
+/** Contenu de la fiche au dernier enregistrement (ou à l'ouverture). */
+let savedContent = "";
+
+function readContent() {
+  return JSON.stringify([readSheet(), signaturePads.get("client").value() ?? null, signaturePads.get("technician").value() ?? null]);
+}
+
+const hasUnsavedChanges = () => Boolean(currentReport) && readContent() !== savedContent;
+
+window.addEventListener("beforeunload", (event) => {
+  if (hasUnsavedChanges()) event.preventDefault();
+});
+
+async function leaveEditor() {
+  if (hasUnsavedChanges() && !(await confirmAction({
+    title: "Quitter sans enregistrer ?",
+    message: "Les modifications de ce rapport seront perdues.",
+    confirmLabel: "Quitter sans enregistrer",
+    cancelLabel: "Continuer le rapport",
+    danger: true,
+  }))) return;
+  showHome();
 }
 
 function showHome() {
@@ -411,6 +445,10 @@ function saveReport() {
   const saved = {
     ...currentReport,
     id: currentReport.id ?? Date.now(),
+    technicianId: currentReport.technicianId ?? technicianId,
+    // Numéro pris entre-temps par une autre fiche (deux onglets) : le suivant.
+    number: reports.some((report) => report.id !== currentReport.id && report.number === currentReport.number)
+      && currentReport.id === null ? nextNumber(reports) : currentReport.number,
     fields,
     prefilled: [...new Set(stillPrefilled)],
     signatures: {
@@ -422,10 +460,14 @@ function saveReport() {
   const index = reports.findIndex((report) => report.id === saved.id);
   if (index >= 0) reports[index] = saved;
   else reports.unshift(saved);
+  if (!storeReports(reports)) {
+    showStatus("Enregistrement impossible dans ce navigateur (maquette).");
+    return;
+  }
   currentReport = saved;
-  showStatus(storeReports(reports)
-    ? `Rapport ${saved.number} enregistré.`
-    : "Enregistrement impossible dans ce navigateur (maquette).");
+  savedContent = readContent();
+  sheet.querySelector("[data-report-number]").textContent = saved.number;
+  showStatus(`Rapport ${saved.number} enregistré.`);
 }
 
 function sheetStartChoice() {
@@ -434,7 +476,7 @@ function sheetStartChoice() {
 
 function renderList() {
   list.replaceChildren();
-  const reports = loadReports();
+  const reports = loadReports().filter(isOwnReport);
   if (reports.length === 0) {
     const empty = document.createElement("li");
     empty.className = "report-list-empty";
@@ -488,7 +530,7 @@ for (const radio of document.querySelectorAll('input[name="report-start"]')) {
 }
 
 document.querySelector("[data-report-create]").addEventListener("click", createReport);
-document.querySelector("[data-report-back]").addEventListener("click", showHome);
+document.querySelector("[data-report-back]").addEventListener("click", leaveEditor);
 document.querySelector("[data-report-save]").addEventListener("click", saveReport);
 document.querySelector("[data-report-print]").addEventListener("click", () => window.print());
 
@@ -532,12 +574,12 @@ currentUserPromise.then((user) => {
   technicianId = user?.technicianId ?? null;
   technicianPhone = user?.phone || "";
 }).catch(() => {}).finally(async () => {
+  renderList(); // le technicien est connu : seulement ses rapports
   await loadConversations();
   if (requestedConversationId) await openConversationReport(requestedConversationId);
 });
 
 replaceIconPlaceholders();
-renderList();
 
 /* ---------- Rapport d'une conversation précise (?conversation=…), ex. /rapport dans le chat ---------- */
 /**
@@ -545,7 +587,7 @@ renderList();
  * sinon en crée un nouveau, pré-rempli à partir du brouillon de l'ATM-Chatbot.
  */
 async function openConversationReport(conversationId) {
-  const saved = loadReports().find((report) => String(report.conversationId) === String(conversationId));
+  const saved = loadReports().filter(isOwnReport).find((report) => String(report.conversationId) === String(conversationId));
   if (saved) {
     openEditor(saved);
     return;
