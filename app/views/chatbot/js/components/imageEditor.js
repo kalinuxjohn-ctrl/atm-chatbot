@@ -27,6 +27,7 @@ import {
 import { createElement as createElementWithText } from "../utils/dom.js";
 import { createIcon } from "./icons.js";
 import { confirmDeletion } from "./deletionDialog.js";
+import { createCropFrame } from "./imageCropFrame.js";
 
 const MAX_SIDE_PX = 1600;
 const JPEG_QUALITY = 0.85;
@@ -45,7 +46,7 @@ const TOOLS = [
   ["ellipse", "Cercle", "circle", "Faites glisser pour entourer une zone. Attrapez une forme pour la déplacer."],
   ["arrow", "Flèche", "arrowUpRight", "Faites glisser du début de la flèche jusqu'à sa pointe. Attrapez une forme pour la déplacer."],
   ["text", "Texte", "text", "Touchez l'image à l'endroit du texte, puis écrivez. Touchez un texte existant pour le modifier."],
-  ["crop", "Recadrer", "crop", "Ajustez le cadre blanc, puis « Appliquer le recadrage »."],
+  ["crop", "Recadrer", "crop", "Tirez les crochets autour de l'image pour garder la partie voulue."],
 ];
 
 function toolButton(label, iconName, title) {
@@ -139,17 +140,22 @@ export function openImageEditor(file, label = "") {
     const resetButton = toolButton("Tout effacer", "trash", "Revenir à l'image d'origine");
     deleteButton.classList.add("is-danger");
     resetButton.classList.add("is-danger");
-    const applyCropButton = createElementWithText("button", "button button-add image-editor-apply", "Appliquer le recadrage");
+    const applyCropButton = createElementWithText("button", "button button-add image-editor-apply", "Appliquer");
+    applyCropButton.title = "Appliquer le recadrage";
     applyCropButton.type = "button";
     applyCropButton.hidden = true;
     const imageGroup = createElementWithText("div", "image-editor-tools");
     imageGroup.append(toolButtons.get("crop"), rotateButton, applyCropButton);
     const editGroup = createElementWithText("div", "image-editor-tools");
     editGroup.append(undoButton, deleteButton, resetButton);
+    const colorSection = panelSection("Couleur", colorGroup);
+    const sizeSection = panelSection("Taille", sizeSelect);
+    colorSection.classList.add("image-editor-drawing-only");
+    sizeSection.classList.add("image-editor-drawing-only");
     toolbar.append(
       panelSection("Dessiner", toolGroup),
-      panelSection("Couleur", colorGroup),
-      panelSection("Taille", sizeSelect),
+      colorSection,
+      sizeSection,
       panelSection("Image", imageGroup),
       panelSection("Corriger", editGroup),
     );
@@ -190,9 +196,13 @@ export function openImageEditor(file, label = "") {
     let drawing = null; // forme en cours de tracé : { start, shape }
     let finished = false;
 
+    const stageObserver = new ResizeObserver(() => fitToStage());
+    stageObserver.observe(stage);
+
     function finish(result) {
       if (finished) return;
       finished = true;
+      stageObserver.disconnect();
       canvas?.dispose();
       dialog.close();
       dialog.remove();
@@ -223,7 +233,15 @@ export function openImageEditor(file, label = "") {
       scale = displayScale(base);
       canvas.setDimensions({ width: Math.round(base.width * scale), height: Math.round(base.height * scale) });
       canvas.backgroundImage = new FabricImage(base, { scaleX: scale, scaleY: scale, originX: "left", originY: "top" });
+      fitToStage();
       canvas.requestRenderAll();
+    }
+
+    /** La zone de l'image a changé de taille (consigne sur deux lignes, écran tourné…) : l'image y tient toujours en entier. */
+    function fitToStage() {
+      if (!base || finished) return;
+      const ratio = displayScale(base) / scale;
+      canvas.setDimensions({ width: `${canvas.getWidth() * ratio}px`, height: `${canvas.getHeight() * ratio}px` }, { cssOnly: true });
     }
 
     function snapshot() {
@@ -242,7 +260,7 @@ export function openImageEditor(file, label = "") {
         });
         return saved;
       }
-      return { base, objects: canvas.getObjects().filter((object) => object !== cropFrame).map((object) => object.toObject()) };
+      return { base, objects: canvas.getObjects().map((object) => object.toObject()) };
     }
 
     function remember() {
@@ -268,10 +286,8 @@ export function openImageEditor(file, label = "") {
     }
 
     function removeCropFrame() {
-      if (!cropFrame) return;
-      const frame = cropFrame;
+      cropFrame?.remove();
       cropFrame = null;
-      silently(() => canvas.remove(frame));
     }
 
     /** Fusionne les retouches dans l'image en pleine définition (sur une zone si `region`). */
@@ -290,7 +306,7 @@ export function openImageEditor(file, label = "") {
     }
 
     function setTool(name) {
-      if (tool === "crop" && name !== "crop") removeCropFrame();
+      if (cropFrame) applyCrop(); // un autre outil est choisi : l'image prend le cadre affiché
       tool = name;
       for (const [toolName, button] of toolButtons) button.setAttribute("aria-pressed", String(toolName === name));
       canvas.isDrawingMode = name === "draw";
@@ -305,19 +321,10 @@ export function openImageEditor(file, label = "") {
       canvas.selection = name === "select";
       if (name !== "select") canvas.discardActiveObject();
       applyCropButton.hidden = name !== "crop";
+      dialog.classList.toggle("is-cropping", name === "crop");
       hint.textContent = TOOLS.find(([toolName]) => toolName === name)[3];
       if (name === "crop") {
-        const width = canvas.getWidth();
-        const height = canvas.getHeight();
-        cropFrame = new Rect({
-          left: width * 0.1, top: height * 0.1, width: width * 0.8, height: height * 0.8,
-          fill: "rgba(255,255,255,0.08)", stroke: "#ffffff", strokeWidth: 2, strokeDashArray: [8, 6],
-          cornerColor: "#ffffff", cornerStrokeColor: "#333333", transparentCorners: false,
-          lockRotation: true, objectCaching: false,
-        });
-        cropFrame.setControlsVisibility({ mtr: false });
-        silently(() => canvas.add(cropFrame));
-        canvas.setActiveObject(cropFrame);
+        cropFrame = createCropFrame(canvasElement.parentElement);
       }
       canvas.requestRenderAll();
     }
@@ -328,7 +335,7 @@ export function openImageEditor(file, label = "") {
       if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.color = value;
       // Changer de couleur recolore aussi l'élément choisi.
       const active = canvas?.getActiveObject();
-      if (active && active !== cropFrame) {
+      if (active) {
         if (active instanceof IText) active.set({ fill: value, stroke: value === "#111111" ? "#ffffff" : "#111111" });
         else active.set({ stroke: value });
         canvas.requestRenderAll();
@@ -409,7 +416,7 @@ export function openImageEditor(file, label = "") {
     }
 
     function deleteSelection() {
-      const selected = canvas.getActiveObjects().filter((object) => object !== cropFrame);
+      const selected = canvas.getActiveObjects();
       if (!selected.length) {
         hint.textContent = "Choisissez d'abord un élément avec « Déplacer ».";
         return;
@@ -427,7 +434,7 @@ export function openImageEditor(file, label = "") {
       if (canvas?.freeDrawingBrush) canvas.freeDrawingBrush.width = strokeWidth();
     }));
     deleteButton.addEventListener("click", async () => {
-      const hasSelection = canvas?.getActiveObjects().some((object) => object !== cropFrame);
+      const hasSelection = canvas?.getActiveObjects().length > 0;
       if (hasSelection && !(await confirmDeletion({
         title: "Supprimer l'élément choisi ?",
         message: "Le dessin ou le texte sélectionné sera retiré de l'image.",
@@ -483,6 +490,7 @@ export function openImageEditor(file, label = "") {
       setTool("select");
     });
     rotateButton.addEventListener("click", () => {
+      applyCrop();
       const flat = flatten();
       const turned = document.createElement("canvas");
       turned.width = flat.height;
@@ -495,16 +503,18 @@ export function openImageEditor(file, label = "") {
     });
     function applyCrop() {
       if (!cropFrame) return;
-      const box = cropFrame.getBoundingRect();
-      const left = Math.max(0, box.left);
-      const top = Math.max(0, box.top);
-      const width = Math.min(canvas.getWidth(), box.left + box.width) - left;
-      const height = Math.min(canvas.getHeight(), box.top + box.height) - top;
-      if (width < 10 || height < 10) return;
-      replaceBase(flatten({ left, top, width, height }));
+      const box = cropFrame.isChanged() ? cropFrame.getBox() : null;
+      removeCropFrame();
+      if (!box) return; // cadre intact : rien à couper, les dessins restent modifiables
+      const width = canvas.getWidth();
+      const height = canvas.getHeight();
+      replaceBase(flatten({ left: box.left * width, top: box.top * height, width: box.width * width, height: box.height * height }));
       hint.textContent = "Image recadrée. « Annuler » revient en arrière.";
     }
-    applyCropButton.addEventListener("click", applyCrop);
+    applyCropButton.addEventListener("click", () => {
+      if (cropFrame?.isChanged()) applyCrop();
+      else setTool("select");
+    });
 
     cancelButton.addEventListener("click", () => finish(null));
     dialog.addEventListener("cancel", (event) => {
@@ -518,8 +528,7 @@ export function openImageEditor(file, label = "") {
       const active = canvas.getActiveObject();
       if (active?.isEditing) active.exitEditing();
       // Cadre encore affiché : l'image part telle qu'on la voit cadrée.
-      if (cropFrame) applyCrop();
-      removeCropFrame();
+      applyCrop();
       canvas.discardActiveObject();
       canvas.renderAll();
       const dataUrl = canvas.toDataURL({ format: "jpeg", quality: JPEG_QUALITY, multiplier: 1 / scale });
@@ -536,13 +545,11 @@ export function openImageEditor(file, label = "") {
         // Texte recréé par « Annuler » : même règle que dans addText.
         if (event.target instanceof IText) event.target.hiddenTextareaContainer = stage;
         // Formes et traits : seul le trait s'attrape (on peut dessiner à l'intérieur d'un rectangle).
-        else if (event.target !== cropFrame) event.target.perPixelTargetFind = true;
+        else event.target.perPixelTargetFind = true;
         remember();
       });
       canvas.on("object:removed", remember);
-      canvas.on("object:modified", (event) => {
-        if (event.target !== cropFrame) remember();
-      });
+      canvas.on("object:modified", () => remember());
       canvas.on("text:editing:exited", (event) => {
         // Texte vidé : il disparaît au lieu de laisser un cadre vide.
         if (!event.target.text.trim()) canvas.remove(event.target);
@@ -550,8 +557,8 @@ export function openImageEditor(file, label = "") {
       });
       canvas.on("mouse:down", (event) => {
         // Une forme ou un texte a été attrapé : Fabric le déplace, on ne dessine pas.
-        if (event.target && event.target !== cropFrame) {
-          if (tool !== "select" && tool !== "crop") canvas.setActiveObject(event.target);
+        if (event.target) {
+          if (tool !== "select") canvas.setActiveObject(event.target);
           return;
         }
         if (tool === "text") addText(canvas.getScenePoint(event.e));

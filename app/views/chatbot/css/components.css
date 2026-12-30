@@ -1128,3 +1128,46 @@
 :root[data-theme="dark"] .reply-color-orange { color: #fbbf24; }
 :root[data-theme="dark"] .reply-color-vert { color: #6ee7a8; }
 :root[data-theme="dark"] .reply-color-bleu { color: #8ab4ff; }
+
+/* Téléphone : pendant le recadrage, couleur et taille ne servent pas ; la place va à l'image. */
+@media (max-width: 720px) { .image-editor.is-cropping .image-editor-drawing-only { display: none; } }
+
+/* Recadrage : crochets aux coins, traits au milieu des côtés, partie coupée assombrie (imageCropFrame.js). */
+.image-crop { position: absolute; inset: 0; z-index: 2; touch-action: none; user-select: none; }
+.image-crop-shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.image-crop-kept { position: absolute; box-shadow: 0 0 0 4000px rgb(8 12 18 / 62%); }
+.image-crop-frame {
+  position: absolute;
+  box-sizing: border-box;
+  /* Lignes des tiers, pour viser. */
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 60%) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 60%) 66.66%, transparent calc(66.66% + 1px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 60%) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 60%) 66.66%, transparent calc(66.66% + 1px));
+  outline: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 2.5px rgb(8 12 18 / 55%);
+  cursor: move;
+}
+/* Zone à attraper large (44 px, pour le doigt) ; le crochet visible est dessiné dedans. */
+.image-crop-handle { position: absolute; width: 44px; height: 44px; }
+.image-crop-handle::after { content: ""; position: absolute; box-sizing: border-box; border: 0 solid #ffffff; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 90%)); }
+.image-crop-handle:is(.is-nw, .is-ne, .is-se, .is-sw)::after { width: 26px; height: 26px; }
+.image-crop-handle.is-nw { top: -16px; left: -16px; cursor: nwse-resize; }
+.image-crop-handle.is-nw::after { top: 11px; left: 11px; border-width: 5px 0 0 5px; }
+.image-crop-handle.is-ne { top: -16px; right: -16px; cursor: nesw-resize; }
+.image-crop-handle.is-ne::after { top: 11px; right: 11px; border-width: 5px 5px 0 0; }
+.image-crop-handle.is-se { right: -16px; bottom: -16px; cursor: nwse-resize; }
+.image-crop-handle.is-se::after { right: 11px; bottom: 11px; border-width: 0 5px 5px 0; }
+.image-crop-handle.is-sw { bottom: -16px; left: -16px; cursor: nesw-resize; }
+.image-crop-handle.is-sw::after { bottom: 11px; left: 11px; border-width: 0 0 5px 5px; }
+.image-crop-handle:is(.is-n, .is-s) { right: 28px; left: 28px; width: auto; height: 32px; cursor: ns-resize; }
+.image-crop-handle:is(.is-n, .is-s)::after { left: calc(50% - 15px); width: 30px; max-width: 100%; border-top-width: 5px; }
+.image-crop-handle.is-n { top: -14px; }
+.image-crop-handle.is-n::after { top: 9px; }
+.image-crop-handle.is-s { bottom: -14px; }
+.image-crop-handle.is-s::after { bottom: 9px; }
+.image-crop-handle:is(.is-e, .is-w) { top: 28px; bottom: 28px; width: 32px; height: auto; cursor: ew-resize; }
+.image-crop-handle:is(.is-e, .is-w)::after { top: calc(50% - 15px); height: 30px; max-height: 100%; border-left-width: 5px; }
+.image-crop-handle.is-w { left: -14px; }
+.image-crop-handle.is-w::after { left: 9px; }
+.image-crop-handle.is-e { right: -14px; }
+.image-crop-handle.is-e::after { right: 9px; }
