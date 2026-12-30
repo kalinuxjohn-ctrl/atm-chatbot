@@ -19,6 +19,7 @@ import { hydrateIcons } from "../components/icons.js";
 import { startButtonIcons } from "../components/buttonIcons.js";
 import { createSettingsPanel } from "../components/settingsPanel.js";
 import { createSuggestionMenus } from "../components/suggestions.js";
+import { createInterventionAddDialog } from "../components/interventionAddDialog.js";
 import { createSolutionProposalDialog } from "../components/solutionProposalDialog.js";
 import { createSlashCommands, parseSlashCommand } from "../components/slashCommands.js";
 import { submitProposal } from "../services/api/solutionProposalApi.js";
@@ -89,6 +90,7 @@ async function initAtmChatbot({ technicianId, displayName }) {
     getAvatarKind: () => getPreferences().avatar,
     onListen: (text) => void readAloud(text),
     onProposeSolution: () => openSolutionProposal(),
+    onAddIntervention: (problemText) => openInterventionAdd(problemText),
     // « Aucune solution ne marche » raconté dans le chat : la proposition préparée par
     // l'ATM-Chatbot part seulement quand le technicien clique « Envoyer pour validation ».
     onSubmitProposalDraft: async (draft) => {
@@ -128,6 +130,28 @@ async function initAtmChatbot({ technicianId, displayName }) {
       conversationId: conversation.conversationId,
       technicianId: conversation.technicianId,
       prefill,
+    });
+  }
+
+  // Panne inconnue de la base : le technicien raconte son intervention, un administrateur la valide.
+  const interventionAddDialog = createInterventionAddDialog({
+    dialog: $("#intervention-add-dialog"),
+    onSubmitted: ({ id, conversationId }) => {
+      if (conversationId !== conversation.conversationId) return;
+      conversation.dismissContributionOffers();
+      conversation.addAssistantMessage(`Votre proposition d’intervention n° ${id} a été envoyée. Elle sera ajoutée à la base après validation par un administrateur.`);
+    },
+  });
+
+  function openInterventionAdd(problemText = "") {
+    if (requestInProgress) return;
+    dictation.cancel();
+    stopReading();
+    interventionAddDialog.open({
+      conversationId: conversation.conversationId,
+      technicianId: conversation.technicianId,
+      problemText: problemText || "",
+      deviceType: conversation.deviceType,
     });
   }
 
