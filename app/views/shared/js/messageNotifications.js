@@ -183,6 +183,8 @@ export function isMessagingStreamConnected() {
  * va chercher le reste par les routes habituelles. Le navigateur rouvre seul
  * la connexion si elle tombe.
  */
+const STREAM_REOPEN_DELAY = 5_000;
+
 function openMessagingStream() {
   if (typeof EventSource === "undefined") return;
   eventStream = new EventSource("/api/messaging/events");
@@ -196,6 +198,12 @@ function openMessagingStream() {
   eventStream.addEventListener("read", forward("read"));
   // Connexion (re)établie : rattrapage de ce qui a pu arriver pendant la coupure.
   eventStream.addEventListener("ready", forward("ready"));
+  // Service redémarré (réponse 503) : le navigateur abandonne pour de bon, à nous de rouvrir.
+  const openedStream = eventStream;
+  openedStream.addEventListener("error", () => {
+    if (openedStream.readyState !== 2 || openedStream !== eventStream) return;
+    setTimeout(openMessagingStream, STREAM_REOPEN_DELAY);
+  });
 }
 
 export function startMessageNotifications(user) {
