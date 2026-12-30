@@ -32,7 +32,7 @@ function describeErrorBody(httpStatus, responseBody) {
         const fieldName = (problem.loc ?? []).filter((part) => part !== "body").join(" › ");
         return fieldName ? `${fieldName} : ${problem.msg}` : problem.msg;
       })
-      .join(" · ");
+      .join(" - ");
   }
   if (httpStatus === 503) {
     return "ATM-Chatbot momentanément indisponible. Vérifiez que le chatbot est démarré.";
@@ -137,4 +137,7 @@ export const claudeAccessApi = {
 export const deviceModelCatalogApi = {
   list: () => requestAtmChatbotAdmin("/device_models"),
   create: (model) => requestAtmChatbotAdmin("/device_models", { method: "POST", body: model }),
+  /** Photo du modèle ; null la retire. */
+  setImage: (modelId, imageId) =>
+    requestAtmChatbotAdmin(`/device_models/${encodeURIComponent(modelId)}/image`, { method: "PUT", body: { image_id: imageId } }),
 };

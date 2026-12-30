@@ -62,9 +62,10 @@ function createCaptionInput(item, showMessage) {
 /**
  * @param {object} [options]
  * @param {string} [options.label] texte du bouton d'ajout
+ * @param {number} [options.max] nombre de photos au plus
  * @param {() => void} [options.onChange] appelé quand la liste change
  */
-export function createAdminImagePicker({ label = "Ajouter des photos", onChange = () => {} } = {}) {
+export function createAdminImagePicker({ label = "Ajouter des photos", max = MAX_IMAGES_PER_ITEM, onChange = () => {} } = {}) {
   const root = createElementWithText("div", "admin-image-picker");
   const list = createElementWithText("div", "admin-image-picker-list");
   const message = createElementWithText("p", "admin-image-picker-message");
@@ -74,7 +75,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/*";
-  input.multiple = true;
+  input.multiple = max > 1;
   addButton.append(input, createIcon("imagePlus"), createElementWithText("span", "", label));
   // Filmer sur place : appareil photo du téléphone, ou caméra de l'ordinateur dans une fenêtre.
   const shootButton = createElementWithText("label", "button button-add admin-image-picker-add");
@@ -92,7 +93,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   let pendingUploads = 0;
 
   function refresh() {
-    actions.hidden = items.length >= MAX_IMAGES_PER_ITEM;
+    actions.hidden = items.length >= max;
   }
 
   function showMessage(text) {
@@ -158,8 +159,8 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
   async function addFiles(chosen) {
     const files = chosen.filter((file) => file.type.startsWith("image/"));
     showMessage("");
-    const room = MAX_IMAGES_PER_ITEM - items.length;
-    if (files.length > room) showMessage(`Au plus ${MAX_IMAGES_PER_ITEM} photos : les suivantes sont ignorées.`);
+    const room = max - items.length;
+    if (files.length > room) showMessage(`Au plus ${max} photo${max > 1 ? "s" : ""} : les suivantes sont ignorées.`);
     const accepted = files.slice(0, Math.max(0, room));
     for (const [index, file] of accepted.entries()) {
       pendingUploads += 1;
@@ -168,7 +169,7 @@ export function createAdminImagePicker({ label = "Ajouter des photos", onChange 
         const edited = await openImageEditor(file, accepted.length > 1 ? `image ${index + 1} sur ${accepted.length}` : "");
         if (!edited) continue;
         item = addItem(edited.previewUrl);
-        item.caption.input.focus();
+        item.caption.input.focus({ preventScroll: true }); // la page ne bouge pas
         const uploaded = await imageApi.upload(edited.dataBase64, item.caption.input.value.trim() || null);
         item.imageId = uploaded.image_id;
         item.caption.setSaved(uploaded.caption ?? "");

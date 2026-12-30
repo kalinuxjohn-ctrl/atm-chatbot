@@ -3,9 +3,10 @@
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
-from app.core.chatbot.errors import StateConflictError
+from app.core.chatbot.errors import ReferenceNotFoundError, StateConflictError
 from app.models.chatbot.device import DeviceModel, DeviceModelVersion, Manufacturer
 from app.schemas.chatbot.catalog_schema import DeviceModelAdminCreate, DeviceModelAdminOut
+from app.services.chatbot import image_service
 
 
 def list_device_models(db: Session) -> list[DeviceModelAdminOut]:
@@ -35,6 +36,7 @@ def list_device_models(db: Session) -> list[DeviceModelAdminOut]:
             manufacturer_name=manufacturers.get(model.manufacturer_id),
             model_name=model.model_name,
             release_year=model.release_year,
+            image_id=model.image_id,
             versions=versions_by_model.get(model.model_id, []),
         )
         for model in models
@@ -79,6 +81,7 @@ def create_device_model(db: Session, payload: DeviceModelAdminCreate) -> DeviceM
             manufacturer_id=manufacturer.manufacturer_id,
             model_name=model_name,
             release_year=payload.release_year,
+            image_id=next(iter(image_service.check_images(db, [payload.image_id] if payload.image_id else [])), None),
         )
         db.add(model)
         db.flush()
@@ -104,5 +107,24 @@ def create_device_model(db: Session, payload: DeviceModelAdminCreate) -> DeviceM
         manufacturer_name=manufacturer.name,
         model_name=model.model_name,
         release_year=model.release_year,
+        image_id=model.image_id,
         versions=[version] if version is not None else [],
     )
+
+
+def set_device_model_image(db: Session, model_id: int, image_id: int | None) -> DeviceModelAdminOut:
+    """Remplace ou retire la photo d'un modèle. L'ancienne est supprimée si plus rien ne s'en sert."""
+    model = db.get(DeviceModel, model_id)
+    if model is None:
+        raise ReferenceNotFoundError("Modèle introuvable.")
+    previous = model.image_id
+    try:
+        model.image_id = next(iter(image_service.check_images(db, [image_id] if image_id else [])), None)
+        db.flush()
+        unused_files = image_service.discard_pending(db, [previous] if previous and previous != image_id else [])
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    image_service.remove_files(unused_files)
+    return next(item for item in list_device_models(db) if item.model_id == model_id)
