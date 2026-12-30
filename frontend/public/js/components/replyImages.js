@@ -103,6 +103,8 @@ export function createInlineReplyImage(image, gallery = [image]) {
     getViewer().open(gallery, position < 0 ? 0 : position);
   });
   figure.append(button);
-  if (image.caption) figure.append(createElement("figcaption", "", image.caption));
+  // Sans légende enregistrée, le nom du symptôme ou de l'étape : aucune image sans texte dessous.
+  const legend = image.caption || image.label;
+  if (legend) figure.append(createElement("figcaption", "", legend));
   return figure;
 }

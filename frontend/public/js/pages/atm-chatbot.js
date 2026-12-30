@@ -83,6 +83,15 @@ async function initAtmChatbot({ technicianId, displayName }) {
   let replyController = null;
   // Entrées des menus de suggestions, lues par le backend pour l'équipement sélectionné.
   let suggestionLists = { usualProblems: [], errorCodes: [] };
+  let latestSuggestionRequest = 0;
+  const suggestionMenus = createSuggestionMenus({
+    onOpen: () => void refreshSuggestions(),
+    onPickUsualProblem: (usualProblem) =>
+      void answerWithSavedReply(usualProblem.label, () => getUsualProblemReply(usualProblem.id)),
+    onPickErrorCode: (errorCode) =>
+      void answerWithSavedReply(`Code erreur ${errorCode.code}`, () => conversation.selectErrorCode(errorCode.id), { stored: true }),
+  });
+  elements.composerSuggestions.replaceChildren(suggestionMenus.element);
 
   const chatView = createChatView({
     conversationElement: elements.conversation,
@@ -378,41 +387,33 @@ async function initAtmChatbot({ technicianId, displayName }) {
    * échoue est simplement masqué : le chat reste utilisable.
    */
   async function loadSuggestions() {
-    const deviceType = conversation.deviceType;
     // Vidés tout de suite : les entrées de l'autre équipement ne doivent plus être cliquables.
+    suggestionMenus.setLists({ usualProblems: [], errorCodes: [] });
     suggestionLists = { usualProblems: [], errorCodes: [] };
-    renderSuggestions();
+    await refreshSuggestions();
+  }
 
+  /** Relit les deux listes (au démarrage, puis à chaque ouverture d'un menu : l'admin a pu en ajouter). */
+  async function refreshSuggestions() {
+    const deviceType = conversation.deviceType;
+    const request = (latestSuggestionRequest += 1);
+    // Serveur injoignable : la dernière liste connue reste affichée.
     const [usualProblems, errorCodes] = await Promise.all([
       listUsualProblems(deviceType).catch((error) => logSuggestionError("pannes fréquentes", error)),
       listKnownErrorCodes(deviceType).catch((error) => logSuggestionError("codes d'erreur", error)),
     ]);
-    // L'équipement a changé pendant la lecture : la réponse arrivée en retard est ignorée.
-    if (deviceType !== conversation.deviceType) return;
-    suggestionLists = { usualProblems, errorCodes };
-    renderSuggestions();
+    // Équipement changé ou liste redemandée entre-temps : la réponse en retard est ignorée.
+    if (request !== latestSuggestionRequest || deviceType !== conversation.deviceType) return;
+    suggestionLists = {
+      usualProblems: usualProblems ?? suggestionLists.usualProblems,
+      errorCodes: errorCodes ?? suggestionLists.errorCodes,
+    };
+    suggestionMenus.setLists(suggestionLists);
   }
 
   function logSuggestionError(menuName, error) {
     console.warn(`[suggestions] Menu « ${menuName} » indisponible :`, error);
-    return [];
-  }
-
-  function renderSuggestions() {
-    elements.composerSuggestions.replaceChildren(
-      createSuggestionMenus({
-        usualProblems: suggestionLists.usualProblems,
-        onPickUsualProblem: (usualProblem) =>
-          void answerWithSavedReply(usualProblem.label, () => getUsualProblemReply(usualProblem.id)),
-        errorCodes: suggestionLists.errorCodes,
-        onPickErrorCode: (errorCode) =>
-          void answerWithSavedReply(
-            `Code erreur ${errorCode.code}`,
-            () => conversation.selectErrorCode(errorCode.id),
-            { stored: true },
-          ),
-      }),
-    );
+    return null;
   }
 
   /** Choix d'un menu pendant une réponse : rien n'est envoyé, le technicien est prévenu. */
