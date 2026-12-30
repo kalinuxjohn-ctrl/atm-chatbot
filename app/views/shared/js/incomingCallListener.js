@@ -42,6 +42,9 @@ export function startIncomingCallListener() {
       }
     });
     signalingSocket.addEventListener("close", (closeEvent) => {
+      // Liaison coupée : plus moyen de savoir si ça sonne encore. Si oui, le serveur
+      // renvoie l'appel dès la reconnexion et le bandeau revient.
+      removeBannerOfCall(currentBanner?.dataset.callId);
       // 4401 : session refusée par le serveur. Inutile de réessayer en boucle.
       if (closeEvent.code === 4401) {
         return;
