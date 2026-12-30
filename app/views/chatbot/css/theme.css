@@ -4338,7 +4338,8 @@ body:has(.error-code-dialog[open]) {
 .reply-image-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: 8px;
+  gap: 12px 8px;
+  align-items: start; /* images en haut, légendes dessous, quelle que soit leur longueur */
   max-width: 720px;
   margin: 10px 0 14px;
 }
@@ -4354,7 +4355,7 @@ body:has(.error-code-dialog[open]) {
 }
 
 .reply-image-row > .reply-inline-image .reply-inline-image-button {
-  height: 100%;
+  width: 100%;
 }
 
 .reply-image-row > .reply-inline-image img {
@@ -4589,3 +4590,60 @@ body:has(.error-code-dialog[open]) {
   background: #5f3a18;
   color: #ffe6cb;
 }
+
+/* ---------- Menus déroulants : même présentation partout ---------- */
+.intervention-add-dialog select:not([multiple]) {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.intervention-add-dialog select:not([multiple]):hover { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+@supports (appearance: base-select) {
+  .intervention-add-dialog select:not([multiple]), .intervention-add-dialog select:not([multiple])::picker(select) { appearance: base-select; }
+  .intervention-add-dialog select:not([multiple]) { align-items: center; }
+  .intervention-add-dialog select::picker-icon { color: var(--accent); transition: rotate 150ms ease; }
+  .intervention-add-dialog select:open::picker-icon { rotate: 180deg; }
+  .intervention-add-dialog select::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    box-shadow: 0 16px 36px rgb(15 23 42 / 24%);
+    max-height: min(360px, 60dvh);
+    overflow-y: auto;
+  }
+  .intervention-add-dialog select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    color: var(--text);
+    font-weight: 600;
+    white-space: normal;
+  }
+  .intervention-add-dialog select option + option { margin-top: 3px; padding-top: 8px; }
+  .intervention-add-dialog select option::checkmark { order: 2; margin-left: auto; color: var(--accent); font-weight: 800; }
+  .intervention-add-dialog select option:is(:hover, :focus) { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+  .intervention-add-dialog select option:checked { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); }
+}
+
+.intervention-add-dialog select > button { display: contents; }
+.intervention-add-dialog selectedcontent { display: inline-flex; align-items: center; gap: 10px; }
+.device-type-icon { flex: none; width: 24px; height: 24px; color: #1d5fb8; }
+.device-type-icon.is-tpe { color: #1f8a4c; }
+:root[data-theme="gab"] .device-type-icon.is-gab { color: #8a4b14; }
+:root[data-theme="ardoise"] .device-type-icon.is-gab { color: #bf5619; }
+:root[data-theme="ardoise"] .device-type-icon.is-tpe { color: #24707f; }
+:root[data-theme="dark"] .device-type-icon.is-gab { color: #7fb2ff; }
+:root[data-theme="dark"] .device-type-icon.is-tpe { color: #6fd39a; }

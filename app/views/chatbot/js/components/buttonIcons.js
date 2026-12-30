@@ -29,7 +29,7 @@ const RULES = [
   [/recherch|filtrer/i, "search"],
   [/écouter|lire/i, "speaker"],
   [/^(ajouter|créer|nouvel|nouveau)/i, "plus"],
-  [/enregistr|valider|confirmer|appliquer|terminer|ok$/i, "check"],
+  [/enregistr|sauvegard|valider|confirmer|appliquer|terminer|ok$/i, "check"],
 ];
 
 const SELECTOR = ".button, .pill-button";

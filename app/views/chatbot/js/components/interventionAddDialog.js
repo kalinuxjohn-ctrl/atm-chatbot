@@ -13,6 +13,18 @@ const ACTION_OUTCOMES = [
   ["partial", "Problème résolu en partie"],
 ];
 
+/** Icône devant GAB et TPE, menu ouvert et fermé (comme dans l'administration). */
+function addDeviceTypeIcons(selectElement) {
+  for (const option of selectElement.options) {
+    option.prepend(createIcon(option.value === "gab" ? "atm" : "terminal", `icon device-type-icon is-${option.value}`));
+  }
+  if (CSS.supports("appearance", "base-select")) {
+    const closedView = createElement("button");
+    closedView.append(document.createElement("selectedcontent"));
+    selectElement.prepend(closedView);
+  }
+}
+
 export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) {
   const form = dialog.querySelector("[data-intervention-form]");
   const fields = dialog.querySelector("[data-intervention-fields]");
@@ -24,6 +36,7 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
   const cancel = dialog.querySelector("[data-intervention-cancel]");
   const addSymptom = dialog.querySelector("[data-add-symptom]");
   const addAction = dialog.querySelector("[data-add-action]");
+  addDeviceTypeIcons(form.elements.deviceType);
   let target = null;
   let sequence = 0;
   let submitting = false;
@@ -140,19 +153,8 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
       field("Effet de l’action", "select", "outcome", { options: ACTION_OUTCOMES }),
       field("Symptôme visé", "select", "target"),
     );
-    const check = createElement("label", "intervention-check");
-    const confirmed = createElement("input");
-    confirmed.type = "checkbox";
-    confirmed.dataset.field = "confirmed";
-    check.append(confirmed, document.createTextNode("C’est cette action qui a résolu le problème"));
-    row.append(grid, check);
+    row.append(grid);
     attachImagePicker(row, "Photos de la solution");
-    confirmed.addEventListener("change", () => {
-      if (confirmed.checked) get(row, "outcome").value = "resolved";
-    });
-    get(row, "outcome").addEventListener("change", () => {
-      if (get(row, "outcome").value !== "resolved") confirmed.checked = false;
-    });
     refreshRows();
     return row;
   }
@@ -173,12 +175,9 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
       if (!get(row, "text").value) return [`Décrivez l’action ${index + 1}.`, get(row, "text")];
       if (!get(row, "result").value) return [`Indiquez le résultat de l’action ${index + 1}.`, get(row, "result")];
     }
-    const solved = actionRows.some((row) => get(row, "confirmed").checked);
+    const solved = actionRows.some((row) => get(row, "outcome").value === "resolved");
     if (value("finalOutcome") === "resolved" && !solved) {
-      return ["Intervention résolue : cochez l’action qui a résolu le problème.", get(actionRows.at(-1), "confirmed")];
-    }
-    if (solved && value("finalOutcome") !== "resolved") {
-      return ["Une action a résolu le problème : choisissez « Résolue » comme bilan.", form.elements.finalOutcome];
+      return ["Intervention résolue : une action doit avoir l’effet « Problème résolu ».", get(actionRows.at(-1), "outcome")];
     }
     if (value("openedAt") && value("closedAt") && value("closedAt") < value("openedAt")) {
       return ["La fin de l’intervention ne peut pas être avant son début.", form.elements.closedAt];
@@ -214,7 +213,8 @@ export function createInterventionAddDialog({ dialog, onSubmitted = () => {} }) 
       text: get(row, "text").value,
       result_description: get(row, "result").value,
       outcome_status: get(row, "outcome").value,
-      is_confirmed_solution: get(row, "confirmed").checked,
+      // Déduit de l'effet : l'action a réglé une intervention résolue.
+      is_confirmed_solution: value("finalOutcome") === "resolved" && get(row, "outcome").value === "resolved",
       targets_symptom_number: get(row, "target").value
         ? symptomRows.findIndex((symptom) => symptom.dataset.key === get(row, "target").value) + 1 : null,
       image_ids: imageIdsOf(row),
