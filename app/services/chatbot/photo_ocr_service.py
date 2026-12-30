@@ -39,13 +39,17 @@ PHOTO_ONLY_MESSAGE = "(Photo envoyée sans message.)"
 # la consigne système reste identique d'un tour à l'autre (cache Claude).
 _PHOTO_INSTRUCTIONS = """[Photo jointe]
 Le technicien a joint une photo prise sur l'appareil (écran, afficheur, ticket, étiquette...). Elle sert à lire le texte affiché.
-- Lis tout le texte visible sur la photo, tel quel, sans le corriger ni le traduire.
+- Un écran d'appareil montre souvent deux choses côte à côte : la zone d'INFORMATION (message, état, code, valeurs mesurées, nom du module en défaut) et des OPTIONS à choisir (menu sur le côté, barre latérale, onglets, boutons, touches de fonction), ex. « Lancer le test », « Redémarrer », « Diagnostic », « Configuration », « Retour », « Quitter ». Repère d'abord ces deux zones.
+- Les options disent seulement ce que l'on PEUT faire sur l'appareil, jamais ce qui est en panne. Ignore-les complètement : ne les recopie pas dans "photo_text", ne les cite pas dans "photo_meaning", n'en tire aucun symptôme, aucun code, aucun composant en cause et aucun mot de "reformulated_problem_text". Un menu « Test lecteur de carte » ne veut pas dire que le lecteur de carte est en panne.
+- Exception : un élément du menu qui affiche lui-même un défaut (ex. « Lecteur de carte : EN ERREUR », voyant ou texte d'alerte à côté) est une information. Garde seulement cet élément et son état. Le titre de la page ouverte peut servir à situer le message, pas à décrire une panne.
+- Lis tout le texte de la zone d'information, tel quel, sans le corriger ni le traduire.
 - Lis le message du technicien ET la photo ensemble. Si son message n'apporte aucune information sur la panne (ex. « ça affiche seulement ça en boucle », « regarde »), c'est le texte de la photo qui décrit le problème.
 - Explique ce que signifie ce texte pour un technicien : message d'erreur, état de l'appareil, code d'erreur, composant concerné. Si tu n'es pas sûr de sa signification, dis-le au lieu d'inventer.
 - Si ce texte décrit une panne ou une anomalie, choisis "diagnostic" et ajoute-le aux "symptoms", numéroté à la suite des symptômes du message : un symptôme clair qui reprend le texte affiché et les circonstances données par le technicien (ex. « Le GAB affiche en boucle le message CARD READER FAULT »). Intègre-le aussi à "reformulated_problem_text". Un code d'erreur lisible va dans "error_code_text".
+- Si l'écran ne montre QUE des options, même sous un titre comme « Menu principal », sans message ni état, mets "photo_text" à null. Si le message du technicien ne suffit pas non plus, choisis "conversation" et dis dans "reply" que la photo ne montre que le menu : demande la partie de l'écran où s'affiche le message, ou ce qui ne marche pas.
 - Si la photo ne contient aucun texte lisible et que le message seul ne suffit pas, choisis "conversation" et demande dans "reply" une photo plus nette, prise de face, ou une description du problème.
 En plus des clés habituelles, ajoute au JSON :
-  "photo_text": "<texte lu sur la photo, tel quel>" | null,
+  "photo_text": "<texte de la zone d'information, tel quel, sans les options de menu ni les boutons>" | null,
   "photo_meaning": "<signification de ce texte, en une ou deux phrases>" | null
 
 """
@@ -105,7 +109,7 @@ def add_reading_to_reply(reply: str, photo: PhotoAttachment | None, understood: 
         return reply
     trace("PHOTO", "Lecture de la photo", has_text=bool(understood.photo_text), has_meaning=bool(understood.photo_meaning))
     if not understood.photo_text:
-        return f"📷 **Aucun texte lisible sur la photo.**\n\n{reply}"
+        return f"📷 **Aucun message de panne lisible sur la photo.**\n\n{reply}"
     reading = f"📷 **Texte lu sur la photo :** « {understood.photo_text} »"
     if understood.photo_meaning:
         reading += f"\n\n**Signification :** {understood.photo_meaning}"
