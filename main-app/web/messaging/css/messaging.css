@@ -492,19 +492,6 @@
   }
 }
 
-/* --- Trois boutons toujours visibles : pièce jointe, micro, envoyer --- */
-.composer-mic-button {
-  background: var(--color-accent-fill);
-  border: 1px solid var(--color-accent-border);
-  box-shadow: none;
-  color: var(--color-accent-strong);
-}
-
-.composer-send-button.is-empty {
-  opacity: 0.45;
-  box-shadow: none;
-}
-
 /* --- Message en cours d'envoi, ou en échec --- */
 .message-bubble.is-pending .message-image,
 .message-bubble.is-pending .message-text {
@@ -899,3 +886,90 @@ button.message-quote { cursor: pointer; }
   body:not([data-sidebar-mode="collapsed"]) .messaging-layout[data-view="thread"] .conversation-sidebar { display: none; }
   body:not([data-sidebar-mode="collapsed"]) .thread-back-button { display: inline-grid; }
 }
+
+/* ==========================================================================
+   Couleurs de la messagerie : verte comme WhatsApp, une version par thème.
+   Limitées à la messagerie : la barre latérale garde les siennes.
+   ========================================================================== */
+:is(.messaging-layout, .messaging-dialog, .message-menu) {
+  --color-accent: #0b7d62;
+  --color-accent-strong: #086650;
+  --color-accent-fill: rgb(11 125 98 / 10%);
+  --color-accent-border: rgb(11 125 98 / 38%);
+  --color-accent-text: #ffffff;
+  --gradient-accent: linear-gradient(180deg, #16a37f 0%, #0b7d62 100%);
+  --glow-accent: 0 2px 6px rgb(11 125 98 / 35%);
+  --color-own-message: #d9fdd3;
+  --color-own-message-border: #b4e0ab;
+  --thread-background: #e8f1ec;
+  --tool-blue: #1d5fb8;
+  --tool-violet: #7a3fa8;
+  --tool-orange: #b4471b;
+}
+:root[data-theme="gab"] :is(.messaging-layout, .messaging-dialog, .message-menu) { --thread-background: #eef0e3; }
+:root[data-theme="ardoise"] :is(.messaging-layout, .messaging-dialog, .message-menu) { --thread-background: #eaf0f6; --color-own-message: #d8f5e6; --color-own-message-border: #aeddc5; }
+:root[data-theme="dark"] :is(.messaging-layout, .messaging-dialog, .message-menu) {
+  --color-accent: #35c99c;
+  --color-accent-strong: #8be6cb;
+  --color-accent-fill: rgb(53 201 156 / 15%);
+  --color-accent-border: rgb(53 201 156 / 42%);
+  --color-own-message: #0f4a3c;
+  --color-own-message-border: #1d6b58;
+  --thread-background: #12191c;
+  --tool-blue: #8fc1ff;
+  --tool-violet: #d0a8f5;
+  --tool-orange: #ffb088;
+}
+.message-area { background: var(--thread-background); }
+:root:root .messaging-layout > .conversation-thread { padding: 0; }
+
+/* Appeler, rechercher, médias : chacun sa couleur. */
+.thread-header [data-call-peer] { --tool: var(--color-accent); }
+.thread-header [data-open-search] { --tool: var(--tool-blue); }
+.thread-header [data-open-media] { --tool: var(--tool-violet); }
+:root:root .thread-header :is([data-call-peer], [data-open-search], [data-open-media]) {
+  background: color-mix(in srgb, var(--tool) 14%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--tool) 45%, transparent);
+  color: var(--tool);
+}
+:root:root .thread-header :is([data-call-peer], [data-open-search], [data-open-media]):is(:hover, :focus-visible) {
+  background: var(--tool);
+  color: var(--color-surface);
+}
+
+/* Recherche dans la conversation : barre bleue, flèches bleues, fermer en orange clair. */
+.thread-search { background: color-mix(in srgb, var(--tool-blue) 8%, var(--color-surface)); }
+.thread-search input { border-color: color-mix(in srgb, var(--tool-blue) 45%, transparent); }
+.thread-search-count { color: var(--tool-blue); font-weight: 700; }
+:root:root .thread-search :is([data-search-older], [data-search-newer]) { background: #2467b8; border-color: #1b4f93; color: #ffffff; }
+:root:root :is([data-search-close], [data-media-close], [data-cancel-reply]) { background: #ffe9d1; border-color: #d97a1e; color: #7d3a05; }
+:root:root[data-theme="dark"] :is([data-search-close], [data-media-close], [data-cancel-reply]) { background: #4a2d12; border-color: #e08a3c; color: #ffd9b0; }
+
+/* Mot cherché, en surbrillance dans les messages et la liste des résultats. */
+.search-highlight { padding: 0 2px; background: #ffe34d; border-radius: 3px; box-shadow: 0 0 0 1px #e0b400; color: #201a00; font-weight: 700; }
+
+/* Médias : deux onglets pleine largeur, violet pour les photos, orange pour les vocaux. */
+.media-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.media-tab { --tool: var(--tool-violet); justify-content: center; min-height: 46px; background: color-mix(in srgb, var(--tool) 10%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--tool) 45%, transparent); border-radius: 12px; color: var(--tool); font-weight: 700; }
+.media-tab[data-media-kind="audio"] { --tool: var(--tool-orange); }
+.media-tab:hover { background: color-mix(in srgb, var(--tool) 20%, var(--color-surface)); }
+.media-tab[aria-pressed="true"] { background: var(--tool); color: var(--color-surface); box-shadow: 0 3px 8px color-mix(in srgb, var(--tool) 35%, transparent); }
+
+/* Saisie comme WhatsApp : champ arrondi avec trombone et appareil photo à droite, bouton rond à côté. */
+.message-composer { margin: 0; padding: 8px 12px 12px; background: var(--thread-background); border: 0; border-radius: 0; }
+.message-composer:focus-within { box-shadow: none; }
+.composer-field { display: flex; flex: 1; align-items: flex-end; min-width: 0; padding: 3px 8px 3px 16px; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 25px; }
+.composer-field:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-fill); }
+.composer-field textarea { min-width: 0; }
+.composer-tool { display: grid; flex: none; place-items: center; width: 40px; height: 42px; border-radius: 50%; color: var(--tool-blue); cursor: pointer; }
+.composer-tool[data-take-photo] { color: var(--tool-violet); }
+.composer-tool:hover { background: var(--color-surface-hover); }
+.composer-tool .icon { width: 22px; height: 22px; }
+.composer-send-button { width: 50px; height: 50px; }
+.composer-send-button .icon { width: 22px; height: 22px; }
+.voice-stop-button { background: var(--color-danger); }
+.voice-bar, .composer-reply, .composer-previews { background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 16px; }
+.voice-bar { padding: 4px 4px 4px 10px; border-radius: 30px; }
+.composer-reply { padding: 6px; }
+.composer-previews { padding: 8px; }
+@media (max-width: 720px) { .message-composer { margin: 0; padding: 6px 8px 8px; } }

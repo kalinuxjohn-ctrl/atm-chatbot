@@ -17,10 +17,12 @@ import { requestJson } from "/shared/js/apiClient.js";
 import { currentUserPromise } from "/shared/js/connectedPageShell.js";
 import { createAvatar, createElementWithText, formatDateTime, formatDayLabel, formatTime } from "/shared/js/domHelpers.js";
 import { createIcon } from "/shared/js/icons.js";
+import { openCamera, usesTouchCamera } from "/shared/js/cameraCapture.js";
 import { confirmDeletion } from "/shared/js/confirmationDialog.js";
 import { isMessagingStreamConnected, setReadingConversation } from "/shared/js/messageNotifications.js";
 import { openForwardDialog } from "./forwardDialog.js";
 import { closeMediaGallery, openMediaGallery } from "./mediaGallery.js";
+import { excerptAround, writeHighlighted } from "./searchHighlight.js";
 import { closeMessageMenu, listenToMessageGestures, openMessageMenu } from "./messageMenu.js";
 
 const OPEN_CONVERSATION_POLL_MILLISECONDS = 3_000;
@@ -62,6 +64,7 @@ const threadError = document.querySelector("[data-thread-error]");
 const messageComposer = document.querySelector("[data-message-composer]");
 const composerRow = document.querySelector("[data-composer-row]");
 const imageInput = document.querySelector("[data-image-input]");
+const cameraInput = document.querySelector("[data-camera-input]");
 const imagePreviews = document.querySelector("[data-image-previews]");
 const sendButton = document.querySelector("[data-send-button]");
 const recordVoiceButton = document.querySelector("[data-record-voice]");
@@ -311,14 +314,20 @@ function createMessageResult(message) {
     createElementWithText("span", "conversation-list-item-time", formatConversationTime(message.createdAt)),
   );
   const textBlock = createElementWithText("span", "conversation-list-item-text");
-  textBlock.append(topLine, createElementWithText("span", "conversation-list-item-preview", `${message.isOwnMessage ? "Vous : " : ""}${message.text}`));
+  const searchText = contactSearchForm.elements.search.value.trim();
+  const preview = createElementWithText("span", "conversation-list-item-preview");
+  writeHighlighted(preview, `${message.isOwnMessage ? "Vous : " : ""}${excerptAround(message.text, searchText)}`, searchText);
+  textBlock.append(topLine, preview);
   button.append(textBlock);
   button.addEventListener("click", async () => {
     contactSearchForm.reset();
     searchResults.hidden = true;
     await openConversationThread(message.conversationId, otherUsername);
     reloadConversationList();
-    await showMessage(message.id);
+    // La recherche continue dans la conversation : mot en surbrillance, flèches vers les autres résultats.
+    threadSearch.hidden = false;
+    threadSearch.elements.search.value = searchText;
+    await searchInThread(message.id);
   });
   listItem.append(button);
   return listItem;
@@ -751,6 +760,16 @@ document.querySelector("[data-cancel-reply]").addEventListener("click", () => {
 /** Résultats, du plus récent au plus ancien, et celui qui est affiché. */
 let threadSearchState = { messages: [], index: -1 };
 let threadSearchTimer = null;
+let highlightedText = ""; // mot en surbrillance dans les messages affichés
+
+function highlightInThread(searchText) {
+  if (searchText === highlightedText) return;
+  highlightedText = searchText;
+  for (const { message, bubble } of displayedMessages.values()) {
+    const text = !message.isDeleted && bubble.querySelector(":scope > .message-text");
+    if (text) writeHighlighted(text, message.text, highlightedText);
+  }
+}
 
 function closeThreadSearch() {
   clearTimeout(threadSearchTimer);
@@ -758,6 +777,7 @@ function closeThreadSearch() {
   threadSearch.reset();
   threadSearchState = { messages: [], index: -1 };
   threadSearchCount.textContent = "";
+  highlightInThread("");
 }
 
 async function showSearchResult(index) {
@@ -768,21 +788,26 @@ async function showSearchResult(index) {
   await showMessage(message.id);
 }
 
-async function searchInThread() {
+/** Cherche le mot et montre le message le plus récent qui le contient, ou `messageId` s'il est donné. */
+async function searchInThread(messageId = null) {
   clearTimeout(threadSearchTimer);
   const { conversationId } = openConversation;
   const searchText = threadSearch.elements.search.value.trim();
   threadSearchState = { messages: [], index: -1 };
   if (searchText.length < 2) {
     threadSearchCount.textContent = "";
+    highlightInThread("");
     return;
   }
+  highlightInThread(searchText);
   try {
     const { messages } = await requestJson(`/api/messaging/search?${new URLSearchParams({ search: searchText, conversationId })}`);
     if (conversationId !== openConversation.conversationId || threadSearch.elements.search.value.trim() !== searchText) return;
     threadSearchState = { messages, index: -1 };
+    const wantedIndex = messageId ? messages.findIndex((message) => message.id === messageId) : 0;
     if (messages.length === 0) threadSearchCount.textContent = "Aucun résultat";
-    else await showSearchResult(0);
+    else if (wantedIndex >= 0) await showSearchResult(wantedIndex);
+    else await showMessage(messageId); // au-delà des résultats renvoyés
   } catch (error) {
     threadSearchCount.textContent = "";
     showThreadError(error.message);
@@ -795,7 +820,7 @@ document.querySelector("[data-open-search]").addEventListener("click", () => {
 });
 threadSearch.elements.search.addEventListener("input", () => {
   clearTimeout(threadSearchTimer);
-  threadSearchTimer = setTimeout(searchInThread, 300);
+  threadSearchTimer = setTimeout(() => searchInThread(), 300);
 });
 threadSearch.addEventListener("submit", (submitEvent) => {
   submitEvent.preventDefault();
@@ -957,7 +982,9 @@ function createMessageBubble(message) {
     bubble.append(audioPlayer);
   }
   if (message.text) {
-    bubble.append(createElementWithText("p", "message-text", message.text));
+    const text = createElementWithText("p", "message-text");
+    writeHighlighted(text, message.text, highlightedText);
+    bubble.append(text);
   }
   // Conversation à deux : le côté de la bulle dit déjà qui écrit, l'heure suffit.
   const messageMeta = createElementWithText("span", "message-meta");
@@ -1138,9 +1165,9 @@ function fitComposerToText() {
 }
 
 /**
- * Les trois boutons (pièce jointe, micro, envoyer) restent toujours visibles ;
- * Envoyer est grisé tant qu'il n'y a rien à envoyer. Pendant un message
- * vocal, la barre d'enregistrement remplace la saisie.
+ * Comme WhatsApp : le bouton rond est un micro tant qu'il n'y a rien à envoyer,
+ * puis devient « Envoyer ». Pendant un message vocal, la barre d'enregistrement
+ * remplace la saisie.
  */
 function updateComposerMode() {
   const hasContent = messageComposer.elements.text.value.trim().length > 0 || pendingImages.length > 0;
@@ -1148,7 +1175,8 @@ function updateComposerMode() {
   composerRow.hidden = voiceIsActive;
   imagePreviews.hidden = voiceIsActive || pendingImages.length === 0;
   voiceBar.hidden = !voiceIsActive;
-  sendButton.classList.toggle("is-empty", !hasContent);
+  recordVoiceButton.hidden = hasContent;
+  sendButton.hidden = !hasContent;
 }
 
 messageComposer.elements.text.addEventListener("input", () => {
@@ -1175,9 +1203,29 @@ messageComposer.elements.text.addEventListener("keydown", (keyboardEvent) => {
 
 let nextPendingImageId = 1;
 
-imageInput.addEventListener("change", () => {
-  const pickedFiles = [...imageInput.files];
-  imageInput.value = ""; // la même photo pourra être rechoisie
+for (const input of [imageInput, cameraInput]) {
+  input.addEventListener("change", () => {
+    const pickedFiles = [...input.files];
+    input.value = ""; // la même photo pourra être rechoisie
+    addPendingImages(pickedFiles);
+  });
+}
+
+document.querySelector("[data-take-photo]").addEventListener("click", async (clickEvent) => {
+  if (usesTouchCamera()) return; // téléphone : l'appareil photo s'ouvre tout seul
+  clickEvent.preventDefault();
+  const { conversationId } = openConversation;
+  try {
+    const photo = await openCamera();
+    if (photo && conversationId === openConversation.conversationId) addPendingImages([photo]);
+  } catch (error) {
+    console.warn("Caméra indisponible, choix de fichier :", error);
+    showThreadError("Caméra indisponible : choisissez une photo.");
+    imageInput.click();
+  }
+});
+
+function addPendingImages(pickedFiles) {
   const freePlaces = MAXIMUM_PENDING_IMAGES - pendingImages.length;
   if (pickedFiles.length > freePlaces) {
     showThreadError(`${MAXIMUM_PENDING_IMAGES} photos au maximum par envoi.`);
@@ -1188,7 +1236,7 @@ imageInput.addEventListener("change", () => {
   renderImagePreviews();
   updateComposerMode();
   messageComposer.elements.text.focus();
-});
+}
 
 function renderImagePreviews() {
   imagePreviews.replaceChildren(

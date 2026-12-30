@@ -82,13 +82,20 @@
 
           <div class="composer-row" data-composer-row>
             <!-- Un label autour du champ fichier : ouvre la galerie ou l'appareil photo, téléphone compris. -->
-            <label class="icon-button composer-icon-button composer-attach-button" title="Joindre des photos">
-              <span data-icon="paperclip"></span>
-              <input class="visually-hidden" type="file" accept="image/*" multiple data-image-input aria-label="Joindre des photos">
-            </label>
-            <textarea name="text" rows="1" maxlength="2000" placeholder="Votre message…" aria-label="Message"></textarea>
+            <div class="composer-field">
+              <textarea name="text" rows="1" maxlength="2000" placeholder="Votre message…" aria-label="Message"></textarea>
+              <label class="composer-tool composer-attach-button" title="Joindre des photos">
+                <span data-icon="paperclip"></span>
+                <input class="visually-hidden" type="file" accept="image/*" multiple data-image-input aria-label="Joindre des photos">
+              </label>
+              <label class="composer-tool composer-attach-button" title="Prendre une photo" data-take-photo>
+                <span data-icon="camera"></span>
+                <input class="visually-hidden" type="file" accept="image/*" capture="environment" data-camera-input aria-label="Prendre une photo">
+              </label>
+            </div>
+            <!-- Un seul bouton rond : micro tant que rien n'est écrit, puis envoyer. -->
             <button class="composer-send-button composer-mic-button" type="button" data-record-voice title="Enregistrer un message vocal" aria-label="Enregistrer un message vocal"><span data-icon="microphone"></span></button>
-            <button class="composer-send-button" type="submit" data-send-button aria-label="Envoyer" title="Envoyer (Entrée)"><span data-icon="send"></span></button>
+            <button class="composer-send-button" type="submit" data-send-button aria-label="Envoyer" title="Envoyer (Entrée)" hidden><span data-icon="send"></span></button>
           </div>
 
           <!-- Message vocal : enregistrement, puis écoute avant l'envoi. -->
@@ -144,7 +151,7 @@
     <dialog class="image-viewer" data-image-viewer aria-label="Photo">
       <div class="image-viewer-toolbar">
         <span class="image-viewer-info" data-image-viewer-info></span>
-        <button class="image-viewer-button" type="button" data-image-viewer-show title="Voir dans la conversation" aria-label="Voir dans la conversation"><span data-icon="message"></span></button>
+        <button class="image-viewer-button" type="button" data-image-viewer-show title="Voir dans la conversation" aria-label="Voir dans la conversation"><span data-icon="eye"></span></button>
         <a class="image-viewer-button" data-image-viewer-download download title="Télécharger" aria-label="Télécharger la photo"><span data-icon="download"></span></a>
         <button class="image-viewer-button" type="button" data-image-viewer-close title="Fermer (Échap)" aria-label="Fermer"><span data-icon="close"></span></button>
       </div>

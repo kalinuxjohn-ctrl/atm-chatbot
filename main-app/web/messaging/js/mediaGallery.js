@@ -32,7 +32,7 @@ function createMediaItem(message) {
       onShowMessage(message.id);
     },
   });
-  showButton.prepend(createIcon("message"));
+  showButton.prepend(createIcon("eye"));
   item.append(
     createElementWithText("strong", "", message.isOwnMessage ? "Vous" : message.sender.username ?? "Ancien utilisateur"),
     createElementWithText("span", "muted", formatDateTime(message.createdAt)),
