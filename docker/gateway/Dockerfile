@@ -6,6 +6,7 @@ COPY app/views/admin /html/admin
 COPY app/views/chatbot_portal /html/atm-chatbot
 COPY app/views/shared /html/shared
 COPY app/views/unavailable /html/__unavailable
+COPY app/views/errors /html/__errors
 COPY scripts/build_branding.py /build_branding.py
 ARG APP_NAME=atm-chatbot
 RUN APP_NAME="$APP_NAME" python /build_branding.py /html
