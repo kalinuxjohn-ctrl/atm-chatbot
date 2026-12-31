@@ -3408,3 +3408,19 @@ select > button { display: contents; }
 
 /* Choix du thème : place pour la pastille de couleur. */
 :root:root .theme-picker select:not([multiple]) { min-height: 50px; padding-left: 52px; }
+
+/* ---------- Page introuvable, demande refusée (pages d'erreur du gateway) ---------- */
+.error-window { width: 100%; }
+.error-window h1 { margin: 6px 0 0; }
+.error-window-atm { width: min(220px, 70%); height: auto; }
+.error-atm-body { fill: var(--color-surface-hover); stroke: var(--color-border-strong); stroke-width: 2; }
+.error-atm-screen { fill: #12324a; stroke: #2f7fb5; stroke-width: 2; }
+.error-atm-text { fill: #ffc861; font: 800 40px/1 var(--font-family, "Plus Jakarta Sans", sans-serif); letter-spacing: 3px; }
+.error-atm-slot { fill: #1d2733; }
+.error-atm-card { fill: #2f7fb5; }
+.error-atm-keys { fill: var(--color-border-strong); }
+.error-atm-key-ok { fill: #25894a; }
+.error-window-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.error-window-back { background: #ffd9ad; border-color: #e09a4a; color: #6b3500; }
+.error-window-back[hidden] { display: none; }
+@media (max-width: 480px) { .error-window-actions, .error-window-actions .button { width: 100%; } }
