@@ -319,7 +319,7 @@ class PlannedSymptom(BaseModel):
     catalog_link: CatalogLink
     catalog_text: str
     match_distance: Optional[float] = None  # 0 = identique ; rempli pour matched_existing
-    embedding: str = "calculé à l'approbation (vector(1024), Voyage AI)"
+    embedding: str = "calculé à l'approbation (vector(2048), Voyage AI)"
 
 
 class PlannedAction(BaseModel):

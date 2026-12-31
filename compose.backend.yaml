@@ -46,7 +46,7 @@ services:
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY}
       VOYAGE_MODEL: ${VOYAGE_MODEL:-voyage-3-large}
-      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-2048}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       
 
@@ -114,6 +114,9 @@ services:
           echo "Données existantes conservées : aucun seed de démonstration."
         fi
 
+        # Vecteurs manquants (après un changement de dimension) : aucun appel à Voyage s'il n'en manque pas.
+        python -m app.jobs.recompute_embeddings || echo "ATTENTION : vecteurs non calculés, nouvel essai au prochain démarrage."
+
         python -m scripts.load_error_codes
         python -m scripts.load_action_catalog
         python -m scripts.load_official_problems
@@ -158,7 +161,7 @@ services:
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY}
       VOYAGE_MODEL: ${VOYAGE_MODEL:-voyage-3-large}
-      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-2048}
       # Photos du chat (OCR par Claude) : false pour désactiver la fonctionnalité.
       PHOTO_OCR_ENABLED: ${PHOTO_OCR_ENABLED:-true}
 

@@ -261,7 +261,7 @@ def generate_embedding(
     d'un par texte, ce qui compte énormément sur un palier gratuit limité
     en requêtes par minute.
     """
-    vector_dimensions = dimensions or settings.embedding_dimensions or 1024
+    vector_dimensions = dimensions or settings.embedding_dimensions or 2048
     cleaned_text = _clean_text(input_text)
 
     trace(
@@ -331,7 +331,7 @@ def generate_embeddings_batch(
     tout futur traitement par lot, pas pour une recherche technicien
     unitaire (qui reste generate_embedding()).
     """
-    vector_dimensions = dimensions or settings.embedding_dimensions or 1024
+    vector_dimensions = dimensions or settings.embedding_dimensions or 2048
     cleaned_texts = [_clean_text(text) for text in input_texts]
     if not cleaned_texts:
         return []

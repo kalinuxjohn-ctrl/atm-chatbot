@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg2://postgres:postgrespassword@localhost:5432/atm_chatbot"
 
     # --- Vecteurs Voyage AI, stockés dans PostgreSQL/pgvector ---
-    embedding_dimensions: int = 1024
+    embedding_dimensions: int = 2048
 
     # --- Paramètres de la recherche (retrieval) ---
     retrieval_top_k: int = 5
